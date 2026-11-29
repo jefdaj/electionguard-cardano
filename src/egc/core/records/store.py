@@ -89,13 +89,16 @@ class RecordStore:
         # TODO organize by who posted them for disputes: dict[ChannelId, list[r.PublicRecord]]
         self._records_rejected: list[r.PublicRecord] = []
 
+
     def key_for_record(self, record: r.PublicRecord):
         LOG_CALL()
         return metadata_to_relpath(record.metadata)
 
+
     def record_for_key(self, key: str):
         LOG_CALL()
         return self._records_on_chain[key]
+
 
     def records_for_cid(self, cid: IpfsCid) -> list[r.PublicRecord]:
         """When a CID has been fetched, this is used to determine which records
@@ -105,6 +108,10 @@ class RecordStore:
             r for (k, r) in self._records_on_chain.items()
             if r.ipfs_cid == cid
         ])
+
+
+    # TODO def list_records_pending_verify(self) -> list[]?
+
 
     def record_seen_on_chain(self, record):
         """Called by Subscriber in response to a record being posted on chain.
@@ -333,6 +340,7 @@ class RecordStore:
         LOG.debug(f'decoded data: {data}')
         assert type(data) == decode_cls
         return data
+
 
     def load_verified_record_by_relpath(self, relpath: RecordMetadataRelPath):
         """Given a relative path, load the corresponding verified record
