@@ -303,12 +303,7 @@ class RecordStore:
         Handles decoding, and implicitly verification (by using the verified dir).
         """
         LOG_CALL()
-        if isinstance(metadata, r.PublicRecord):
-            LOG.warning(f'Passed PublicRecord rather than PublicRecordMetadata: {metadata}')
-            metadata = metadata.metadata
-        mtype = type(metadata)
-        LOG.debug(f'mtype: {mtype}')
-        (decode_cls, _, _) = PUBLIC_RECORD_TYPES[mtype]
+        decode_cls = metadata_to_decode_class(metadata)
         LOG.debug(f'decode_cls: {decode_cls}')
         path = metadata_to_path(metadata, self.records_verified_dir)
         LOG.debug(f'path: {path}')

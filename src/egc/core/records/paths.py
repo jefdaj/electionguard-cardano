@@ -39,64 +39,75 @@ class CastNotice:
         return asdict(self)
 
 
-# plutus metadata type : (decode to type, dir relname, basename fmtargs ptn)
+# plutus metadata type : (decode to type, dir relname, basename fmtargs ptn, verify fn name)
 # "decode to type" is usually an eg type, but there are a few exceptions
 # TODO make dnames PosixPath here?
 PUBLIC_RECORD_TYPES = {
     r.Manifest: (
         eg.Manifest,
         '1_config/1_announce',
-        '1_manifest'
+        '1_manifest',
+        'manifest',
     ),
     r.CeremonyDetails: (
         eg.CeremonyDetails,
         '1_config/1_announce',
-        '2_ceremony'
+        '2_ceremony',
+        'ceremony_details',
     ),
     r.GuardianPubkey: (
         eg.ElectionPublicKey,
         '1_config/2_ceremony/1_pubkeys',
-        'guardian_{guardian_number}'
+        'guardian_{guardian_number}',
+        'guardian_pubkey',
     ),
     r.GuardianBackup: (
         eg.ElectionPartialKeyBackup,
         '1_config/2_ceremony/2_backups',
-        'guardian_{guardian_number}_backup_{backup_order}'
+        'guardian_{guardian_number}_backup_{backup_order}',
+        'guardian_backup',
     ),
     r.GuardianVerification: (
         eg.ElectionPartialKeyVerification,
         '1_config/2_ceremony/3_verifications',
-        'guardian_{guardian_number}_backup_{backup_order}'
+        'guardian_{guardian_number}_backup_{backup_order}',
+        'guardian_verification',
     ),
     r.JointKey: (
         eg.ElectionJointKey,
         '1_config/3_election',
-        'joint_key'
+        'joint_key',
+        'joint_key',
     ),
     r.Constants: (
         eg.ElectionConstants,
         '1_config/3_election',
-        'constants'
+        'constants',
+        'constants',
     ),
     r.Context: (
         eg.CiphertextElectionContext,
         '1_config/3_election',
-        'context'
+        'context',
+        'context',
     ),
     r.Device: (
         eg.EncryptionDevice,
         '1_config/4_devices',
-        'device_{device_number}'
+        'device_{device_number}',
+        'device',
     ),
     r.BallotSubmitted: (
         eg.CiphertextBallot, # TODO SubmittedBallot with state set to UNKNOWN?
         '2_ballots/1_submitted',
-        '{ballot_id}'
+        '{ballot_id}',
+        'ballot_submitted',
     ),
     r.CastNotice: (
         CastNotice, # the one defined here
         '2_ballots/2_cast',
-        '{ballot_id}'
+        '{ballot_id}',
+        'ballot_cast',
     ),
     r.BallotSpoiled: (
         # This seems correct to me even though it doesn't match the
@@ -105,38 +116,45 @@ PUBLIC_RECORD_TYPES = {
         # rather than waiting for the guardians.
         eg.CiphertextBallot,
         '2_ballots/3_spoiled',
-        '{ballot_id}'
+        '{ballot_id}',
+        'ballot_spoiled',
     ),
     r.CiphertextTally: (
         eg.PublishedCiphertextTally, # TODO CiphertextTally? (the non-"published" version)
         '3_results',
-        '1_tally'
+        '1_tally',
+        'ciphertext_tally', # TODO is this right?
     ),
     r.TallyShare: (
         eg.DecryptionShare,
         '3_results/2_decrypt/1_shares/1_tally',
-        'tally_guardian_{guardian_number}'
+        'tally_guardian_{guardian_number}',
+        'tally_aggregation', # TODO is this right?
     ),
     r.SpoiledShare: (
         eg.DecryptionShare,
         '3_results/2_decrypt/1_shares/2_spoiled',
-        '{spoiled_id}_guardian_{guardian_number}'
+        '{spoiled_id}_guardian_{guardian_number}',
+        'TODO_fill_in', # TODO fill in
     ),
     # TODO rename tally_result?
     r.PlaintextTally: (
         eg.PlaintextTally,
         '3_results/2_decrypt/2_combined',
-        '1_tally'
+        '1_tally',
+        'plaintext_tally',
     ),
     r.SpoiledResult: (
         eg.PlaintextTally,
         '3_results/2_decrypt/2_combined/2_spoiled',
-        '{ballot_id}'
+        '{ballot_id}',
+        'spoiled_result',
     ),
     r.Summary: (
         dict,
         '4_verify',
-        '{verifier_id}'
+        '{verifier_id}',
+        'TODO_fill_in', # TODO fill in
     ),
 }
 
@@ -148,11 +166,18 @@ def _lookup_public_record_metadata_type(metadata: r.PublicRecordMetadata):
         LOG.warning(f'Passed PublicRecord rather than PublicRecordMetadata: {metadata}')
         metadata = metadata.metadata
     m_type = type(metadata)
-    (decode_cls, dname, fstr) = PUBLIC_RECORD_TYPES[m_type]
-    return (decode_cls, dname, fstr)
+    (decode_cls, dname, fstr, vname) = PUBLIC_RECORD_TYPES[m_type]
+    return (decode_cls, dname, fstr, vname)
 
 
-def metadata_to_targetargs(metadata r.PublicRecordMetadata) -> dict:
+def metadata_to_decode_class(metadata: r.PublicRecordMetadata) -> Any:
+    LOG_CALL()
+    m_type = type(metadata)
+    (decode_cls, _, _, _) = PUBLIC_RECORD_TYPES[m_type]
+    return decode_cls
+
+
+def metadata_to_targetargs(metadata: r.PublicRecordMetadata) -> dict:
     "Decode metadata to fmtargs for use in relpath or verify fn kwargs."
     # TODO also return target name here, right? need to put it in the main map? or make another map in verifier
     # TODO return the official frozen version?
@@ -236,7 +261,7 @@ def _relpath_to_metadata_key(dname: str, fstr: str) -> str:
 _RELPATH_TO_METADATA = sorted(
     (
         (_relpath_to_metadata_key(dname, fstr), m_type, _fstr_to_regex(fstr))
-        for m_type, (_dtype, dname, fstr) in PUBLIC_RECORD_TYPES.items()
+        for m_type, (_dtype, dname, fstr, _) in PUBLIC_RECORD_TYPES.items()
     ),
     key=lambda t: len(t[0]),
     reverse=True,
