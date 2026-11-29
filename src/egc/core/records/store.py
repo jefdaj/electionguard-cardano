@@ -46,7 +46,7 @@ class RecordStore:
         self.records_rejected_dir: Path = records_rejected_dir
         self.records_verified_dir: Path = records_verified_dir
 
-        # ensure record dirs exist and are empty
+        # ensure record dirs exist and are empty (if not leave_existing_files)
         for d in [records_posting_dir, records_rejected_dir, records_verified_dir]:
             if not isinstance(d, Path):
                 d = Path(d)
@@ -58,6 +58,7 @@ class RecordStore:
 
         # All records seen so far, except the rejected ones.
         # (These need to be excluded to keep the keys unique)
+        # Also excludes records posting (below), which haven't been seen on chain yet.
         self._records_on_chain: dict[RecordMetadataRelPath, r.PublicRecord] = {}
 
         # Records this node has created but not finished posting on chain yet.
@@ -97,6 +98,9 @@ class RecordStore:
         return self._records_on_chain[key]
 
     def records_for_cid(self, cid: IpfsCid) -> list[r.PublicRecord]:
+        """When a CID has been fetched, this is used to determine which records
+        should be verified and saved in response.
+        """
         return sorted([
             r for (k, r) in self._records_on_chain.items()
             if r.ipfs_cid == cid
@@ -121,33 +125,27 @@ class RecordStore:
             else:
                 self._records_pending_fetch.add(key)
 
+
     def cid_data_fetched(self, cid: IpfsCid, data: bytes):
         """Called by IPFSService after a successful fetch. Implies the data
-        matches the CID and is ready to be parsed + verified + written to disk."""
-        # key = self.key_for_record(cid)
+        matches the CID and is ready to be parsed + verified + written to disk.
+        """
         LOG_CALL()
         self._cids_fetched.add(cid)
         cid_str = ipfs_cid_to_string(cid)
-
+        LOG.debug(f'cid fetched: {cid_str}')
         # there may be more than one record per cid, so make a list
-        records_fetched = sorted([
-            (k, r) for (k, r) in self._records_on_chain.items()
+        keys_fetched = sorted([
+            k for (k, r) in self._records_on_chain.items()
             if k in self._records_pending_fetch and r.ipfs_cid == cid
         ])
-
+        LOG.debug(f'cid {cid_str} matches {len(keys_fetched)} records: {keys_fetched}')
         # Move from pending fetch -> pending verification
-        for (k, _) in records_fetched:
+        for k in keys_fetched:
             LOG.debug(f'move {k}: pending fetch -> pending verify')
             self._records_pending_verify.add(k)
             self._records_pending_fetch.remove(k)
 
-        # Then attempt to do the verification. Some may have to wait because
-        # they have unfetched dependenecies.
-        # TODO verification here (loop, or separate fn?)
-        records_verified = records_fetched
-
-        self._save_verified_records(data, records_verified)
-        # TODO also save records that fail verfification, but flag them
 
     def count_unverified_records(self, records=[]):
         """A bit like IPFSService.count_pending_cids, except:
@@ -167,35 +165,51 @@ class RecordStore:
         LOG.info(f'{n_verified}/{n} records verified, leaving {n_unverified} unverified: {unverified}')
         return n_unverified
 
-    def _save_verified_records(
-            self,
-            data: bytes,
-            kr_pairs: list[tuple[RecordMetadataRelPath, r.PublicRecord]],
-        ):
-        "Multi-record version because a given CID may match more than one."
-        # TODO remove fn in favor of a simple loop?
-        LOG_CALL()
-        LOG.debug(f'saving {len(kr_pairs)} verified records: {kr_pairs}')
-        for (k, r) in kr_pairs:
-            self._save_verified_record(data, k, r)
 
+    def record_verified(self, data: bytes, record: r.PublicRecord):
+        """Called by Verifier when a record has been successfully verified.
+        """
+        LOG_CALL()
+        key = metadata_to_relpath(record.metadata)
+        LOG.debug(f'')
+        LOG.debug(f'move {key}: pending verify -> verified')
+        # TODO defensively update more sets?
+        self._save_verified_record(data, record)
+        self._records_verified.add(key)
+        self._records_pending_verify.remove(key)
         # This may also remove other now-verified records.
         # It just seems like a reasonable place to trigger it.
+        # TODO restrict to just this one?
         removed = self._rm_records_posted()
         if removed:
             LOG.info(f'removed now-verified files from posting dir: {removed}')
 
-        # TODO also look for pending verifications that can now continue here
 
-    def _save_verified_record(
-            self,
-            data: bytes,
-            key: RecordMetadataRelPath,
-            record: r.PublicRecord,
-        ):
-        """Given a record and bytes matching its CID, write the bytes to the
-        proper file. Returns the save path, although that isn't used so far.
+    def record_fetched_but_pending_deps(self, record: r.PublicRecord):
+        """Called by Verifier when a record's CID has been fetched but it can't be verified yet.
+        Details about which other records it's waiting on live in the Verifier.
         """
+        LOG_CALL()
+        key = metadata_to_relpath(record.metadata)
+        LOG.debug(f'move {key}: pending fetch -> pending verify')
+        # TODO defensively update more sets?
+        self._records_pending_verify.add(key)
+        self._records_pending_fetch.remove(key)
+
+
+    def record_rejected(self, data: bytes, record: r.PublicRecord):
+        """Called by Verifier when a record is definitively rejected (not just pending).
+        """
+        # TODO swap args
+        # TODO defensively update more sets?
+        pass # TODO write this
+
+
+    def _save_verified_record(self, data: bytes, record: r.PublicRecord):
+        """Given a record and bytes matching its CID, write the bytes to the
+        proper file.
+        """
+        # TODO swap args
         LOG_CALL()
         save_path = metadata_to_path(record.metadata, self.records_verified_dir)
         LOG.debug(f'save_path: {save_path}')
@@ -214,16 +228,23 @@ class RecordStore:
                 os.fsync(f.fileno())
             os.replace(tmp_path, save_path)
             LOG.info(f'saved verified {record.metadata} -> {save_path}')
-            LOG.debug(f'move {key}: pending verify -> verified')
-            self._records_verified.add(key)
-            self._records_pending_verify.remove(key)
-            return save_path
+            # return save_path
         finally:
             # Clean up the temp file if anything failed before the replace
             try:
                 os.remove(tmp_path)
             except FileNotFoundError:
                 pass
+
+
+    def _save_rejected_record
+            self,
+            data: bytes,
+            key: RecordMetadataRelPath,
+            record: r.PublicRecord,
+        ):
+            pass # TODO write this
+
 
     def _rm_records_posted(self) -> list[Path]:
         """Delete files in records_posting_dir that also exist in
@@ -328,6 +349,10 @@ class RecordStore:
         return self.load_verified_record_by_metadata(metadata)
 
 
+    def load_verified_record_by_name_and_args(self, target_name, **fmtargs):
+        pass
+
+
     def save_record_posting(self, metadata: r.PublicRecordMetadata, obj: Any) -> Path:
         "Save a new record in the posting dir and return its path."
         LOG_CALL()
@@ -362,6 +387,7 @@ class RecordStore:
 
 
     def load_record_posting_json(self, relpath: RecordMetadataRelPath):
+        # TODO what was this for?
         LOG_CALL()
         if not relpath in self._records_posting.keys():
             raise Exception(f'no such record posting: {relpath}')
