@@ -41,6 +41,7 @@ class CastNotice:
 
 # plutus metadata type : (decode to type, dir relname, basename fmtargs ptn)
 # "decode to type" is usually an eg type, but there are a few exceptions
+# TODO make dnames PosixPath here?
 PUBLIC_RECORD_TYPES = {
     r.Manifest: (
         eg.Manifest,
@@ -140,41 +141,59 @@ PUBLIC_RECORD_TYPES = {
 }
 
 
-def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:
-    "Find the full path of a record in a records dir by metadata."
+def _lookup_public_record_metadata_type(metadata: r.PublicRecordMetadata):
+    "Look up metadata decode class, dname, fstr in public record types dict."
     LOG_CALL()
-    relpath = metadata_to_relpath(metadata)
-    if not isinstance(rec_dir, PosixPath):
-        rec_dir = PosixPath(rec_dir)
-    path = (rec_dir / relpath).with_suffix('.json')
-    LOG.debug(f'path: {path}')
-    return path
-
-
-def metadata_to_relpath(metadata: r.PublicRecordMetadata) -> RecordMetadataRelPath:
-    "Encode record metdata as a relative path."
-    LOG_CALL()
-    # LOG.debug(f'metadata: {metadata}')
     if isinstance(metadata, r.PublicRecord):
         LOG.warning(f'Passed PublicRecord rather than PublicRecordMetadata: {metadata}')
         metadata = metadata.metadata
     m_type = type(metadata)
-    # LOG.debug(f'm_type: {m_type}')
-    (_egtype, dname, fstr) = PUBLIC_RECORD_TYPES[m_type]
-    dname = PosixPath(dname)
-    # LOG.debug(f'dname: {dname}')
-    # LOG.debug(f'fstr: {fstr}')
+    (decode_cls, dname, fstr) = PUBLIC_RECORD_TYPES[m_type]
+    return (decode_cls, dname, fstr)
+
+
+def metadata_to_targetargs(metadata r.PublicRecordMetadata) -> dict:
+    "Decode metadata to fmtargs for use in relpath or verify fn kwargs."
+    # TODO also return target name here, right? need to put it in the main map? or make another map in verifier
+    # TODO return the official frozen version?
+    LOG_CALL()
+    if isinstance(metadata, r.PublicRecord):
+        LOG.warning(f'Passed PublicRecord rather than PublicRecordMetadata: {metadata}')
+        metadata = metadata.metadata
     var_strs = {}
     for (k,v) in vars(metadata).items():
         if isinstance(v, bytes):
             v = v.decode('utf-8')
         var_strs[k] = v
-    # LOG.debug(f'var_strs: {var_strs}')
+    return var_strs
+
+
+def metadata_to_relpath(metadata: r.PublicRecordMetadata) -> RecordMetadataRelPath:
+    "Encode record metdata as a relative path."
+    LOG_CALL()
+    (_egtype, dname, fstr) = _lookup_public_record_metadata_type(metadata)
+    var_strs = metadata_to_targetargs(metadata)
     fname = fstr.format(**var_strs)
-    # LOG.debug(f'fname: {fname}')
-    relpath = str((dname / fname).with_suffix('.json'))
-    # LOG.debug(f'relpath: {relpath}')
+    relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
     return relpath
+
+
+def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:
+    "Find the full path of a record in a records dir by metadata."
+    LOG_CALL()
+    if not isinstance(rec_dir, PosixPath):
+        rec_dir = PosixPath(rec_dir)
+    relpath = metadata_to_relpath(metadata)
+    path = (rec_dir / relpath).with_suffix('.json')
+    return path
+
+
+# TODO remove because verify fn name not encoded here
+# def metadata_to_verify_args(metadata: r.PublicRecordMetadata) -> tuple[str, dict]:
+#     "Find the verify fn name and kwargs by metadata."
+#     LOG_CALL()
+#     (_, dname, fstr) = _lookup_public_record_metadata_type(metadata)
+#     var_strs = metadata_to_targetargs(metadata)
 
 
 _FSTR_FIELD = re.compile(r'\{(\w+)\}')
@@ -207,7 +226,6 @@ def _fstr_to_regex(fstr: str) -> re.Pattern:
 def _relpath_to_metadata_key(dname: str, fstr: str) -> str:
     "Unique lookup key: folder + literal filename prefix up to '{'."
     s = f'{dname}/{fstr.split("{", 1)[0]}'
-    # LOG.debug(f'_relpath_to_metadata_key: {s}')
     return s
 
 
@@ -229,10 +247,7 @@ LOG.debug(f'_RELPATH_TO_METADATA: {_RELPATH_TO_METADATA}')
 def path_to_metadata(path: PosixPath, rec_dir: PosixPath) -> r.PublicRecordMetadata:
     "Wrapper for when you want metadata from a path that includes the records dir."
     LOG_CALL()
-    # LOG.debug(f'path: {path}')
-    # LOG.debug(f'rec_dir: {rec_dir}')
     relpath = PosixPath(path).relative_to(PosixPath(rec_dir))# .with_suffix('.json')
-    # LOG.debug(f'relpath: {relpath}')
     return relpath_to_metdata(relpath)
 
 
@@ -242,11 +257,8 @@ def relpath_to_metadata(relpath: RecordMetadataRelPath) -> r.PublicRecordMetadat
     LOG_CALL()
     if not isinstance(relpath, PosixPath):
         relpath = PosixPath(relpath)
-    # LOG.debug(f'relpath: {relpath}')
     rel_str = relpath.as_posix().with_suffix('.json')
-    # LOG.debug(f'rel_str: {rel_str}')
     fname = relpath.name  # filename only, folder stripped
-    # LOG.debug(f'fname: {fname}')
 
     for key, m_type, rx in _RELPATH_TO_METADATA:
         if not rel_str.startswith(key):
@@ -260,7 +272,6 @@ def relpath_to_metadata(relpath: RecordMetadataRelPath) -> r.PublicRecordMetadat
             raise ValueError(
                 f'PosixPath matches {key!r} but not filename pattern: {abspath}'
             )
-        # LOG.debug(f'm.groupdict: {m.groupdict()}')
         return m_type(**m.groupdict())  # mixin coerces/validates
     raise ValueError(f'No record type matches path: {abspath}')
 
