@@ -10,52 +10,6 @@ LOG = logging.getLogger(__name__)
 
 # TODO version of verify_public_record here that starts from the record metadata directly?
 
-def verify_target(
-    results: ResultsCache,
-    pubdir: str,
-    # log: logging.Logger,
-    target: TargetName,
-    **kwargs
-):
-    """
-    Main verify function that calls the others with caching etc
-    `results` is the main program state
-    `pubdir` is the public_records dir
-    `pubrec` is a key in the PUBLIC_RECORDS map
-    """
-
-    kwargs_frozen = freeze_kwargs(kwargs)
-
-    # memoize
-    # note this could sort of be done using functools.cache,
-    # except that wouldn't also accumulate errors
-    if target in results:
-        if kwargs_frozen in results[target]:
-            result = results[target][kwargs_frozen]
-            return result
-
-    # find and call the verify_ function,
-    # capturing logs + errors
-    # verify_fn = globals()[f'verify_{target}']
-    verify_fn = getattr(dag, target, None)
-    if verify_fn is None:
-        raise ValueError(f"Unknown verifier: {target}")
-    with CaptureLog(level=logging.DEBUG) as log2:
-        try:
-            result = verify_fn(results, pubdir, **kwargs)
-        except Exception as e:
-            msgs = [str(e)]
-            msgs.append(log2.getvalue().strip())
-            result = Error(' '.join(msgs).strip())
-            # print(f'err during {verify_fn.__name__}: "{result}"')
-
-    # cache result
-    if not target in results:
-        results[target] = {}
-    results[target][kwargs_frozen] = result
-
-    return result
-
 
 # TODO rewrite as a class for use from a node
 # def main(pubdir, log, verifier_id):
@@ -84,32 +38,133 @@ def verify_target(
 # 
 #     sys.exit(n_errors)
 
+
+# ---------------------------------------------------------------------------
+# Stateful verifier
+# ---------------------------------------------------------------------------
+
+
+# TODO use relpaths instead of tuple sof target name, args
+# TODO keep main results cache here, but also update store with record states as you go
+
 class Verifier:
     """Stateful verifier for use in a node."""
 
-    def __init__(self, records_posting_dir: Path, verifier_id: ChannelId):
-        self.records_posting_dir = records_posting_dir
-        self.verifier_id = verifier_id
-        self.results: ResultsCache = {}
 
-    def verify_record_dict(self, metadata: r.PublicRecordMetadata, data: dict):
-        "Called by RecordStore to verify data from IPFS before saving it to a file."
-        pass
+    def __init__(self, store: RecordStore, verifier_id: ChannelId):
+
+        # Used to keep the sets of records per state updated for a future UI.
+        # TODO is previously verified data also needed?
+        self.store = store
+
+        # Current state of the verifier. Should match the old whole-dir-at-once
+        # state for now, so it includes all previously verified objects.
+        self.results: ResultsCache = {} # settled outcomes only
+
+        # Keys are more or less the same as
+        # RecordStore._records_pending_verify, but this one also tracks which
+        # other keys are blocking a blocked one. There may temporarily be
+        # unblocked keys in here (with empty blocking sets). They aren't
+        # retried automatically because I don't think this needs any threading
+        # etc yet. Instead callers can scan `list_unblocked` and retry those
+        # keys whenever they want.
+        self._blocking: dict[
+            RecordMetadataRelpath, # target blocked
+            tuple[
+                set[RecordMetadataRelPath] # targets blocking it (may be empty)
+                bytes, # data to verify once unblocked
+            ]
+        ]
+
+        # For the final on-chain summary JSON.
+        self.verifier_id = verifier_id
+
+
+    def list_blocked(self) -> list[RecordMetadataRelpath]:
+        "Keys that are still blocked."
+        return sorted(
+            t for (t, (deps, _))
+            in self._blocking.items()
+            if deps
+        )
+
+
+    def list_unblocked(self) -> list[tuple[RecordMetadataRelpath, bytes]]:
+        """Keys that were blocked, but are now ready to retry.
+
+        Returns the key along with the previously-passed data, which should
+        have been (separately) verified to match an on-chain CID paired with
+        that key in a PublicRecord.
+        """
+        return sorted(
+            (t, d) for (t, (deps, d))
+            in self._blocking.items()
+            if not deps
+        )
+
+
+    # TODO verify_unblocked
+
+
+    def verify(
+            self,
+            metadata: r.PublicRecordMetadata,
+            data: bytes
+        ) -> Union[
+            Rejected,
+            Blocked,
+            Verified, # any type possible here
+        ]:
+        """Verify one record and update the relevant state, here + in the
+        RecordStore.
+
+        Only verifies that the data is valid for the metadata given;
+        caller should verify first that the data also matches the CID in the
+        record.
+
+        Called from a Subscriber callback constructed in node.py,
+        or manually via the client or server app.
+        """
+        target = ...  # TODO: metadata -> TargetName
+        if target in self.results:
+            return self.results[target]  # duplicate arrival
+
+        # outcome = run_verifier(...)  # TODO: shared try/except helper from before
+        outcome = verify_target(self.results, self.store
+
+        if isinstance(outcome, Blocked):
+            self._blocking[target] = set(outcome.targets)
+            return outcome
+
+        self.results[target] = outcome  # success or failure; both unblock
+        for t, deps in list(self._blocked.items()):
+            deps.discard(target)
+            if not deps:
+                del self._blocked[t]
+        return outcome
+
 
     def verify_target_by_name(self, target_name: str):
-        """Called by Subscriber in response to phase changes.
-        Mainly (only?) used for gather_* (phony) targets.
+        """Called by Subscriber in response to phase changes (gather_* phony targets).
+        Returns a result, or Blocked if something is still missing.
         """
         return verify(self.results, target_name)
+        # Optional: if Blocked, register it in self._blocked so it gets
+        # retried automatically instead of waiting for the Subscriber.
+
 
     def summary_json(self):
         (successes, errors, bools) = simplify_and_partition(self.results)
         return summarize_results_sofar(
             successes, errors, bools,
+            # TODO: maybe pass self.list_blocked() for "waiting on N files" info
         )
+
 
     def save_final_summary(self):
         (successes, errors, bools) = simplify_and_partition(self.results)
+        # TODO: decide how to report anything still in self._blocked at the
+        # end, probably as errors ("never verified: missing dependencies").
         return summarize_results_final(
             successes, errors, bools,
             records_posting_dir=self.records_posting_dir, verifier_id=self.verifier_id,

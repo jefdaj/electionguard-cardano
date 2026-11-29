@@ -9,16 +9,18 @@ TargetName = str
 TargetArgs = tuple[tuple[str, Any]]
 
 # error message
+# TODO structure it more?
 Error = str
 
 # successfully verified public record
-Success = Any
+Verified = Any
 
 # main state of the verify program
 ResultsCache = dict[
     TargetName,
-    dict[TargetArgs,
-         Union[Error, Success]
+    dict[
+        TargetArgs,
+        Union[Error, Verified] # no Blocked here, only final outcomes
     ]
 ]
 
@@ -28,6 +30,8 @@ Errors = dict[
     dict[TargetArgs, Error]
 ]
 
+# TODO OK without target args?
+# TODO rename?
 Successes = dict[
     TargetName,
     dict # TODO variant of Dict[TargetArgs, Success] that can go into a JSON
@@ -37,5 +41,6 @@ Successes = dict[
 # (not including the ones that are mapped over lots of files)
 VerifiedBools = dict[TargetName, bool]
 
+# TODO rename
 class DependencyError(Exception):
     "Make a target fail when one or more of its deps does"
