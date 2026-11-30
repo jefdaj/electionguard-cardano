@@ -31,14 +31,14 @@ class Verifier:
     def __init__(
             self,
             store: RecordStore,
-            verifier_id: ChannelId,
-            records_posting_dir: Optional[Path] = None,
+            verifier_id: str, # TODO ChannelId?
+            # records_posting_dir: Optional[Path] = None, # TODO remove and do this via store
         ):
         LOG_CALL()
         self.store = store
         self.cache: ResultsCache = {}  # final outcomes only, same format as before
         self.verifier_id = verifier_id
-        self.records_posting_dir = records_posting_dir
+        # self.records_posting_dir = records_posting_dir
 
         # blocked key -> (unsettled keys blocking it, data to retry with)
         self._blocking: dict[Key, tuple[set[Key], bytes]] = {}
@@ -136,7 +136,7 @@ class Verifier:
         # ("never verified: missing dependencies")
         return summarize_results_final(
             successes, errors, bools,
-            records_posting_dir=self.records_posting_dir, verifier_id=self.verifier_id,
+            verifier_id=self.verifier_id,
         )
 
     def main(self):
@@ -172,7 +172,7 @@ class Verifier:
         except DependencyError as e:
             return Error(f'dependency failed: {e}')
         except Exception as e:
-            LOG.exception(f'verify crashed on {target} {args}')
+            LOG.exception(f'verify crashed on {target} {fmtargs}')
             return Error(f'{type(e).__name__}: {e}')
 
     def _run(self):
@@ -207,7 +207,7 @@ class Verifier:
         # Not seen yet, or previously rejected: a different CID gets a fresh try.
 
         name, args = self._target_of(key)
-        outcome = self._run_verify(name, data, **args)
+        outcome = self._run_verify(name, data, **dict(args))
 
         if isinstance(outcome, Blocked):
             deps = {k for k in outcome.keys if self._cached(k) is _MISSING}

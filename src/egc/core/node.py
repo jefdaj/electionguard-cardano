@@ -104,8 +104,8 @@ class ElectionNode:
             records_verified_dir = self.records_verified_dir,
         )
 
-        self.verifier = Verifier(store = self.store)
-        self.verifier.start()
+        self.verifier = Verifier(store = self.store, verifier_id = self.channel_str())
+        # TODO self.verifier.start() style?
 
         self.ipfs = IPFSService(store = self.store, verifier = self.verifier)
         self.ipfs.start()

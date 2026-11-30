@@ -66,11 +66,22 @@ def env2_record_store(
     )
 
 @pytest.fixture(scope='module')
+def env2_verifier(env2_record_store):
+    return Verifier(
+        store = env2_record_store,
+        verifier_id = 'verifier1', # TODO something env2 specific?
+    )
+
+@pytest.fixture(scope='module')
 def env2_ipfs(
     env2_arion_network,
     env2_record_store: RecordStore,
+    env2_verifier: Verifier,
 ):
-    ipfs_ = IPFSService(store=env2_record_store)
+    ipfs_ = IPFSService(
+        store = env2_record_store,
+        verifier = env2_verifier,
+    )
     ipfs_.start()
     ipfs_.wait_until_stable_sync()
     yield ipfs_

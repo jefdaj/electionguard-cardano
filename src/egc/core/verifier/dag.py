@@ -12,7 +12,6 @@ from ..old_utils import (
     list_guardian_backup_fmtargs,
     from_public_record,
     to_public_record,
-    CaptureLog,
     list_device_numbers,
     record_basename,
     # init_log,

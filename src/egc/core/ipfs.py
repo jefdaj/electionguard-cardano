@@ -14,6 +14,7 @@ from typing import Any
 
 from .plutus  import *
 from .records import *
+from .verifier import Verifier
 
 from .ipfs_hints import make_addr_hints, expand_addr_hints
 
@@ -276,8 +277,9 @@ class IPFSService:
             async for pin_status in self.ipfs._client.pin.add(cid_str):
                 LOG.debug(f'progress pinning {cid_str}: {pin_status}')
             LOG.info("fetched %s", cid_str)
-            records_to_verify = self.store.cid_data_fetched(cid, data) # success => no longer pending
-            self.verifier.verify_records_soon(records_to_verify)
+            keys_to_verify = self.store.cid_data_fetched(cid, data) # success => no longer pending
+            for key in keys_to_verify:
+                self.verifier.verify_record_soon(key, cid_str, data) # returns immediately
             return True
         except asyncio.TimeoutError:
             LOG.error(f'fetch timed out: {cid_str}')

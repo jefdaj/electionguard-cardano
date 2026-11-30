@@ -289,12 +289,15 @@ def path_to_metadata(path: PosixPath, rec_dir: PosixPath) -> r.PublicRecordMetad
 
 def relpath_to_metadata(relpath: RecordMetadataRelPath) -> r.PublicRecordMetadata:
     "Inverse of metadata_to_relpath: decode a relative json file path back to metadata."
-    # TODO append .json if not given?
     LOG_CALL()
     if not isinstance(relpath, PosixPath):
         relpath = PosixPath(relpath)
-    rel_str = relpath.as_posix().with_suffix('.json')
+    relpath = relpath.with_suffix('')
+    rel_str = relpath.as_posix()
     fname = relpath.name  # filename only, folder stripped
+    LOG.debug(f'relpath: {relpath}')
+    LOG.debug(f'rel_str: {rel_str}')
+    LOG.debug(f'fname: {fname}')
 
     for key, m_type, rx in _RELPATH_TO_METADATA:
         if not rel_str.startswith(key):
@@ -306,10 +309,10 @@ def relpath_to_metadata(relpath: RecordMetadataRelPath) -> r.PublicRecordMetadat
             LOG.debug(f'{fname} does not match {rx} for type {m_type}')
         if not m:
             raise ValueError(
-                f'PosixPath matches {key!r} but not filename pattern: {abspath}'
+                f'PosixPath matches {key!r} but not filename pattern: {relpath}'
             )
         return m_type(**m.groupdict())  # mixin coerces/validates
-    raise ValueError(f'No record type matches path: {abspath}')
+    raise ValueError(f'No record type matches path: {relpath}')
 
 
 # TODO start a utils module for this?

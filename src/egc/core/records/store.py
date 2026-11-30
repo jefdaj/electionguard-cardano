@@ -210,7 +210,7 @@ class RecordStore:
         # TODO don't add json suffix, since it may be unparsable data?
         n = 1
         while True:
-            prefix = self.rejected_records_dir / f'invalid{n}'
+            prefix = self.records_rejected_dir / f'invalid{n}'
             data_path = prefix.with_suffix('.json')
             error_path = prefix.with_suffix('_error.txt')
             if data_path.exists():
@@ -227,9 +227,8 @@ class RecordStore:
         # TODO later, prefix these with who posted them (channel ID) to make attribution easier
         # TODO later, should rejecting any single record auto trigger an on-chain dispute with the poster?
         LOG_CALL()
-        self._records_rejected.add(key)
+        self._records_rejected.append(key)
         self._records_pending_verify.remove(key)
-        rej_path = self._next_reject_path()
         (data_path, error_path) = self._next_reject_paths()
         data_path.write_bytes(data)
         error_path.write_text(str(error)) # TODO is this right?

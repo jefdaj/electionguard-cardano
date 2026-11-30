@@ -1,8 +1,9 @@
 from .types import *
+from . import dag # for looking up verify_* fns
 from typing import Union
 
 # TODO unify this with current core.records code
-from ..old_utils import from_public_record
+from ..old_utils import from_public_record, CaptureLog
 
 from electionguard.election import CiphertextElectionContext
 from electionguard.guardian import GuardianId
@@ -117,6 +118,7 @@ def verify_public_record(
 def verify(
     cache: ResultsCache,
     target: TargetName,
+    data: bytes | None = None, # data not needed for phony targets
     **kwargs
 ) -> Union[
     Error, # TODO rename Rejected?
@@ -147,7 +149,7 @@ def verify(
         raise ValueError(f"Verify fn not found for target: {target}")
     with CaptureLog(level=logging.DEBUG) as log2:
         try:
-            result = verify_fn(cache, **kwargs)
+            result = verify_fn(cache, data, **kwargs)
         except BlockedBy as b:
             return Blocked(b.targets)
         except Exception as e:
