@@ -17,6 +17,7 @@ from ..old_utils import (
     # init_log,
 )
 
+import json
 from copy import deepcopy
 
 from electionguard.ballot import SubmittedBallot
@@ -465,3 +466,13 @@ def verify_gather_election(cache: ResultsCache, data: bytes) -> bool:
         gather_decryptions = verify(cache, data, 'gather_decryptions'),
     )
     return True
+
+# This is a special one because it's a verification of a verification.  I'm not
+# 100% sure how the protocol should handle that, but doing a separate one-off
+# seems reasonable for now.
+# TODO should id be ChannelId instead?
+def verify_summary(cache: ResultsCache, data: bytes, verifier_id: str) -> dict:
+    txt = data.decode('utf-8')
+    summary = json.loads(txt)
+    # TODO also verify some of the standard fields
+    return summary

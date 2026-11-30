@@ -133,6 +133,7 @@ def verify(
     """
 
     kwargs_frozen = freeze_kwargs(kwargs)
+    LOG.debug(f'kwargs_frozen: {kwargs_frozen}')
 
     # Memoize
     # This could sort of be done using functools.cache,
@@ -144,6 +145,7 @@ def verify(
 
     # Find and call the verify_ function, capturing logs + errors.
     fn_name = f'verify_{target}'
+    LOG.debug(f'fn_name: {fn_name}')
     verify_fn = getattr(dag, fn_name, None) # look up in the dag module
     if verify_fn is None:
         raise ValueError(f"Verify fn not found for target: {target}")

@@ -93,7 +93,7 @@ class Verifier:
         """Called by Subscriber in response to phase changes (gather_* phony targets)."""
         LOG_CALL()
         with self._lock:
-            return verify(self.cache, target_name)
+            return verify(self.cache, target_name, None)
 
     def close(self):
         """Finish all queued work (and retries it triggers), then stop the worker."""
@@ -163,7 +163,7 @@ class Verifier:
         name, args = self._target_of(key)
         return self.cache.get(name, {}).get(args, _MISSING)
 
-    def _run_verify(self, target: TargetName, data: bytes, **fmtargs) -> Outcome:
+    def _run_verify(self, target: TargetName, data: bytes | None = None, **fmtargs) -> Outcome:
         """The shared try/except helper: always returns an Outcome."""
         try:
             return verify(self.cache, target, data, **fmtargs)

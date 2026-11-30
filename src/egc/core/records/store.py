@@ -212,7 +212,7 @@ class RecordStore:
         while True:
             prefix = self.records_rejected_dir / f'invalid{n}'
             data_path = prefix.with_suffix('.json')
-            error_path = prefix.with_suffix('_error.txt')
+            error_path = prefix.with_suffix('.txt')
             if data_path.exists():
                 n += 1
                 continue

@@ -136,7 +136,8 @@ PUBLIC_RECORD_TYPES = {
         eg.DecryptionShare,
         '3_results/2_decrypt/1_shares/2_spoiled',
         '{spoiled_id}_guardian_{guardian_number}',
-        'TODO_fill_in', # TODO fill in
+        # 'public_record', # TODO fill in
+        'does_not_exist_1',
     ),
     # TODO rename tally_result?
     r.PlaintextTally: (
@@ -155,7 +156,7 @@ PUBLIC_RECORD_TYPES = {
         dict,
         '4_verify',
         '{verifier_id}',
-        'TODO_fill_in', # TODO fill in
+        'summary',
     ),
 }
 
