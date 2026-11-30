@@ -11,34 +11,6 @@ LOG = logging.getLogger(__name__)
 # TODO version of verify_public_record here that starts from the record metadata directly?
 
 
-# TODO rewrite as a class for use from a node
-# def main(pubdir, log, verifier_id):
-# 
-#     # main program state
-#     # accumulates successful result objects and error messages
-#     results: ResultsCache = {}
-# 
-#     # these partially overlap, which is fine
-#     verify(results, pubdir, log, 'gather_config')
-#     verify(results, pubdir, log, 'all_ballots_submitted')
-#     verify(results, pubdir, log, 'all_ballots_cast')
-#     verify(results, pubdir, log, 'all_ballots_spoiled')
-#     verify(results, pubdir, log, 'all_spoiled_results')
-#     verify(results, pubdir, log, 'ballot_sets')
-#     verify(results, pubdir, log, 'gather_tally')
-#     verify(results, pubdir, log, 'gather_decryptions')
-#     verify(results, pubdir, log, 'gather_election')
-# 
-#     (successes, errors, bools) = simplify_and_partition(results, log)
-# 
-#     n_errors = summarize_results(
-#         successes, errors, bools,
-#         pubdir, log, verifier_id,
-#     )
-# 
-#     sys.exit(n_errors)
-
-
 # ---------------------------------------------------------------------------
 # Stateful verifier
 # ---------------------------------------------------------------------------
@@ -59,7 +31,7 @@ class Verifier:
 
         # Current state of the verifier. Should match the old whole-dir-at-once
         # state for now, so it includes all previously verified objects.
-        self.results: ResultsCache = {} # settled outcomes only
+        self.cache: ResultsCache = {} # settled outcomes only
 
         # Keys are more or less the same as
         # RecordStore._records_pending_verify, but this one also tracks which
@@ -69,9 +41,9 @@ class Verifier:
         # etc yet. Instead callers can scan `list_unblocked` and retry those
         # keys whenever they want.
         self._blocking: dict[
-            RecordMetadataRelpath, # target blocked
+            RecordMetadataRelPath, # target blocked
             tuple[
-                set[RecordMetadataRelPath] # targets blocking it (may be empty)
+                set[RecordMetadataRelPath], # targets blocking it (may be empty)
                 bytes, # data to verify once unblocked
             ]
         ]
@@ -80,7 +52,7 @@ class Verifier:
         self.verifier_id = verifier_id
 
 
-    def list_blocked(self) -> list[RecordMetadataRelpath]:
+    def list_blocked(self) -> list[RecordMetadataRelPath]:
         "Keys that are still blocked."
         return sorted(
             t for (t, (deps, _))
@@ -89,7 +61,7 @@ class Verifier:
         )
 
 
-    def list_unblocked(self) -> list[tuple[RecordMetadataRelpath, bytes]]:
+    def list_unblocked(self) -> list[tuple[RecordMetadataRelPath, bytes]]:
         """Keys that were blocked, but are now ready to retry.
 
         Returns the key along with the previously-passed data, which should
@@ -106,13 +78,13 @@ class Verifier:
     # TODO verify_unblocked
 
 
-    def verify(
+    def verify_record(
             self,
             metadata: r.PublicRecordMetadata,
             data: bytes
         ) -> Union[
-            Rejected,
             Blocked,
+            Error, # TODO rename Rejected?
             Verified, # any type possible here
         ]:
         """Verify one record and update the relevant state, here + in the
@@ -125,18 +97,20 @@ class Verifier:
         Called from a Subscriber callback constructed in node.py,
         or manually via the client or server app.
         """
-        target = ...  # TODO: metadata -> TargetName
-        if target in self.results:
-            return self.results[target]  # duplicate arrival
+        (target, fmtargs) = metadata_to_verify_info(metadata)
+        LOG.debug(f'target: {target}')
+        LOG.debug(f'fmtargs: {fmtargs}')
+        if target in self.cache:
+            return self.cache[target]  # duplicate arrival
 
         # outcome = run_verifier(...)  # TODO: shared try/except helper from before
-        outcome = verify_target(self.results, self.store
+        outcome = verify(self.cache, target)
 
         if isinstance(outcome, Blocked):
             self._blocking[target] = set(outcome.targets)
             return outcome
 
-        self.results[target] = outcome  # success or failure; both unblock
+        self.cache[target] = outcome  # success or failure; both unblock
         for t, deps in list(self._blocked.items()):
             deps.discard(target)
             if not deps:
@@ -144,17 +118,15 @@ class Verifier:
         return outcome
 
 
-    def verify_target_by_name(self, target_name: str):
+    def verify_target_by_name(self, target_name: str) -> Union[Blocked, Error, Verified]:
         """Called by Subscriber in response to phase changes (gather_* phony targets).
         Returns a result, or Blocked if something is still missing.
         """
-        return verify(self.results, target_name)
-        # Optional: if Blocked, register it in self._blocked so it gets
-        # retried automatically instead of waiting for the Subscriber.
+        return verify(self.cache, target_name)
 
 
     def summary_json(self):
-        (successes, errors, bools) = simplify_and_partition(self.results)
+        (successes, errors, bools) = simplify_and_partition(self.cache)
         return summarize_results_sofar(
             successes, errors, bools,
             # TODO: maybe pass self.list_blocked() for "waiting on N files" info
@@ -162,7 +134,7 @@ class Verifier:
 
 
     def save_final_summary(self):
-        (successes, errors, bools) = simplify_and_partition(self.results)
+        (successes, errors, bools) = simplify_and_partition(self.cache)
         # TODO: decide how to report anything still in self._blocked at the
         # end, probably as errors ("never verified: missing dependencies").
         return summarize_results_final(
@@ -171,47 +143,25 @@ class Verifier:
         )
 
 
-# @click.command("verify")
-# @click.option(
-#     "--public-dir",
-#     prompt="Public records directory",
-#     help="The location of a directory into which will be placed all public records. "
-#     + "This folder should be protected. Existing files will be overwritten.",
-#     type=click.Path(exists=False, dir_okay=True, file_okay=False, resolve_path=True),
-# )
-# @click.option(
-#     "--verifier-id",
-#     prompt="Unique ID for this verifier",
-#     help="Used when saving the final JSON summary file",
-#     type=click.STRING,
-# )
-# @click.option(
-#     "--logfile",
-#     prompt="Logfile (default: stdout)",
-#     help="Where to log printed messages",
-#     type=click.STRING,
-# )
-# def VerifyCommand(
-#     public_dir: str,
-#     verifier_id: str,
-#     logfile: Optional[str],
-# ) -> None:
-#     """Verify all public election artifacts."""
-#     # TODO parse and pass cfg here
-#     log = init_log(logfile, logging.INFO)
-#     try:
-#         main(public_dir, log, verifier_id)
-#     except Exception as e:
-#         log.error(e)
-#         raise
-#         sys.exit(1)
-# 
-# @click.group
-# def cli() -> None:
-#     pass
-# 
-# cli.add_command(VerifyCommand)
-# 
-# if __name__ == '__main__':
-#     cli()
-# 
+    def main(self):
+        """Verify and summarize all targets in an order that results in nice
+        human readable printed output. Otherwise, verifying the
+        `gather_election` target alone should have equivalent results.
+        """
+        # TODO is there any situation where this is still needed now that there are callbacks?
+
+        # these partially overlap, which is fine
+        self.verify_target_by_name('gather_config')
+        self.verify_target_by_name('all_ballots_submitted')
+        self.verify_target_by_name('all_ballots_cast')
+        self.verify_target_by_name('all_ballots_spoiled')
+        self.verify_target_by_name('all_spoiled_results')
+        self.verify_target_by_name('ballot_sets')
+        self.verify_target_by_name('gather_tally')
+        self.verify_target_by_name('gather_decryptions')
+        self.verify_target_by_name('gather_election')
+
+        n_errors = self.save_final_summary()
+
+        # TODO in the CLI, exit with n_errors? or just something non-zero when > 0
+        return n_errors

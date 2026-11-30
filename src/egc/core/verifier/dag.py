@@ -43,80 +43,80 @@ LOG = logging.getLogger(__name__)
 
 ### verify_{name} verifies the {name} node in the dependency graph ###
 
-def verify_manifest(results, store) -> Manifest:
-    return verify_public_record(results, store, 'manifest')
+def verify_manifest(cache: ResultsCache, data: bytes) -> Union[Error, Blocked, Manifest]:
+    return verify_public_record(cache, data, 'manifest')
 
-def verify_ceremony_details(results, store) -> CeremonyDetails:
-    return verify_public_record(results, store, 'ceremony_details')
+def verify_ceremony_details(cache: ResultsCache, data: bytes) -> CeremonyDetails:
+    return verify_public_record(cache, data, 'ceremony_details')
 
-def verify_gather_announce(results, store) -> bool:
+def verify_gather_announce(cache: ResultsCache, data: bytes) -> bool:
     LOG.info('Verifying announcement:')
     deps = verify_deps(
-        manifest = verify(results, store, 'manifest'),
-        ceremony_details = verify(results, store, 'ceremony_details'),
+        manifest = verify(cache, data, 'manifest'),
+        ceremony_details = verify(cache, data, 'ceremony_details'),
     )
     return True
 
-def verify_guardian_pubkey(results, store, guardian_id) -> ElectionPublicKey:
+def verify_guardian_pubkey(cache, data, guardian_id) -> ElectionPublicKey:
     res =  verify_public_record(
-        results, store, 'guardian_pubkey',
+        cache, data, 'guardian_pubkey',
         guardian_id=guardian_id
     )
     return res
 
-def verify_guardian_backup(results, store, guardian_id, backup_order) -> ElectionPartialKeyBackup:
+def verify_guardian_backup(cache, data, guardian_id, backup_order) -> ElectionPartialKeyBackup:
     # TODO verify the backup corresponds to the key
     deps = verify_deps(
-        guardian_pubkey = verify(results, store, 'guardian_pubkey', guardian_id=guardian_id),
+        guardian_pubkey = verify(cache, data, 'guardian_pubkey', guardian_id=guardian_id),
     )
     return verify_public_record(
-        results, store, 'guardian_backup',
+        cache, data, 'guardian_backup',
         guardian_id=guardian_id, backup_order=backup_order
     )
 
-def verify_guardian_verification(results, store, guardian_id, backup_order) -> ElectionPartialKeyVerification:
+def verify_guardian_verification(cache, data, guardian_id, backup_order) -> ElectionPartialKeyVerification:
     # TODO verify the verification corresponds to the backup
     deps = verify_deps(
         guardian_pubkey = verify(
-            results, store, 'guardian_pubkey',
+            cache, data, 'guardian_pubkey',
             guardian_id=guardian_id
         ),
         guardian_backup = verify(
-            results, store, 'guardian_backup',
+            cache, data, 'guardian_backup',
             guardian_id=guardian_id, backup_order=backup_order
         ),
     )
     return verify_public_record(
-        results, store, 'guardian_verification',
+        cache, data, 'guardian_verification',
         guardian_id=guardian_id, backup_order=backup_order
     )
 
-def verify_joint_key(results, store) -> ElectionJointKey:
+def verify_joint_key(cache: ResultsCache, data: bytes) -> ElectionJointKey:
     # TODO add verification that joint_key derives from the pubkeys!
     deps = verify_deps(
-        all_guardian_pubkeys = verify(results, store, 'all_guardian_pubkeys'),
+        all_guardian_pubkeys = verify(cache, data, 'all_guardian_pubkeys'),
     )
-    return verify_public_record(results, store, 'joint_key')
+    return verify_public_record(cache, data, 'joint_key')
 
 # TODO use longer IDs rather than sequential small numbers?
-def verify_device(results, store, device_number) -> EncryptionDevice:
+def verify_device(cache, data, device_number) -> EncryptionDevice:
     return verify_public_record(
-        results, store, 'device',
+        cache, data, 'device',
         device_number=device_number
     )
 
-def verify_all_devices(results, store) -> list[EncryptionDevice]:
-    device_numbers = list_device_numbers(store)
+def verify_all_devices(cache: ResultsCache, data: bytes) -> list[EncryptionDevice]:
+    device_numbers = list_device_numbers(data)
     LOG.info(f'\nVerifying {len(device_numbers)} encryption devices:')
     deps = verify_deps(**{
-        f'device_{n}': verify(results, store, 'device', device_number=n)
+        f'device_{n}': verify(cache, data, 'device', device_number=n)
         for n in device_numbers
     })
     return deps.values()
 
-def verify_ballot_submitted(results, store, ballot_id) -> SubmittedBallot:
+def verify_ballot_submitted(cache, data, ballot_id) -> SubmittedBallot:
     ballot = verify_public_record(
-        results, store, 'ballot_submitted',
+        cache, data, 'ballot_submitted',
         ballot_id=ballot_id
     )
     # We store the "submitted" ballots on chain as CiphertextBallot instead for now,
@@ -125,10 +125,10 @@ def verify_ballot_submitted(results, store, ballot_id) -> SubmittedBallot:
     ballot_submitted = submit_ballot(ballot, BallotBoxState.UNKNOWN)
     return ballot_submitted
 
-def verify_ballot_cast(results, store, ballot_id) -> SubmittedBallot:
+def verify_ballot_cast(cache, data, ballot_id) -> SubmittedBallot:
     deps = verify_deps(
-        ballot_submitted = verify(results, store, 'ballot_submitted', ballot_id=ballot_id),
-        cast_notice = verify_public_record(results, store, 'cast_notice', ballot_id=ballot_id),
+        ballot_submitted = verify(cache, data, 'ballot_submitted', ballot_id=ballot_id),
+        cast_notice = verify_public_record(cache, data, 'cast_notice', ballot_id=ballot_id),
     )
     assert deps['cast_notice'].ballot_id == deps['ballot_submitted'].object_id
     # TODO verify time cast_at seems about right? (within a short window after submitted)
@@ -138,11 +138,11 @@ def verify_ballot_cast(results, store, ballot_id) -> SubmittedBallot:
 
     return ballot_cast
 
-def verify_ballot_spoiled(results, store, ballot_id) -> SubmittedBallot:
+def verify_ballot_spoiled(cache, data, ballot_id) -> SubmittedBallot:
     deps = verify_deps(
-        ballot_submitted = verify(results, store, 'ballot_submitted', ballot_id=ballot_id),
+        ballot_submitted = verify(cache, data, 'ballot_submitted', ballot_id=ballot_id),
     )
-    ballot_spoiled = verify_public_record(results, store, 'ballot_spoiled', ballot_id=ballot_id)
+    ballot_spoiled = verify_public_record(cache, data, 'ballot_spoiled', ballot_id=ballot_id)
     # We store the spoiled ballot as CiphertextBallot rather than
     # SubmittedBallot, because we want to publish the nonces. But that means we
     # need to officially "spoil" it here afer deserializing.
@@ -153,19 +153,19 @@ def verify_ballot_spoiled(results, store, ballot_id) -> SubmittedBallot:
     # TODO later, verify that the nonces decrypt to the expected votes (separate voter-side verifier)
     return ballot_submitted_v2
 
-def verify_ciphertext_tally(results, store):
+def verify_ciphertext_tally(cache: ResultsCache, data: bytes):
     return verify_public_record(
-        results, store, 'ciphertext_tally',
+        cache, data, 'ciphertext_tally',
         msg='ciphertext_tally format is valid'
     )
 
-def verify_tally_aggregation(results, store):
+def verify_tally_aggregation(cache: ResultsCache, data: bytes):
 
     deps = verify_deps(
-        manifest = verify(results, store, 'manifest'),
-        context = verify(results, store, 'context'),
-        all_ballots_cast = verify(results, store, 'all_ballots_cast'),
-        ciphertext_tally = verify(results, store, 'ciphertext_tally'),
+        manifest = verify(cache, data, 'manifest'),
+        context = verify(cache, data, 'context'),
+        all_ballots_cast = verify(cache, data, 'all_ballots_cast'),
+        ciphertext_tally = verify(cache, data, 'ciphertext_tally'),
     )
 
     n_cast = len(deps['all_ballots_cast'])
@@ -187,29 +187,29 @@ def verify_tally_aggregation(results, store):
 
     return True
 
-def verify_gather_tally(results, store):
+def verify_gather_tally(cache: ResultsCache, data: bytes):
     LOG.info('\nVerifying final tally:')
     deps = verify_deps(
-        ciphertext_tally = verify(results, store, 'ciphertext_tally'),
-        tally_aggregation = verify(results, store, 'tally_aggregation'),
-        plaintext_tally = verify(results, store, 'plaintext_tally'),
-        tally_decryption = verify(results, store, 'tally_decryption'),
+        ciphertext_tally = verify(cache, data, 'ciphertext_tally'),
+        tally_aggregation = verify(cache, data, 'tally_aggregation'),
+        plaintext_tally = verify(cache, data, 'plaintext_tally'),
+        tally_decryption = verify(cache, data, 'tally_decryption'),
     )
     return True
 
-def verify_plaintext_tally(results, store):
+def verify_plaintext_tally(cache: ResultsCache, data: bytes):
     return verify_public_record(
-        results, store, 'plaintext_tally',
+        cache, data, 'plaintext_tally',
         msg='plaintext_tally format is valid'
     )
 
-def verify_tally_decryption(results, store) -> PlaintextTally:
+def verify_tally_decryption(cache: ResultsCache, data: bytes) -> PlaintextTally:
     # TODO also verify that the shares == their corresponding public record files
     # TODO and that the published shares match the ciphertext_tally? is that possible?
     deps = verify_deps(
-        plaintext_tally = verify(results, store, 'plaintext_tally'),
-        all_guardian_pubkeys = verify(results, store, 'all_guardian_pubkeys'),
-        context = verify(results, store, 'context'),
+        plaintext_tally = verify(cache, data, 'plaintext_tally'),
+        all_guardian_pubkeys = verify(cache, data, 'all_guardian_pubkeys'),
+        context = verify(cache, data, 'context'),
     )
     verify_decryption_with_checkmark_message(
         'plaintext_tally guardian decryption shares are valid',
@@ -217,13 +217,13 @@ def verify_tally_decryption(results, store) -> PlaintextTally:
     )
     return deps['plaintext_tally']
 
-def verify_spoiled_result(results, store, **fmtargs) -> PlaintextTally:
+def verify_spoiled_result(cache, data, **fmtargs) -> PlaintextTally:
     deps = verify_deps(
-        all_guardian_pubkeys = verify(results, store, 'all_guardian_pubkeys'),
-        context = verify(results, store, 'context'),
+        all_guardian_pubkeys = verify(cache, data, 'all_guardian_pubkeys'),
+        context = verify(cache, data, 'context'),
     )
-    spoiled_result = from_public_record(store, 'spoiled_result', **fmtargs)
-    # ballot_spoiled = from_public_record(store, 'ballot_spoiled', **fmtargs),
+    spoiled_result = from_public_record(data, 'spoiled_result', **fmtargs)
+    # ballot_spoiled = from_public_record(data, 'ballot_spoiled', **fmtargs),
     verify_decryption_with_checkmark_message(
         f'spoiled_result {fmtargs}',
         plaintext_tally=spoiled_result,
@@ -232,63 +232,63 @@ def verify_spoiled_result(results, store, **fmtargs) -> PlaintextTally:
     )
     return spoiled_result
 
-def verify_all_guardian_pubkeys(results, store) -> dict[GuardianId, ElectionPublicKey]:
+def verify_all_guardian_pubkeys(cache: ResultsCache, data: bytes) -> dict[GuardianId, ElectionPublicKey]:
     deps1 = verify_deps(
-        ceremony_details = verify(results, store, 'ceremony_details'),
+        ceremony_details = verify(cache, data, 'ceremony_details'),
     )
     deps2 = verify_deps(**{
-        f'guardian_{n}': verify(results, store, 'guardian_pubkey', guardian_id=f'guardian_{n}')
+        f'guardian_{n}': verify(cache, data, 'guardian_pubkey', guardian_id=f'guardian_{n}')
         for n in range(1, deps1['ceremony_details'].number_of_guardians+1)
     })
     return deps2
 
-def verify_all_ballots_submitted(results, store) -> list[SubmittedBallot]:
-    fmtargs_list = list_submitted_ballot_fmtargs(store)
+def verify_all_ballots_submitted(cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:
+    fmtargs_list = list_submitted_ballot_fmtargs(data)
     LOG.info(f'\nVerifying {len(fmtargs_list)} submitted ballots:')
     deps = verify_deps(**{
-        fmtargs['ballot_id']: verify(results, store, 'ballot_submitted', **fmtargs)
+        fmtargs['ballot_id']: verify(cache, data, 'ballot_submitted', **fmtargs)
         for fmtargs in fmtargs_list
     })
     return deps.values()
 
-def verify_all_ballots_spoiled(results, store) -> list[SubmittedBallot]:
-    fmtargs_list = list_spoiled_ballot_fmtargs(store)
+def verify_all_ballots_spoiled(cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:
+    fmtargs_list = list_spoiled_ballot_fmtargs(data)
     LOG.info(f'\nVerifying {len(fmtargs_list)} spoiled ballots:')
     deps = verify_deps(**{
-        fmtargs['ballot_id']: verify(results, store, 'ballot_spoiled', **fmtargs)
+        fmtargs['ballot_id']: verify(cache, data, 'ballot_spoiled', **fmtargs)
         for fmtargs in fmtargs_list
     })
     return deps.values()
 
-def verify_all_ballots_cast(results, store) -> list[SubmittedBallot]:
-    fmtargs_list = list_cast_ballot_fmtargs(store)
+def verify_all_ballots_cast(cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:
+    fmtargs_list = list_cast_ballot_fmtargs(data)
     LOG.info(f'\nVerifying {len(fmtargs_list)} cast ballots:')
     deps = verify_deps(**{
-        fmtargs['ballot_id']: verify(results, store, 'ballot_cast', **fmtargs)
+        fmtargs['ballot_id']: verify(cache, data, 'ballot_cast', **fmtargs)
         for fmtargs in fmtargs_list
     })
     return deps.values()
 
-def verify_all_spoiled_results(results, store) -> list[PlaintextTally]:
-    fmtargs_list = list_spoiled_ballot_fmtargs(store)
+def verify_all_spoiled_results(cache: ResultsCache, data: bytes) -> list[PlaintextTally]:
+    fmtargs_list = list_spoiled_ballot_fmtargs(data)
     LOG.info(f'\nVerifying {len(fmtargs_list)} spoiled ballot decyptions:')
     deps = verify_deps(**{
-        fmtargs['ballot_id']: verify(results, store, 'spoiled_result', **fmtargs)
+        fmtargs['ballot_id']: verify(cache, data, 'spoiled_result', **fmtargs)
         for fmtargs in fmtargs_list
     })
     return deps.values()
 
 
-def verify_build_election(results, store) -> \
+def verify_build_election(cache: ResultsCache, data: bytes) -> \
     tuple[
         ElectionConstants,
         InternalManifest,
         CiphertextElectionContext
     ]:
     deps = verify_deps(
-        ceremony_details = verify(results, store, 'ceremony_details'),
-        manifest = verify(results, store, 'manifest'),
-        joint_key = verify(results, store, 'joint_key'),
+        ceremony_details = verify(cache, data, 'ceremony_details'),
+        manifest = verify(cache, data, 'manifest'),
+        joint_key = verify(cache, data, 'joint_key'),
     )
     return build_election(
         deps['ceremony_details'],
@@ -296,16 +296,16 @@ def verify_build_election(results, store) -> \
         deps['joint_key'],
     )
 
-def verify_constants(results, store) -> ElectionConstants:
-    deps = verify_deps(build_election = verify(results, store, 'build_election'))
+def verify_constants(cache: ResultsCache, data: bytes) -> ElectionConstants:
+    deps = verify_deps(build_election = verify(cache, data, 'build_election'))
     constants = with_checkmark_message(
         'constants',
         lambda: deps['build_election'][0],
     )
     return constants
 
-def verify_internal_manifest(results, store) -> InternalManifest:
-    deps = verify_deps(build_election = verify(results, store, 'build_election'))
+def verify_internal_manifest(cache: ResultsCache, data: bytes) -> InternalManifest:
+    deps = verify_deps(build_election = verify(cache, data, 'build_election'))
     (_, internal_manifest, _) = deps['build_election']
     internal_manifest = with_checkmark_message(
         'internal_manifest',
@@ -313,29 +313,29 @@ def verify_internal_manifest(results, store) -> InternalManifest:
     )
     return internal_manifest
 
-def verify_context(results, store) -> CiphertextElectionContext:
-    deps = verify_deps(build_election = verify(results, store, 'build_election'))
+def verify_context(cache: ResultsCache, data: bytes) -> CiphertextElectionContext:
+    deps = verify_deps(build_election = verify(cache, data, 'build_election'))
     context = with_checkmark_message(
         'context',
         lambda: deps['build_election'][2],
     )
     return context
 
-def verify_all_guardian_backups(results, store) -> list[ElectionPartialKeyBackup]:
+def verify_all_guardian_backups(cache: ResultsCache, data: bytes) -> list[ElectionPartialKeyBackup]:
     deps1 = verify_deps(
-        ceremony_details = verify(results, store, 'ceremony_details'),
+        ceremony_details = verify(cache, data, 'ceremony_details'),
     )
     n_guardians = deps1['ceremony_details'].number_of_guardians
-    fmtargs_list = list_guardian_backup_fmtargs(store, n_guardians)
+    fmtargs_list = list_guardian_backup_fmtargs(data, n_guardians)
     deps2 = verify_deps(**{
         record_basename('guardian_backup', **fmtargs):
-            verify(results, store, 'guardian_backup', **fmtargs)
+            verify(cache, data, 'guardian_backup', **fmtargs)
         for fmtargs in fmtargs_list
     })
     return deps2.values()
 
-def verify_all_guardian_verifications(results, store):
-    ceremony_details = verify(results, store, 'ceremony_details')
+def verify_all_guardian_verifications(cache: ResultsCache, data: bytes):
+    ceremony_details = verify(cache, data, 'ceremony_details')
     verifications = []
     for gn in range(1, ceremony_details.number_of_guardians+1):
         for bo in range(1, ceremony_details.number_of_guardians+1):
@@ -343,51 +343,51 @@ def verify_all_guardian_verifications(results, store):
                 continue
             guardian_id = f'guardian_{gn}'
             verification = verify(
-                results, store, 'guardian_verification',
+                cache, data, 'guardian_verification',
                 guardian_id=guardian_id, backup_order=bo
             )
         verifications.append(verification)
     return verifications
 
-def verify_gather_ceremony(results, store) -> bool:
+def verify_gather_ceremony(cache: ResultsCache, data: bytes) -> bool:
     LOG.info('\nVerifying key ceremony:')
     deps = verify_deps(
-        ceremony_details = verify(results, store, 'ceremony_details'),
-        all_guardian_pubkeys = verify(results, store, 'all_guardian_pubkeys'),
-        all_guardian_backups = verify(results, store, 'all_guardian_backups'),
-        all_guardian_verifications = verify(results, store, 'all_guardian_verifications'),
+        ceremony_details = verify(cache, data, 'ceremony_details'),
+        all_guardian_pubkeys = verify(cache, data, 'all_guardian_pubkeys'),
+        all_guardian_backups = verify(cache, data, 'all_guardian_backups'),
+        all_guardian_verifications = verify(cache, data, 'all_guardian_verifications'),
 
         # this is sometimes called part of the ceremony,
         # but i prefer putting it in 3_constants because admin does it
-        # joint_key = verify(results, store, 'joint_key'),
+        # joint_key = verify(cache, data, 'joint_key'),
     )
     return True
 
 # TODO figure out a less confusing name for this... final details? specifics?
 # TODO then rename to match in other scripts too
-def verify_gather_constants(results, store) -> bool:
+def verify_gather_constants(cache: ResultsCache, data: bytes) -> bool:
     LOG.info('\nVerifying election constants:')
     deps = verify_deps(
-        joint_key = verify(results, store, 'joint_key'),
-        constants = verify(results, store, 'constants'),
-        internal_manifest = verify(results, store, 'internal_manifest'),
-        context = verify(results, store, 'context'),
+        joint_key = verify(cache, data, 'joint_key'),
+        constants = verify(cache, data, 'constants'),
+        internal_manifest = verify(cache, data, 'internal_manifest'),
+        context = verify(cache, data, 'context'),
     )
     return True
 
-def verify_gather_config(results, store) -> bool:
+def verify_gather_config(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        gather_announce = verify(results, store, 'gather_announce'),
-        gather_ceremony = verify(results, store, 'gather_ceremony'),
-        gather_constants = verify(results, store, 'gather_constants'),
-        all_devices = verify(results, store, 'all_devices'),
+        gather_announce = verify(cache, data, 'gather_announce'),
+        gather_ceremony = verify(cache, data, 'gather_ceremony'),
+        gather_constants = verify(cache, data, 'gather_constants'),
+        all_devices = verify(cache, data, 'all_devices'),
     )
     return True
 
-def verify_n_spoiled_decrypted(results, store) -> bool:
+def verify_n_spoiled_decrypted(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        all_ballots_spoiled = verify(results, store, 'all_ballots_spoiled'),
-        all_spoiled_results = verify(results, store, 'all_spoiled_results'),
+        all_ballots_spoiled = verify(cache, data, 'all_ballots_spoiled'),
+        all_spoiled_results = verify(cache, data, 'all_spoiled_results'),
     )
     n_spoiled = len(deps['all_ballots_spoiled'])
     n_result  = len(deps['all_spoiled_results'])
@@ -396,11 +396,11 @@ def verify_n_spoiled_decrypted(results, store) -> bool:
         n_spoiled == n_result,
     )
 
-def verify_n_cast_spoiled_submitted(results, store) -> bool:
+def verify_n_cast_spoiled_submitted(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        all_ballots_cast      = verify(results, store, 'all_ballots_cast'),
-        all_ballots_spoiled   = verify(results, store, 'all_ballots_spoiled'),
-        all_ballots_submitted = verify(results, store, 'all_ballots_submitted'),
+        all_ballots_cast      = verify(cache, data, 'all_ballots_cast'),
+        all_ballots_spoiled   = verify(cache, data, 'all_ballots_spoiled'),
+        all_ballots_submitted = verify(cache, data, 'all_ballots_submitted'),
     )
     n_cast      = len(deps['all_ballots_cast'])
     n_spoiled   = len(deps['all_ballots_spoiled'])
@@ -410,10 +410,10 @@ def verify_n_cast_spoiled_submitted(results, store) -> bool:
         n_cast + n_spoiled == n_submitted,
     )
 
-def verify_set_spoiled_decrypted(results, store) -> bool:
+def verify_set_spoiled_decrypted(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        all_ballots_spoiled = verify(results, store, 'all_ballots_spoiled'),
-        all_spoiled_results = verify(results, store, 'all_spoiled_results'),
+        all_ballots_spoiled = verify(cache, data, 'all_ballots_spoiled'),
+        all_spoiled_results = verify(cache, data, 'all_spoiled_results'),
     )
     spoiled_ids = set(b.object_id for b in deps['all_ballots_spoiled'])
     result_ids  = set(b.object_id for b in deps['all_spoiled_results'])
@@ -422,11 +422,11 @@ def verify_set_spoiled_decrypted(results, store) -> bool:
         spoiled_ids == result_ids,
     )
 
-def verify_set_cast_spoiled_submitted(results, store) -> bool:
+def verify_set_cast_spoiled_submitted(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        all_ballots_cast      = verify(results, store, 'all_ballots_cast'),
-        all_ballots_spoiled   = verify(results, store, 'all_ballots_spoiled'),
-        all_ballots_submitted = verify(results, store, 'all_ballots_submitted'),
+        all_ballots_cast      = verify(cache, data, 'all_ballots_cast'),
+        all_ballots_spoiled   = verify(cache, data, 'all_ballots_spoiled'),
+        all_ballots_submitted = verify(cache, data, 'all_ballots_submitted'),
     )
     cast_ids      = set(b.object_id for b in deps['all_ballots_cast'])
     spoiled_ids   = set(b.object_id for b in deps['all_ballots_spoiled'])
@@ -441,28 +441,28 @@ def verify_set_cast_spoiled_submitted(results, store) -> bool:
         cast_ids.union(spoiled_ids) == submitted_ids,
     )
 
-def verify_ballot_sets(results, store) -> bool:
+def verify_ballot_sets(cache: ResultsCache, data: bytes) -> bool:
     "Make sure the various sets of ballot IDs match up (nothing missing or extra)"
     LOG.info('\nVerifying ballot ID sets:')
     deps = verify_deps(
-        n_spoiled_decrypted        = verify(results, store, 'n_spoiled_decrypted'),
-        n_cast_spoiled_submitted   = verify(results, store, 'n_cast_spoiled_submitted'),
-        set_spoiled_decrypted      = verify(results, store, 'set_spoiled_decrypted'),
-        set_cast_spoiled_submitted = verify(results, store, 'set_cast_spoiled_submitted'),
+        n_spoiled_decrypted        = verify(cache, data, 'n_spoiled_decrypted'),
+        n_cast_spoiled_submitted   = verify(cache, data, 'n_cast_spoiled_submitted'),
+        set_spoiled_decrypted      = verify(cache, data, 'set_spoiled_decrypted'),
+        set_cast_spoiled_submitted = verify(cache, data, 'set_cast_spoiled_submitted'),
     )
     return True
 
-def verify_gather_decryptions(results, store) -> bool:
+def verify_gather_decryptions(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        plaintext_tally = verify(results, store, 'plaintext_tally'),
-        all_spoiled_results = verify(results, store, 'all_spoiled_results'),
+        plaintext_tally = verify(cache, data, 'plaintext_tally'),
+        all_spoiled_results = verify(cache, data, 'all_spoiled_results'),
     )
     return True
 
-def verify_gather_election(results, store) -> bool:
+def verify_gather_election(cache: ResultsCache, data: bytes) -> bool:
     deps = verify_deps(
-        gather_config = verify(results, store, 'gather_config'),
-        ballot_sets = verify(results, store, 'ballot_sets'),
-        gather_decryptions = verify(results, store, 'gather_decryptions'),
+        gather_config = verify(cache, data, 'gather_config'),
+        ballot_sets = verify(cache, data, 'ballot_sets'),
+        gather_decryptions = verify(cache, data, 'gather_decryptions'),
     )
     return True

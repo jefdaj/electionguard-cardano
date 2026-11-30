@@ -21,8 +21,8 @@ class VerifiedPostingMismatchError(Exception):
     "One or more verified paths have different content than their to-post equivalents."
 
     def __init__(self, mismatches: list[Path]):
-        self.mismatches = mismatches
-        super().__init__(f"{len(mismatches)} mismatch(es): {mismatches}")
+        self.key = key
+        super().__init__(f"Verified version of {key} differs from the one in the posting dir!")
 
 
 # TODO record state enum here? might be good for the interface
@@ -68,7 +68,7 @@ class RecordStore:
 
         # For skipping fetch of any records with duplicate CIDs,
         # so the _records_pending_fetch doesn't accumulate anything.
-        # TODO is this really helpfuL?
+        # TODO remove? not sure duplicates are an important problem
         self._cids_fetched: set[IpfsCid] = set()
 
         # Records which have been seen on chain, but whose data has not been successfully fetched.
@@ -169,12 +169,13 @@ class RecordStore:
         n            = len(records)
         n_unverified = len(unverified)
         n_verified   = n - len(unverified)
-        LOG.info(f'{n_verified}/{n} records verified, leaving {n_unverified} unverified: {unverified}')
+        LOG.info(f'{n_verified}/{n} records verified, {n_unverified} unverified: {unverified}')
         return n_unverified
 
 
     def record_verified(self, data: bytes, record: r.PublicRecord):
         """Called by Verifier when a record has been successfully verified.
+        This should be the only way records end up saved in the verified dir.
         """
         LOG_CALL()
         key = metadata_to_relpath(record.metadata)
@@ -183,19 +184,19 @@ class RecordStore:
         # TODO defensively update more sets?
         self._save_verified_record(data, record)
         self._records_verified.add(key)
-        self._records_pending_verify.remove(key)
-        # This may also remove other now-verified records.
-        # It just seems like a reasonable place to trigger it.
-        # TODO restrict to just this one?
-        removed = self._rm_records_posted()
-        if removed:
-            LOG.info(f'removed now-verified files from posting dir: {removed}')
+        try:
+            self._records_pending_verify.remove(key)
+        except:
+            LOG.error(f'record verified was not pending verification: {key}')
+        self._rm_posting_if_verified(key)
 
 
     def record_fetched_but_pending_deps(self, record: r.PublicRecord):
-        """Called by Verifier when a record's CID has been fetched but it can't be verified yet.
-        Details about which other records it's waiting on live in the Verifier.
+        """Called by Verifier when a record's data has been fetched but it
+        can't be verified yet. Details about which other records it's waiting
+        on live in the Verifier.
         """
+        # TODO rename record_blocked or similar?
         LOG_CALL()
         key = metadata_to_relpath(record.metadata)
         LOG.debug(f'move {key}: pending fetch -> pending verify')
@@ -204,12 +205,33 @@ class RecordStore:
         self._records_pending_fetch.remove(key)
 
 
+    def _next_reject_path(self) -> PosixPath:
+        "Returns the first unused rejected record path."
+        # TODO don't add json suffix, since it may be unparsable data?
+        n = 1
+        while True:
+            path = (self.rejected_records_dir / f'invalid{n}').with_suffix('.json')
+            if path.exists():
+                n += 1
+                continue
+            return path
+
+
     def record_rejected(self, data: bytes, record: r.PublicRecord):
         """Called by Verifier when a record is definitively rejected (not just pending).
         """
         # TODO swap args
         # TODO defensively update more sets?
-        pass # TODO write this
+        # TODO also write the relevant error to a sidecar for easier debugging?
+        # TODO later, prefix these with who posted them (channel ID) to make attribution easier
+        # TODO later, should rejecting any single record auto trigger an on-chain dispute with the poster?
+        LOG_CALL()
+        self._records_rejected.add(key)
+        self._records_pending_verify.remove(key)
+        key = self.key_for_record(record)
+        rej_path = self._next_reject_path()
+        rej_path.write_bytes(data)
+        LOG.debug(f'wrote rejected {key} data to {rej_path}')
 
 
     def _save_verified_record(self, data: bytes, record: r.PublicRecord):
@@ -244,7 +266,7 @@ class RecordStore:
                 pass
 
 
-    def _save_rejected_record
+    def _save_rejected_record(
             self,
             data: bytes,
             key: RecordMetadataRelPath,
@@ -253,23 +275,22 @@ class RecordStore:
             pass # TODO write this
 
 
-    def _rm_records_posted(self) -> list[Path]:
-        """Delete files in records_posting_dir that also exist in
-        records_verified_dir with identical relative path + content.
-
-        After processing everything, raises VerifiedPostingMismatchError if any
-        shared relative path had differing content. Returns removed rel paths.
+    def _rm_posting_if_verified(self, key: RecordMetadataRelPath):
+        """Removes a record from records_posting_dir only if the identical file
+        has already appeared in records_verified_dir at the same relative path.
+        Raises VerifiedPostingMismatchError if the verified path exists but
+        with different content.
 
         The idea is to keep the posting dir clean of extra JSON files, but also
-        never accidentally delete something in process.
+        never accidentally delete something of forensic significance.
 
         This should NOT remove posting files which match rejected records,
         because the same data can be rejected in one case but valid in another,
-        depending on the metadata. The rejected files will be left in the
-        posting dir for now, which should be helpful for forensics.
+        depending on the metadata.
         """
         LOG_CALL()
 
+        # TODO simpler built-in hash call?
         def _hash(path: Path, chunk=64*1024) -> str:
             LOG_CALL()
             h = hashlib.sha256()
@@ -278,66 +299,32 @@ class RecordStore:
                     h.update(block)
             return h.hexdigest()
 
-        removed, mismatches = [], []
-        for post_file in self.records_posting_dir.rglob("*"):
-            if not post_file.is_file():
-                continue
-            rel = post_file.relative_to(self.records_posting_dir)
-            fetched_file = self.records_verified_dir / rel
-            if not fetched_file.is_file():
-                continue
+        posting_path  = self.records_posting_dir  / key
+        verified_path = self.records_verified_dir / key
 
-            if (post_file.stat().st_size == fetched_file.stat().st_size
-                    and _hash(post_file) == _hash(fetched_file)):
-                post_file.unlink()
-                removed.append(rel)
-            else:
-                mismatches.append(rel)
-        if mismatches:
-            raise VerifiedPostingMismatchError(mismatches)
-        return removed
-
+        if not posting_path.is_file():
+            raise Exception(f'posting_path not found: {posting_path}')
+        if not verified_path.is_file():
+            raise Exception(f'verified_path not found: {verified_path}')
+        if (posting_path.stat().st_size == verified_path.stat().st_size \
+                and _hash(posting_path) == _hash(verified_path)):
+            posting_path.unlink()
+        else:
+            raise VerifiedPostingMismatchError(key=key)
+ 
 
     def load_verified_record_by_metadata(self, metadata: r.PublicRecordMetadata):
         """Given PublicRecordMetadata, load the corresponding record object.
         Handles decoding, and implicitly verification (by using the verified dir).
         """
         LOG_CALL()
-        decode_cls = metadata_to_decode_class(metadata)
-        LOG.debug(f'decode_cls: {decode_cls}')
         path = metadata_to_path(metadata, self.records_verified_dir)
         LOG.debug(f'path: {path}')
-        if not path.exists():
-            raise Exception(f'No such record: {metadata} ({path})')
-
-        # TODO factor out a util fn for this
-        # TODO unify with the static record round-trip tests?
-        txt = path.read_text()
-        try:
-            data = eg.serialize.from_raw(decode_cls, txt)
-            LOG.debug('decoded with electionguard.serialize')
-        except:
-            if hasattr(decode_cls, "from_json"):
-                data = decode_cls.from_json(txt)
-                LOG.debug(f'decoded with {decode_cls}.from_json')
-            else:
-                # LOG.debug(f'data without regular serialization:\n\n{txt}\n')
-                data = json.loads(txt)
-                if decode_cls != dict:
-                    try:
-                        data = decode_cls(**data)
-                        LOG.debug(f'decoded using {decode_cls} kwargs')
-                    except:
-                        LOG.debug('decoded with json.loads only')
-                else:
-                    LOG.debug('decoded with json.loads only')
-
-        LOG.debug(f'decoded data: {data}')
-        assert type(data) == decode_cls
-        return data
+        data = path.read_bytes()
+        return decode_record_via_metadata(metadata, data)
 
 
-    def load_verified_record_by_relpath(self, relpath: RecordMetadataRelPath):
+    def load_verified_record_by_key(self, key: RecordMetadataRelPath):
         """Given a relative path, load the corresponding verified record
         object. I mostly envision this being useful for the CLI so users can
         autocomplete the path rather than trying to type out the metdata
@@ -346,8 +333,8 @@ class RecordStore:
         # TODO CLI needs to remove the verified dir prefix, then this will re add it?
         # TODO catch relative paths here?
         LOG_CALL()
-        LOG.debug(f'relpath: {relpath}')
-        metadata = relpath_to_metadata(relpath)
+        LOG.debug(f'key: {key}')
+        metadata = relpath_to_metadata(key)
         LOG.debug(f'metadata: {metadata}')
         return self.load_verified_record_by_metadata(metadata)
 

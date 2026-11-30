@@ -177,20 +177,26 @@ def metadata_to_decode_class(metadata: r.PublicRecordMetadata) -> Any:
     return decode_cls
 
 
-def metadata_to_targetargs(metadata: r.PublicRecordMetadata) -> dict:
-    "Decode metadata to fmtargs for use in relpath or verify fn kwargs."
-    # TODO also return target name here, right? need to put it in the main map? or make another map in verifier
-    # TODO return the official frozen version?
+def metadata_to_verify_target(metadata: r.PublicRecordMetadata) -> str:
+    LOG_CALL()
+    m_type = type(metadata)
+    (_, _, _, verify_target) = PUBLIC_RECORD_TYPES[m_type]
+    return verify_target
+
+
+def metadata_to_verify_info(metadata: r.PublicRecordMetadata) -> tuple[str, dict]:
+    "Decode metadata to verify target + fmtargs for use in verifier."
     LOG_CALL()
     if isinstance(metadata, r.PublicRecord):
         LOG.warning(f'Passed PublicRecord rather than PublicRecordMetadata: {metadata}')
         metadata = metadata.metadata
+    verify_target = metadata_to_verify_target(metadata)
     var_strs = {}
     for (k,v) in vars(metadata).items():
         if isinstance(v, bytes):
             v = v.decode('utf-8')
         var_strs[k] = v
-    return var_strs
+    return (verify_target, var_strs)
 
 
 def metadata_to_relpath(metadata: r.PublicRecordMetadata) -> RecordMetadataRelPath:
@@ -201,6 +207,10 @@ def metadata_to_relpath(metadata: r.PublicRecordMetadata) -> RecordMetadataRelPa
     fname = fstr.format(**var_strs)
     relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
     return relpath
+
+
+def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
+    pass # TODO write this
 
 
 def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:
@@ -299,5 +309,36 @@ def relpath_to_metadata(relpath: RecordMetadataRelPath) -> r.PublicRecordMetadat
             )
         return m_type(**m.groupdict())  # mixin coerces/validates
     raise ValueError(f'No record type matches path: {abspath}')
+
+
+# TODO start a utils module for this?
+def decode_record_data(metadata: r.PublicRecordMetadata, data: bytes):
+    # TODO unify with the static record round-trip tests?
+    LOG_CALL()
+    decode_cls = metadata_to_decode_class(metadata)
+    LOG.debug(f'decode_cls: {decode_cls}')
+    txt = data.decode('utf-8')
+    try:
+        data = eg.serialize.from_raw(decode_cls, txt)
+        LOG.debug('decoded with electionguard.serialize')
+    except:
+        if hasattr(decode_cls, "from_json"):
+            data = decode_cls.from_json(txt)
+            LOG.debug(f'decoded with {decode_cls}.from_json')
+        else:
+            # LOG.debug(f'data without regular serialization:\n\n{txt}\n')
+            data = json.loads(txt)
+            if decode_cls != dict:
+                try:
+                    data = decode_cls(**data)
+                    LOG.debug(f'decoded using {decode_cls} kwargs')
+                except:
+                    LOG.debug('decoded with json.loads only')
+            else:
+                LOG.debug('decoded with json.loads only')
+
+    LOG.debug(f'decoded data: {data}')
+    assert type(data) == decode_cls
+    return data
 
 

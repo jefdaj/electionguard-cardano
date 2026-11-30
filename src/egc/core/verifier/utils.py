@@ -9,37 +9,20 @@ from electionguard.guardian import GuardianId
 from electionguard.key_ceremony import ElectionPublicKey
 from electionguard.tally import PlaintextTally
 
-from collections import deque
-from dataclasses import dataclass
-
 # from electionguard_verify import *
 
 import logging
 LOG = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class Blocked:
-    """Returned by verify() in place of a result when a target can't be checked yet."""
-    keys: frozenset[RecordMetadataRelpath]
-
-
-# TODO similar Failed class that returns error(s)?
-
-
-class BlockedBy(Exception):
-    """Raised by verify_deps after all its args have been evaluated."""
-    def __init__(self, keys):
-        self.keys = frozenset(keys)
-        super().__init__(f"waiting on {len(self.keys)} keys")
-
-
 # from https://stackoverflow.com/a/2704866
 def freeze_kwargs(kwargs):
     return tuple(sorted(kwargs.items()))
 
+
 def unfreeze_kwargs(frozen_kwargs):
     return dict(frozen_kwargs)
+
 
 def with_checkmark_message(msg, fn_call):
     try:
@@ -66,7 +49,7 @@ def verify_deps(**deps):
             errors[k] = v
         elif isinstance(v, Blocked):
             blocked_keys |= v.targets
-        # else drop the non-errors
+        # else drop the non-errors (TODO is this right?)
     if errors:
         error_keys = ', '.join(sorted(errors.keys()))
         raise DependencyError(f'dependencies failed: {error_keys}')
@@ -88,6 +71,7 @@ def verify_decryption_with_checkmark_message(
         return True
     return with_checkmark_message(msg, verify_closure)
 
+
 def verify_assertion(msg, assertion):
     # wrapper is required because you can't `assert` inside a lambda
     def assertion_fn():
@@ -97,14 +81,16 @@ def verify_assertion(msg, assertion):
             raise Exception(f'false: {msg}')
     return with_checkmark_message(msg, assertion_fn)
 
+
+# TODO rename?
 def verify_public_record(
-    results: ResultsCache,
-    # pubdir: str,
-    store: RecordStore,
+    cache: ResultsCache,
     target: TargetName,
+    data: bytes,
     **fmtargs
-) -> Union[Error, Success]:
-    "Wrap from_public_record with verification stuff"
+) -> Union[Blocked, Error, Verified]:
+    "Wrap decode_record_data with verification stuff."
+    # TODO rewrite
     try:
         # If one of the kwargs is explicitly msg, that should be used.
         msg = fmtargs.pop('msg')
@@ -115,62 +101,65 @@ def verify_public_record(
         else:
             msg = f'{target} {fmtargs}'
     try:
+        metadata = targetargs_to_metadata(target, **fmtargs)
+        LOG.debug(f'metadata: {metadata}')
         result = with_checkmark_message(
             msg,
             # lambda: from_public_record(pubdir, target, **fmtargs),
-            lambda: store.load_verified_target_by_name_and_args(target, **fmtargs)
+            # lambda: store.load_verified_target_by_name_and_args(target, **fmtargs)
+            lambda: decode_record_data(metadata, data)
         )
         return result
     except Exception as e:
         raise
 
-def verify_target(
-    results: ResultsCache,
-    # pubdir: str,
-    store: RecordStore,
-    # log: logging.Logger,
+
+def verify(
+    cache: ResultsCache,
     target: TargetName,
     **kwargs
-):
+) -> Union[
+    Error, # TODO rename Rejected?
+    Blocked,
+    Verified # can be any type
+]:
     """
     Main verify function that calls the others with caching etc
-    `results` is the main verification state
-    `store` is the RecordStore for fetching previously verified data
-    `pubrec` is a key in the PUBLIC_RECORDS map
+    `cache` is the main verification state
+    `target` is the name of the target to verify, implying the verify_{target} fn
+    `kwargs` are normally equivalent to "fmtargs" or the args in the record metadata
     """
 
     kwargs_frozen = freeze_kwargs(kwargs)
 
-    # memoize
-    # note this could sort of be done using functools.cache,
-    # except that wouldn't also accumulate errors
-    if target in results:
-        if kwargs_frozen in results[target]:
-            result = results[target][kwargs_frozen]
+    # Memoize
+    # This could sort of be done using functools.cache,
+    # except that wouldn't also accumulate errors.
+    if target in cache:
+        if kwargs_frozen in cache[target]:
+            result = cache[target][kwargs_frozen]
             return result
 
-    # find and call the verify_ function,
-    # capturing logs + errors
-    # verify_fn = globals()[f'verify_{target}']
-    verify_fn = getattr(dag, target, None)
+    # Find and call the verify_ function, capturing logs + errors.
+    fn_name = f'verify_{target}'
+    verify_fn = getattr(dag, fn_name, None) # look up in the dag module
     if verify_fn is None:
-        raise ValueError(f"Unknown verifier: {target}")
+        raise ValueError(f"Verify fn not found for target: {target}")
     with CaptureLog(level=logging.DEBUG) as log2:
         try:
-            result = verify_fn(results, store, **kwargs)
-        except BlockedBy as w:
-            return Blocked(w.targets)
+            result = verify_fn(cache, **kwargs)
+        except BlockedBy as b:
+            return Blocked(b.targets)
         except Exception as e:
             msgs = [str(e)]
             msgs.append(log2.getvalue().strip())
             result = Error(' '.join(msgs).strip())
             # print(f'err during {verify_fn.__name__}: "{result}"')
 
-    # cache result
-    if not target in results:
-        results[target] = {}
-    results[target][kwargs_frozen] = result
+    # Cache result
+    # This is skipped when blocked.
+    if not target in cache:
+        cache[target] = {}
+    cache[target][kwargs_frozen] = result
 
     return result
-
-

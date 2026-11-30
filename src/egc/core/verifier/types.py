@@ -1,4 +1,6 @@
+from dataclasses import dataclass
 from typing import Any, Union
+from ..records import *
 
 # normally one of the keys in the PUBLIC_RECORDS map,
 # but might also be prefixed with , all_, gather_, etc.
@@ -11,6 +13,21 @@ TargetArgs = tuple[tuple[str, Any]]
 # error message
 # TODO structure it more?
 Error = str
+
+@dataclass(frozen=True)
+class Blocked:
+    """Returned by verify() in place of a result when a target can't be checked yet."""
+    keys: frozenset[RecordMetadataRelPath]
+
+
+# TODO similar Failed class that returns error(s)?
+
+
+class BlockedBy(Exception):
+    """Raised by verify_deps after all its args have been evaluated."""
+    def __init__(self, keys):
+        self.keys = frozenset(keys)
+        super().__init__(f"waiting on {len(self.keys)} keys")
 
 # successfully verified public record
 Verified = Any
