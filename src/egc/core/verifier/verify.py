@@ -3,10 +3,12 @@ from ..plutus.types import record as r
 from ..plutus.types import ChannelId
 from .types import *
 from . import dag # for looking up verify_* functions
+from .utils import make_log_call
 from pathlib import Path
 
 import logging
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 # TODO version of verify_public_record here that starts from the record metadata directly?
 
@@ -24,6 +26,7 @@ class Verifier:
 
 
     def __init__(self, store: RecordStore, verifier_id: ChannelId):
+        LOG_CALL()
 
         # Used to keep the sets of records per state updated for a future UI.
         # TODO is previously verified data also needed?
@@ -52,7 +55,23 @@ class Verifier:
         self.verifier_id = verifier_id
 
 
+    def _accept(self, key: RecordMetadataRelPath, data: bytes):
+        LOG_CALL()
+        # TODO write this
+        # cid = record.ipfs_cid
+        # self.store.record_seen_on_chain(record) # TODO remove? should be redundant
+        # self._pending[cid] = (0, 0) # TODO is this right?
+        # self._fresh_q.put_nowait((cid, 0)) # then attempt promptly
+
+
+    def verify_record_soon(self, key: RecordMetadataRelPath, data: bytes):
+        "Called from the ipfs thread. Returns immediately."
+        LOG_CALL()
+        self._loop.call_soon_threadsafe(self._accept, key, data)
+
+
     def list_blocked(self) -> list[RecordMetadataRelPath]:
+        LOG_CALL()
         "Keys that are still blocked."
         return sorted(
             t for (t, (deps, _))
@@ -68,6 +87,7 @@ class Verifier:
         have been (separately) verified to match an on-chain CID paired with
         that key in a PublicRecord.
         """
+        LOG_CALL()
         return sorted(
             (t, d) for (t, (deps, d))
             in self._blocking.items()
@@ -97,6 +117,7 @@ class Verifier:
         Called from a Subscriber callback constructed in node.py,
         or manually via the client or server app.
         """
+        LOG_CALL()
         (target, fmtargs) = metadata_to_verify_info(metadata)
         LOG.debug(f'target: {target}')
         LOG.debug(f'fmtargs: {fmtargs}')
@@ -122,10 +143,12 @@ class Verifier:
         """Called by Subscriber in response to phase changes (gather_* phony targets).
         Returns a result, or Blocked if something is still missing.
         """
+        LOG_CALL()
         return verify(self.cache, target_name)
 
 
     def summary_json(self):
+        LOG_CALL()
         (successes, errors, bools) = simplify_and_partition(self.cache)
         return summarize_results_sofar(
             successes, errors, bools,
@@ -134,6 +157,7 @@ class Verifier:
 
 
     def save_final_summary(self):
+        LOG_CALL()
         (successes, errors, bools) = simplify_and_partition(self.cache)
         # TODO: decide how to report anything still in self._blocked at the
         # end, probably as errors ("never verified: missing dependencies").
@@ -149,6 +173,7 @@ class Verifier:
         `gather_election` target alone should have equivalent results.
         """
         # TODO is there any situation where this is still needed now that there are callbacks?
+        LOG_CALL()
 
         # these partially overlap, which is fine
         self.verify_target_by_name('gather_config')

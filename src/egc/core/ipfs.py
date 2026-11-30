@@ -101,6 +101,7 @@ class IPFSService:
         # records_posting_dir: Path,
         # records_verified_dir: Path,
         store: RecordStore,
+        verifier: Verifier,
         maddr=IPFS_API_ADDR,
         fresh_concurrency=2,
         fresh_timeout=10,    # short: withheld CIDs fail fast
@@ -132,6 +133,7 @@ class IPFSService:
 
         self.ipfs = None
         self.store = store
+        self.verifier = verifier
         self._fresh_q = None
         self._retry_sem = None
         self._inflight = set() # CIDs being fetched right now (dedup)
@@ -273,8 +275,9 @@ class IPFSService:
             del self._pending[cid] # TODO when should this happen exactly?
             async for pin_status in self.ipfs._client.pin.add(cid_str):
                 LOG.debug(f'progress pinning {cid_str}: {pin_status}')
-            self.store.cid_data_fetched(cid, data) # success => no longer pending
             LOG.info("fetched %s", cid_str)
+            records_to_verify = self.store.cid_data_fetched(cid, data) # success => no longer pending
+            self.verifier.verify_records_soon(records_to_verify)
             return True
         except asyncio.TimeoutError:
             LOG.error(f'fetch timed out: {cid_str}')

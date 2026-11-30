@@ -106,7 +106,7 @@ class RecordStore:
         """
         return sorted([
             r for (k, r) in self._records_on_chain.items()
-            if r.ipfs_cid == cid
+            and r.ipfs_cid == cid
         ])
 
 
@@ -133,7 +133,7 @@ class RecordStore:
                 self._records_pending_fetch.add(key)
 
 
-    def cid_data_fetched(self, cid: IpfsCid, data: bytes):
+    def cid_data_fetched(self, cid: IpfsCid, data: bytes) -> list[RecordMetadataRelPath]:
         """Called by IPFSService after a successful fetch. Implies the data
         matches the CID and is ready to be parsed + verified + written to disk.
         """
@@ -142,6 +142,7 @@ class RecordStore:
         cid_str = ipfs_cid_to_string(cid)
         LOG.debug(f'cid fetched: {cid_str}')
         # there may be more than one record per cid, so make a list
+        # TODO use self.records_for_cid here?
         keys_fetched = sorted([
             k for (k, r) in self._records_on_chain.items()
             if k in self._records_pending_fetch and r.ipfs_cid == cid
@@ -152,6 +153,8 @@ class RecordStore:
             LOG.debug(f'move {k}: pending fetch -> pending verify')
             self._records_pending_verify.add(k)
             self._records_pending_fetch.remove(k)
+        # Return keys so caller (IPFS service) can queue them for verification
+        return keys_fetched
 
 
     def count_unverified_records(self, records=[]):
@@ -191,7 +194,8 @@ class RecordStore:
         self._rm_posting_if_verified(key)
 
 
-    def record_fetched_but_pending_deps(self, record: r.PublicRecord):
+    # def record_fetched_but_pending_deps(self, record: r.PublicRecord):
+    def record_blocked(self, record: r.PublicRecord):
         """Called by Verifier when a record's data has been fetched but it
         can't be verified yet. Details about which other records it's waiting
         on live in the Verifier.

@@ -104,9 +104,10 @@ class ElectionNode:
             records_verified_dir = self.records_verified_dir,
         )
 
-        self.ipfs = IPFSService(
-            store = self.store,
-        )
+        self.verifier = Verifier(store = self.store)
+        self.verifier.start()
+
+        self.ipfs = IPFSService(store = self.store, verifier = self.verifier)
         self.ipfs.start()
 
         # if self.script is None:
