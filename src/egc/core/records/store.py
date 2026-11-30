@@ -321,7 +321,7 @@ class RecordStore:
         path = metadata_to_path(metadata, self.records_verified_dir)
         LOG.debug(f'path: {path}')
         data = path.read_bytes()
-        return decode_record_via_metadata(metadata, data)
+        return decode_record_data(metadata, data)
 
 
     def load_verified_record_by_key(self, key: RecordMetadataRelPath):

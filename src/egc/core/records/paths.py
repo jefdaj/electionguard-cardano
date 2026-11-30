@@ -9,6 +9,7 @@ import random
 import re
 import shutil
 import tempfile
+import json
 
 from ..plutus import ipfs_cid_to_string
 from ..plutus.types import record as r
@@ -202,8 +203,8 @@ def metadata_to_verify_info(metadata: r.PublicRecordMetadata) -> tuple[str, dict
 def metadata_to_relpath(metadata: r.PublicRecordMetadata) -> RecordMetadataRelPath:
     "Encode record metdata as a relative path."
     LOG_CALL()
-    (_egtype, dname, fstr) = _lookup_public_record_metadata_type(metadata)
-    var_strs = metadata_to_targetargs(metadata)
+    (_egtype, dname, fstr, _vname) = _lookup_public_record_metadata_type(metadata)
+    (_tname, var_strs) = metadata_to_verify_info(metadata)
     fname = fstr.format(**var_strs)
     relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
     return relpath
@@ -227,7 +228,7 @@ def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> Po
 # def metadata_to_verify_args(metadata: r.PublicRecordMetadata) -> tuple[str, dict]:
 #     "Find the verify fn name and kwargs by metadata."
 #     LOG_CALL()
-#     (_, dname, fstr) = _lookup_public_record_metadata_type(metadata)
+#     (_, dname, fstr, _) = _lookup_public_record_metadata_type(metadata)
 #     var_strs = metadata_to_targetargs(metadata)
 
 
