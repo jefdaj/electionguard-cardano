@@ -176,16 +176,14 @@ class RecordStore:
         return n_unverified
 
 
-    def record_verified(self, data: bytes, record: r.PublicRecord):
+    def record_verified(self, key: RecordMetadataRelPath, data: bytes):
         """Called by Verifier when a record has been successfully verified.
         This should be the only way records end up saved in the verified dir.
         """
         LOG_CALL()
-        key = metadata_to_relpath(record.metadata)
-        LOG.debug(f'')
         LOG.debug(f'move {key}: pending verify -> verified')
         # TODO defensively update more sets?
-        self._save_verified_record(data, record)
+        self._save_verified_record(key, data)
         self._records_verified.add(key)
         try:
             self._records_pending_verify.remove(key)
@@ -194,60 +192,60 @@ class RecordStore:
         self._rm_posting_if_verified(key)
 
 
-    # def record_fetched_but_pending_deps(self, record: r.PublicRecord):
-    def record_blocked(self, record: r.PublicRecord):
+    def record_blocked(self, key: RecordMetadataRelPath):
         """Called by Verifier when a record's data has been fetched but it
         can't be verified yet. Details about which other records it's waiting
         on live in the Verifier.
         """
         # TODO rename record_blocked or similar?
         LOG_CALL()
-        key = metadata_to_relpath(record.metadata)
         LOG.debug(f'move {key}: pending fetch -> pending verify')
         # TODO defensively update more sets?
         self._records_pending_verify.add(key)
         self._records_pending_fetch.remove(key)
 
 
-    def _next_reject_path(self) -> PosixPath:
-        "Returns the first unused rejected record path."
+    def _next_reject_paths(self) -> tuple[PosixPath, PosixPath]:
+        "Returns the first unused rejected record path pair."
         # TODO don't add json suffix, since it may be unparsable data?
         n = 1
         while True:
-            path = (self.rejected_records_dir / f'invalid{n}').with_suffix('.json')
-            if path.exists():
+            prefix = self.rejected_records_dir / f'invalid{n}'
+            data_path = prefix.with_suffix('.json')
+            error_path = prefix.with_suffix('_error.txt')
+            if data_path.exists():
                 n += 1
                 continue
-            return path
+            return (data_path, error_path)
 
 
-    def record_rejected(self, data: bytes, record: r.PublicRecord):
+    def record_rejected(self, key: RecordMetadataRelPath, data: bytes, error):
         """Called by Verifier when a record is definitively rejected (not just pending).
         """
-        # TODO swap args
         # TODO defensively update more sets?
-        # TODO also write the relevant error to a sidecar for easier debugging?
+        # TODO also write the relevant error to a sidecar for easier debugging
         # TODO later, prefix these with who posted them (channel ID) to make attribution easier
         # TODO later, should rejecting any single record auto trigger an on-chain dispute with the poster?
         LOG_CALL()
         self._records_rejected.add(key)
         self._records_pending_verify.remove(key)
-        key = self.key_for_record(record)
         rej_path = self._next_reject_path()
-        rej_path.write_bytes(data)
-        LOG.debug(f'wrote rejected {key} data to {rej_path}')
+        (data_path, error_path) = self._next_reject_paths()
+        data_path.write_bytes(data)
+        error_path.write_text(str(error)) # TODO is this right?
+        LOG.debug(f'wrote rejected {key} data to {data_path}')
+        LOG.debug(f'wrote rejected {key} error to {error_path}')
 
 
-    def _save_verified_record(self, data: bytes, record: r.PublicRecord):
-        """Given a record and bytes matching its CID, write the bytes to the
-        proper file.
-        """
+    def _save_verified_record(self, key: RecordMetadataRelPath, data: bytes):
+        """Given a key (relpath) and bytes, write the bytes to the proper file."""
         # TODO swap args
         LOG_CALL()
-        save_path = metadata_to_path(record.metadata, self.records_verified_dir)
+        # save_path = metadata_to_path(record.metadata, self.records_verified_dir)
+        save_path = self.records_verified_dir / key
         LOG.debug(f'save_path: {save_path}')
-        cid_str = ipfs_cid_to_string(record.ipfs_cid)
-        LOG.debug(f'cid_str: {cid_str}')
+        # cid_str = ipfs_cid_to_string(record.ipfs_cid)
+        # LOG.debug(f'cid_str: {cid_str}')
         save_path.parent.mkdir(parents=True, exist_ok=True)
 
         # It seems to be essential to use the same filesystem here to avoid

@@ -58,15 +58,15 @@ class Verifier:
 
     def record_verified(self, key: Key, data: bytes):
         LOG_CALL()
-        # TODO self.store.<save to verified dir>(key, data)
+        self.store.record_verified(key, data)
 
     def record_rejected(self, key: Key, data: bytes, error: Error):
         LOG_CALL()
-        # TODO self.store.<save to rejected dir>(key, data, error)
+        self.store.record_rejected(key, data, error)
 
     def record_blocked(self, key: Key, blocking: set[Key]):
         LOG_CALL()
-        # TODO self.store.<mark blocked>(key)
+        self.store.record_blocked(key)
 
     # --- intake ----------------------------------------------------------------
 
