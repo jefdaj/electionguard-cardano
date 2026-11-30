@@ -10,7 +10,7 @@ from ..old_utils import (
     list_cast_ballot_fmtargs,
     list_spoiled_ballot_fmtargs,
     list_guardian_backup_fmtargs,
-    from_public_record,
+    # from_public_record,
     to_public_record,
     list_device_numbers,
     record_basename,
@@ -57,17 +57,19 @@ def verify_gather_announce(cache: ResultsCache, data: bytes) -> bool:
     )
     return True
 
-def verify_guardian_pubkey(cache, data, guardian_id) -> ElectionPublicKey:
+def verify_guardian_pubkey(cache, data, guardian_number: int) -> ElectionPublicKey:
+    guardian_id = f'guardian_{guardian_number}'
     res =  verify_public_record(
         cache, data, 'guardian_pubkey',
         guardian_id=guardian_id
     )
     return res
 
-def verify_guardian_backup(cache, data, guardian_id, backup_order) -> ElectionPartialKeyBackup:
+def verify_guardian_backup(cache, data, guardian_number: int, backup_order: int) -> ElectionPartialKeyBackup:
+    guardian_id = f'guardian_{guardian_number}'
     # TODO verify the backup corresponds to the key
     deps = verify_deps(
-        guardian_pubkey = verify(cache, data, 'guardian_pubkey', guardian_id=guardian_id),
+        guardian_pubkey = verify(cache, data, 'guardian_pubkey', guardian_number=guardian_number),
     )
     return verify_public_record(
         cache, data, 'guardian_backup',
@@ -217,12 +219,20 @@ def verify_tally_decryption(cache: ResultsCache, data: bytes) -> PlaintextTally:
     )
     return deps['plaintext_tally']
 
+def verify_spoiled_share(cache, data, spoiled_id, guardian_number) -> bool:
+    return verify_public_record(
+        cache, data, 'spoiled_share',
+        spoiled_id=spoiled_id, guardian_number=guardian_number
+    )
+
 def verify_spoiled_result(cache, data, **fmtargs) -> PlaintextTally:
+    # TODO spoiled_share here?
     deps = verify_deps(
+        spoiled_result = verify(data, 'spoiled_result', **fmtargs),
         all_guardian_pubkeys = verify(cache, data, 'all_guardian_pubkeys'),
         context = verify(cache, data, 'context'),
     )
-    spoiled_result = from_public_record(data, 'spoiled_result', **fmtargs)
+    # spoiled_result = from_public_record(data, 'spoiled_result', **fmtargs)
     # ballot_spoiled = from_public_record(data, 'ballot_spoiled', **fmtargs),
     verify_decryption_with_checkmark_message(
         f'spoiled_result {fmtargs}',

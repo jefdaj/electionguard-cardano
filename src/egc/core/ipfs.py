@@ -273,13 +273,18 @@ class IPFSService:
         cid_str = ipfs_cid_to_string(cid)
         try:
             data = await self._run_async(self.ipfs.cat(cid_str), timeout=timeout)
-            del self._pending[cid] # TODO when should this happen exactly?
             async for pin_status in self.ipfs._client.pin.add(cid_str):
                 LOG.debug(f'progress pinning {cid_str}: {pin_status}')
             LOG.info("fetched %s", cid_str)
             keys_to_verify = self.store.cid_data_fetched(cid, data) # success => no longer pending
             for key in keys_to_verify:
                 self.verifier.verify_record_soon(key, cid_str, data) # returns immediately
+            try:
+                del self._pending[cid] # TODO does this need a lock?
+            except KeyError as e:
+                # TODO remove special case
+                tb = traceback.format_exc()
+                LOG.error(e)
             return True
         except asyncio.TimeoutError:
             LOG.error(f'fetch timed out: {cid_str}')

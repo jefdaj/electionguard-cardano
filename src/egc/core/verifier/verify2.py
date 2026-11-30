@@ -62,7 +62,8 @@ class Verifier:
 
     def record_rejected(self, key: Key, data: bytes, error: Error):
         LOG_CALL()
-        self.store.record_rejected(key, data, error)
+        err_msg = error.message # so store doesn't need to import Error
+        self.store.record_rejected(key, data, err_msg)
 
     def record_blocked(self, key: Key, blocking: set[Key]):
         LOG_CALL()

@@ -1,6 +1,7 @@
 from .types import *
 from . import dag # for looking up verify_* fns
 from typing import Union
+import traceback
 
 # TODO unify this with current core.records code
 from ..old_utils import from_public_record, CaptureLog
@@ -155,7 +156,8 @@ def verify(
         except BlockedBy as b:
             return Blocked(b.targets)
         except Exception as e:
-            msgs = [str(e)]
+            tb = traceback.format_exc()
+            msgs = [str(e), tb]
             msgs.append(log2.getvalue().strip())
             result = Error(' '.join(msgs).strip())
             # print(f'err during {verify_fn.__name__}: "{result}"')

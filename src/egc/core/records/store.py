@@ -6,6 +6,7 @@ import os
 import shutil
 import tempfile
 import json
+import traceback
 
 from ..plutus import IpfsCid, ipfs_cid_to_string
 from ..plutus.types import record as r
@@ -219,7 +220,7 @@ class RecordStore:
             return (data_path, error_path)
 
 
-    def record_rejected(self, key: RecordMetadataRelPath, data: bytes, error):
+    def record_rejected(self, key: RecordMetadataRelPath, data: bytes, err_msg: str):
         """Called by Verifier when a record is definitively rejected (not just pending).
         """
         # TODO defensively update more sets?
@@ -231,7 +232,7 @@ class RecordStore:
         self._records_pending_verify.remove(key)
         (data_path, error_path) = self._next_reject_paths()
         data_path.write_bytes(data)
-        error_path.write_text(str(error)) # TODO is this right?
+        error_path.write_text(err_msg)
         LOG.debug(f'wrote rejected {key} data to {data_path}')
         LOG.debug(f'wrote rejected {key} error to {error_path}')
 
@@ -257,7 +258,7 @@ class RecordStore:
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp_path, save_path)
-            LOG.info(f'saved verified {record.metadata} -> {save_path}')
+            LOG.info(f'saved verified {key} -> {save_path}')
             # return save_path
         finally:
             # Clean up the temp file if anything failed before the replace
@@ -265,15 +266,6 @@ class RecordStore:
                 os.remove(tmp_path)
             except FileNotFoundError:
                 pass
-
-
-    def _save_rejected_record(
-            self,
-            data: bytes,
-            key: RecordMetadataRelPath,
-            record: r.PublicRecord,
-        ):
-            pass # TODO write this
 
 
     def _rm_posting_if_verified(self, key: RecordMetadataRelPath):
@@ -304,7 +296,9 @@ class RecordStore:
         verified_path = self.records_verified_dir / key
 
         if not posting_path.is_file():
-            raise Exception(f'posting_path not found: {posting_path}')
+            LOG.debug(f'posting_path not found: {posting_path}')
+            # no problem, record was posted by someone else
+            return
         if not verified_path.is_file():
             raise Exception(f'verified_path not found: {verified_path}')
         if (posting_path.stat().st_size == verified_path.stat().st_size \
