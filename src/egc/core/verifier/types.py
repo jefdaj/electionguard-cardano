@@ -8,11 +8,22 @@ TargetName = str
 
 # any extra arguments needed to identify a record (guardian_id etc)
 # has to be frozen (hashable) to go in results below
-TargetArgs = tuple[tuple[str, Any]]
+# TargetArgs = tuple[tuple[str, Any]]
 
-# error message
-# TODO structure it more?
-Error = str
+# trailing ... so it's a variable-length tuple of pairs, not exactly one pair
+TargetArgs = tuple[tuple[str, Any], ...]
+
+
+# was: Error = str
+@dataclass(frozen=True)
+class Error:
+    """Final failed outcome for a target."""
+    message: str
+
+    def __str__(self):
+        return self.message
+
+
 
 @dataclass(frozen=True)
 class Blocked:

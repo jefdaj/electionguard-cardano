@@ -1,25 +1,14 @@
-from .utils import freeze_kwargs
+from .utils import *
 from ..plutus.types import record as r
 from ..plutus.types import ChannelId
 from .types import *
-from . import dag # for looking up verify_* functions
-from .utils import make_log_call
+from ..utils import make_log_call
 from pathlib import Path
 
 import logging
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
 
-# TODO version of verify_public_record here that starts from the record metadata directly?
-
-
-# ---------------------------------------------------------------------------
-# Stateful verifier
-# ---------------------------------------------------------------------------
-
-
-# TODO use relpaths instead of tuple sof target name, args
-# TODO keep main results cache here, but also update store with record states as you go
 
 class Verifier:
     """Stateful verifier for use in a node."""
@@ -29,7 +18,6 @@ class Verifier:
         LOG_CALL()
 
         # Used to keep the sets of records per state updated for a future UI.
-        # TODO is previously verified data also needed?
         self.store = store
 
         # Current state of the verifier. Should match the old whole-dir-at-once
@@ -55,19 +43,10 @@ class Verifier:
         self.verifier_id = verifier_id
 
 
-    def _accept(self, key: RecordMetadataRelPath, data: bytes):
-        LOG_CALL()
-        # TODO write this
-        # cid = record.ipfs_cid
-        # self.store.record_seen_on_chain(record) # TODO remove? should be redundant
-        # self._pending[cid] = (0, 0) # TODO is this right?
-        # self._fresh_q.put_nowait((cid, 0)) # then attempt promptly
-
-
-    def verify_record_soon(self, key: RecordMetadataRelPath, data: bytes):
+    def verify_record_soon(self, key: RecordMetadataRelPath, cid_str: str, data: bytes):
         "Called from the ipfs thread. Returns immediately."
         LOG_CALL()
-        self._loop.call_soon_threadsafe(self._accept, key, data)
+        # TODO write this
 
 
     def list_blocked(self) -> list[RecordMetadataRelPath]:
@@ -93,9 +72,6 @@ class Verifier:
             in self._blocking.items()
             if not deps
         )
-
-
-    # TODO verify_unblocked
 
 
     def verify_record(
