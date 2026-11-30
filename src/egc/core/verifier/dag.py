@@ -486,3 +486,59 @@ def verify_summary(cache: ResultsCache, data: bytes, verifier_id: str) -> dict:
     summary = json.loads(txt)
     # TODO also verify some of the standard fields
     return summary
+
+
+# TODO is it possible to move this without circular import errors?
+def verify(
+    cache: ResultsCache,
+    target: TargetName,
+    data: bytes | None = None, # data not needed for phony targets
+    **kwargs
+) -> Union[
+    Error, # TODO rename Rejected?
+    Blocked,
+    Verified # can be any type
+]:
+    """
+    Main verify function that calls the others with caching etc
+    `cache` is the main verification state
+    `target` is the name of the target to verify, implying the verify_{target} fn
+    `kwargs` are normally equivalent to "fmtargs" or the args in the record metadata
+    """
+
+    kwargs_frozen = freeze_kwargs(kwargs)
+    LOG.debug(f'kwargs_frozen: {kwargs_frozen}')
+
+    # Memoize
+    # This could sort of be done using functools.cache,
+    # except that wouldn't also accumulate errors.
+    if target in cache:
+        if kwargs_frozen in cache[target]:
+            result = cache[target][kwargs_frozen]
+            return result
+
+    # Find and call the verify_ function, capturing logs + errors.
+    fn_name = f'verify_{target}'
+    LOG.debug(f'fn_name: {fn_name}')
+    verify_fn = globals().get(fn_name, None)
+    if verify_fn is None:
+        raise ValueError(f"Verify fn not found for target: {target}")
+    with CaptureLog(level=logging.DEBUG) as log2:
+        try:
+            result = verify_fn(cache, data, **kwargs)
+        except BlockedBy as b:
+            return Blocked(b.targets)
+        except Exception as e:
+            tb = traceback.format_exc()
+            msgs = [str(e), tb]
+            msgs.append(log2.getvalue().strip())
+            result = Error(' '.join(msgs).strip())
+            # print(f'err during {verify_fn.__name__}: "{result}"')
+
+    # Cache result
+    # This is skipped when blocked.
+    if not target in cache:
+        cache[target] = {}
+    cache[target][kwargs_frozen] = result
+
+    return result

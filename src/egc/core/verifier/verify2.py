@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional, Union
 
 from .utils import *
+from .dag import * # TODO just verify()?
 from ..plutus.types import ChannelId
 from .types import *
 from ..utils import make_log_call
