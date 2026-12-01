@@ -236,9 +236,13 @@ def target_to_decode_cls(target: str):
     raise Exception(f'No metadata type for target {target}.')
 
 
-# TODO remove?
-# def fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
-#     pass # TODO write this
+def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
+    for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():
+        if t == target:
+            fname = fstr.format(**fmtargs)
+            relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
+            return relpath
+    raise Exception(f'No metadata type for target {target}.')
 
 
 def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:

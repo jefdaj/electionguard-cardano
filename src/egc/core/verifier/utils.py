@@ -37,7 +37,7 @@ def with_checkmark_message(msg, fn_call):
         raise
 
 
-def verify_deps(**deps):
+def require_deps(**deps):
     "Make a target fail when one or more of its deps does, or wait if any are pending"
     LOG_CALL()
     errors = {}
@@ -48,11 +48,11 @@ def verify_deps(**deps):
                 if isinstance(v2, Error):
                     errors.setdefault(k, {})[k2] = v2
                 elif isinstance(v2, Blocked):
-                    blocked_keys |= v2.targets
+                    blocked_keys |= v2.keys
         elif isinstance(v, Error):
             errors[k] = v
         elif isinstance(v, Blocked):
-            blocked_keys |= v.targets
+            blocked_keys |= v.keys
         # else drop the non-errors (TODO is this right?)
     if errors:
         error_keys = ', '.join(sorted(errors.keys()))
