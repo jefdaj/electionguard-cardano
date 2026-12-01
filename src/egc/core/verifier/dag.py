@@ -60,22 +60,20 @@ def verify_gather_announce(cache: ResultsCache, data: bytes) -> bool:
     return True
 
 def verify_guardian_pubkey(cache, data, guardian_number: int) -> ElectionPublicKey:
-    guardian_id = f'guardian_{guardian_number}'
     res =  verify_public_record(
         cache, data, 'guardian_pubkey',
-        guardian_id=guardian_id
+        guardian_number=guardian_number
     )
     return res
 
 def verify_guardian_backup(cache, data, guardian_number: int, backup_order: int) -> ElectionPartialKeyBackup:
-    guardian_id = f'guardian_{guardian_number}'
     # TODO verify the backup corresponds to the key
     deps = require_deps(
         guardian_pubkey = require(cache, 'guardian_pubkey', guardian_number=guardian_number),
     )
     return verify_public_record(
         cache, data, 'guardian_backup',
-        guardian_id=guardian_id, backup_order=backup_order
+        guardian_number=guardian_number, backup_order=backup_order
     )
 
 def verify_guardian_verification(cache, data, guardian_number, backup_order) -> ElectionPartialKeyVerification:
@@ -256,7 +254,7 @@ def verify_all_guardian_pubkeys(cache: ResultsCache, data: bytes) -> dict[Guardi
     )
     LOG.debug(f'deps1: {deps1}')
     deps2 = require_deps(**{
-        f'guardian_{n}': require(cache, 'guardian_pubkey', guardian_id=f'guardian_{n}')
+        f'guardian_{n}': require(cache, 'guardian_pubkey', guardian_number=n)
         for n in range(1, deps1['ceremony_details'].number_of_guardians+1)
     })
     LOG.debug(f'deps2: {deps2}')
@@ -361,10 +359,9 @@ def verify_all_guardian_verifications(cache: ResultsCache, data: bytes):
         for bo in range(1, ceremony_details.number_of_guardians+1):
             if gn == bo:
                 continue
-            guardian_id = f'guardian_{gn}'
             verification = require(
                 cache, 'guardian_verification',
-                guardian_id=guardian_id, backup_order=bo
+                guardian_number=gn, backup_order=bo
             )
         verifications.append(verification)
     return verifications

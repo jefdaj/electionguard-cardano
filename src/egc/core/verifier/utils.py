@@ -43,6 +43,8 @@ def require_deps(**deps):
     errors = {}
     blocked_keys = set()
     for (k, v) in deps.items():
+        LOG.debug(f'k: {k}')
+        LOG.debug(f'v: {v}')
         if isinstance(v, dict):
             for (k2, v2) in v.items():
                 if isinstance(v2, Error):
