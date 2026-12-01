@@ -202,8 +202,14 @@ class RecordStore:
         LOG_CALL()
         LOG.debug(f'move {key}: pending fetch -> pending verify')
         # TODO defensively update more sets?
+        # TODO does this need to associate the key with its CID too?
         self._records_pending_verify.add(key)
-        self._records_pending_fetch.remove(key)
+        try:
+            self._records_pending_fetch.remove(key)
+        except KeyError:
+            # TODO needs lock?
+            tb = traceback.format_exc()
+            LOG.error(tb)
 
 
     def _next_reject_paths(self) -> tuple[PosixPath, PosixPath]:

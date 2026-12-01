@@ -4,6 +4,7 @@
 # separate them from the machinery for running them in verify.py
 
 from .utils import *
+from ..utils import make_log_call
 from ..old_utils import (
     build_election,
     list_submitted_ballot_fmtargs,
@@ -39,6 +40,7 @@ from electionguard_verify import *
 
 import logging
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 ### verify_{name} verifies the {name} node in the dependency graph ###
@@ -248,13 +250,16 @@ def verify_spoiled_result(cache, data, **fmtargs) -> PlaintextTally:
     return spoiled_result
 
 def verify_all_guardian_pubkeys(cache: ResultsCache, data: bytes) -> dict[GuardianId, ElectionPublicKey]:
+    LOG_CALL()
     deps1 = require_deps(
         ceremony_details = require(cache, 'ceremony_details'),
     )
+    LOG.debug(f'deps1: {deps1}')
     deps2 = require_deps(**{
         f'guardian_{n}': require(cache, 'guardian_pubkey', guardian_id=f'guardian_{n}')
         for n in range(1, deps1['ceremony_details'].number_of_guardians+1)
     })
+    LOG.debug(f'deps2: {deps2}')
     return deps2
 
 def verify_all_ballots_submitted(cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:

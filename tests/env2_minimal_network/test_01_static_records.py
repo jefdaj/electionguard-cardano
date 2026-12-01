@@ -3,6 +3,7 @@ import time
 from .lib import load_static_record_pairs
 from egc import *
 
+import time
 import logging
 from pathlib import Path
 from typing import Tuple
@@ -85,6 +86,7 @@ def test_fetch_static_records(
         LOG.debug(f'unverified records: {n}')
         if n == 0:
             break
+        time.sleep(1)
     paths = sorted(list(env2_record_store.records_verified_dir.rglob('*.json')))
     LOG.debug(f'verified json paths: {paths}')
     assert len(paths) == len(published_static_records)
