@@ -10,6 +10,7 @@ import re
 import shutil
 import tempfile
 import json
+import traceback
 
 from ..plutus import ipfs_cid_to_string
 from ..plutus.types import record as r
@@ -357,7 +358,9 @@ def decode_record_data(decode_cls, data: bytes):
     try:
         data = eg.serialize.from_raw(decode_cls, txt)
         LOG.debug('decoded with electionguard.serialize')
-    except:
+    except Exception as e:
+        tb = traceback.format_exc()
+        LOG.error(f'error decoding via from_raw: {tb}') # TODO util fn for this?
         if hasattr(decode_cls, "from_json"):
             data = decode_cls.from_json(txt)
             LOG.debug(f'decoded with {decode_cls}.from_json')
@@ -373,7 +376,7 @@ def decode_record_data(decode_cls, data: bytes):
             else:
                 LOG.debug('decoded with json.loads only')
 
-    LOG.debug(f'decoded data: {data}')
+    LOG.debug(f'decoded data as {type(data)}: {data}')
     assert type(data) == decode_cls
     return data
 
