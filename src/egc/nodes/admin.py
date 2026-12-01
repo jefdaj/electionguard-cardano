@@ -5,11 +5,12 @@ from ..core import *
 from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
+from ..utils import make_log_call
+
 import logging
-
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
-# TODO how should this relate to the eventual Quart server? guess it's the backend/model?
 
 class AdminNode(VerifierNode):
 
@@ -39,8 +40,18 @@ class AdminNode(VerifierNode):
             wallet=wallet
         )
 
-    def create_manifest(self):
-        raise NotImplementedError
+    def create_manifest(self, data: dict):
+        # TODO take more structured data? or leave unstructured so it's easy?
+        LOG_CALL()
+        LOG.debug(f'data: {data}')
+        simple_manifest = EgcManifest.from_dict(data)
+        LOG.debug(f'simple_manifest: {simple_manifest}')
+        full_manifest = simple_manifest.to_eg()
+        LOG.debug(f'full_manifest: {full_manifest}')
+        # TODO reject if there's already a set of details? or should that update it?
+        metadata = record.Manifest()
+        self.store.save_record_posting(metadata, full_manifest)
+
 
     def advance_phase(
             self,
