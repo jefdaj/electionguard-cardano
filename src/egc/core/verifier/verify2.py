@@ -157,6 +157,7 @@ class Verifier:
 
     @staticmethod
     def _target_of(key: Key) -> tuple[TargetName, TargetArgs]:
+        LOG.debug(f'key: {key}')
         metadata = relpath_to_metadata(key)
         (target_name, fmtargs) = metadata_to_verify_info(metadata)
         return target_name, tuple(sorted(fmtargs.items()))

@@ -512,10 +512,10 @@ def require(
     LOG.debug(f'kwargs_frozen: {kwargs_frozen}')
 
     # TODO somthing more elegant here
-    if fmtargs:
-        key = target_fmtargs_to_relpath(target, **fmtargs)
-    else:
-        key = target
+    # if fmtargs:
+    key = target_fmtargs_to_relpath(target, **fmtargs)
+    # else:
+        # key = target
     LOG.debug(f'key: {key}')
 
     if not target in cache or kwargs_frozen not in cache[target]:
