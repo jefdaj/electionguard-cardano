@@ -226,24 +226,35 @@ def verify_tally_decryption(cache: ResultsCache, data: bytes) -> PlaintextTally:
     return deps['plaintext_tally']
 
 def verify_spoiled_share(cache, data, spoiled_id, guardian_number) -> bool:
+    # TODO need corresponding spoiled_ballot too?
     return verify_public_record(
         cache, data, 'spoiled_share',
         spoiled_id=spoiled_id, guardian_number=guardian_number
     )
 
-def verify_spoiled_result(cache, data, **fmtargs) -> PlaintextTally:
+def verify_spoiled_result(cache, data, ballot_id) -> PlaintextTally:
     # TODO spoiled_share here?
+    LOG_CALL()
+    # TODO ahhhh, context is failing everywhere!
     deps = require_deps(
         all_guardian_pubkeys = verify(cache, 'all_guardian_pubkeys', None),
         context = require(cache, 'context'),
     )
-    spoiled_result = verify_public_record(cache, data, 'spoiled_result', **fmtargs)
+    LOG.debug(f'deps: {deps}')
+    LOG.debug('now calling spoiled_result stuff')
+    spoiled_result = verify_public_record(
+        cache, data, 'spoiled_result',
+        ballot_id=ballot_id
+    )
+    LOG.debug(f'spoiled_result: {spoiled_result}')
     # ballot_spoiled = from_public_record(data, 'ballot_spoiled', **fmtargs),
+    fmtargs = {'ballot_id': ballot_id}
     verify_decryption_with_checkmark_message(
         f'spoiled_result {fmtargs}',
         plaintext_tally=spoiled_result,
-        all_guardian_pubkeys=deps['all_guardian_pubkeys'],
-        context=deps['context'],
+        # all_guardian_pubkeys=deps['all_guardian_pubkeys'],
+        # context=deps['context'],
+        **deps
     )
     return spoiled_result
 
@@ -331,8 +342,11 @@ def verify_internal_manifest(cache: ResultsCache, data: bytes) -> InternalManife
     )
     return internal_manifest
 
+# TODO this is never called, because the context cid never arrives?
 def verify_context(cache: ResultsCache, data: bytes) -> CiphertextElectionContext:
+    LOG_CALL()
     deps = require_deps(build_election = verify(cache, 'build_election', None))
+    LOG.debug(f'context deps: {deps}')
     context = with_checkmark_message(
         'context',
         lambda: deps['build_election'][2],
