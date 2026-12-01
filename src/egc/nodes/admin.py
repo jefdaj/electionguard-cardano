@@ -5,7 +5,7 @@ from ..core import *
 from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
-from ..utils import make_log_call
+from ..core.utils import make_log_call
 
 import logging
 LOG = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ class AdminNode(VerifierNode):
 
         # TODO ipfs (kubo)
     ):
-        LOG.debug('Admin.__init__')
+        LOG_CALL()
         super().__init__(
             private_dir=private_dir,
             role='admin',

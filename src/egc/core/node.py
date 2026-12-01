@@ -11,6 +11,7 @@ from .subscriber import *
 from .election   import *
 from .plutus     import *
 from .ipfs       import *
+from .phase      import *
 
 import logging
 
@@ -335,6 +336,41 @@ class ElectionNode:
         return dm_pairs
 
 
+    def batch_post(
+            self,
+            indexes: list[int] = [],
+            min_size: int = 1,
+            max_size: int = 10,
+            # new_phase: Optional[Phase] = None,
+            new_phase = None,
+        ):
+        """Post a batch of the public records saved in the posting dir. Will
+        be useful later for more detailed batching policies to preserve voter
+        privacy or improve speed (depending what the voters prefer).
+        """
+
+        LOG_CALL()
+
+        pairs = self.batch_assemble(indexes, min_size, max_size)
+        LOG.debug(f'pairs: {pairs}')
+
+        if new_phase:
+            egc_old = self.current_phase(); LOG.debug(f'egc_old: {egc_old}')
+            egc_new = EgcPhase(new_phase.egc_phase_value); LOG.debug(f'egc_new: {egc_new}')
+            old = resolve_onchain_phase(egc_old); LOG.debug(f'old: {old}')
+            new = resolve_onchain_phase(egc_new); LOG.debug(f'new: {new}')
+            assert new is not None
+            guard_phase_transition(old, new)
+        else:
+            new = None
+
+        LOG.debug('posting records')
+        return self.post_public_records(
+            new_record_pairs = pairs,
+            new_phase = new,
+        )
+
+
     def consolidate_if_needed(self, max_utxos=100):
         "Automatically consolidate UTXOs when there are getting to be a lot."
         # TODO is this helpful for eliminating "random" tx failures?
@@ -452,12 +488,15 @@ class ElectionNode:
         return tx_signed
 
 
-    # TODO underscore this in favor of batch_post
     def post_public_records(
             self,
             new_record_pairs: list[tuple[dict, PublicRecordMetadata]],
             new_phase: Optional[ElectionPhase] = None,
         ) -> Transaction:
+        """Post a list of public records immediately. Note that this is
+        separate from post_batch, which loads existing records from the posting
+        dir.
+        """
 
         LOG.debug('ElectionNode.post_public_records')
 
@@ -702,3 +741,19 @@ class ElectionNode:
         if errors:
             raise ExceptionGroup('recover_all_collateral had failures', errors)
         return last_tx
+
+    def save_private_record(self, fname: str, obj: Any):
+        LOG_CALL()
+        path = self.private_dir / fname
+        LOG.debug(f'path: {path}')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = obj.to_raw()
+        LOG.debug(f'raw data: {data}')
+        path.write_bytes(data)
+
+    def load_private_record(self, decode_cls, fname: str):
+        LOG_CALL()
+        path = self.private_dir / fname
+        LOG.debug(f'path: {path}')
+        data = path.read_bytes(data)
+        return decode_record_data(decode_cls, data)
