@@ -11,6 +11,8 @@ from electionguard.guardian import GuardianId
 from electionguard.key_ceremony import ElectionPublicKey
 from electionguard.tally import PlaintextTally
 
+# TODO anything else needed? verify_aggregation?
+from electionguard_verify import verify_decryption
 # from electionguard_verify import *
 
 import logging
