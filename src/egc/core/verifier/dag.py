@@ -155,6 +155,12 @@ def verify_ballot_spoiled(cache, data, ballot_id) -> SubmittedBallot:
     # TODO later, verify that the nonces decrypt to the expected votes (separate voter-side verifier)
     return ballot_submitted_v2
 
+def verify_tally_share(cache, data, guardian_number) -> bool:
+    return verify_public_record(
+        cache, data, 'tally_share',
+        guardian_number=guardian_number
+    )
+
 def verify_ciphertext_tally(cache: ResultsCache, data: bytes):
     return verify_public_record(
         cache, data, 'ciphertext_tally',
@@ -228,11 +234,10 @@ def verify_spoiled_share(cache, data, spoiled_id, guardian_number) -> bool:
 def verify_spoiled_result(cache, data, **fmtargs) -> PlaintextTally:
     # TODO spoiled_share here?
     deps = require_deps(
-        spoiled_result = require(cache, 'spoiled_result', **fmtargs),
         all_guardian_pubkeys = verify(cache, 'all_guardian_pubkeys', None),
         context = require(cache, 'context'),
     )
-    # spoiled_result = from_public_record(data, 'spoiled_result', **fmtargs)
+    spoiled_result = verify_public_record(cache, data, 'spoiled_result', **fmtargs)
     # ballot_spoiled = from_public_record(data, 'ballot_spoiled', **fmtargs),
     verify_decryption_with_checkmark_message(
         f'spoiled_result {fmtargs}',

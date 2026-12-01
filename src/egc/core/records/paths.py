@@ -130,7 +130,7 @@ PUBLIC_RECORD_TYPES = {
         eg.DecryptionShare,
         '3_results/2_decrypt/1_shares/1_tally',
         'tally_guardian_{guardian_number}',
-        'tally_aggregation', # TODO is this right?
+        'tally_share',
     ),
     r.SpoiledShare: (
         eg.DecryptionShare,
