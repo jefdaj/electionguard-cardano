@@ -12,13 +12,13 @@ router = APIRouter(prefix="/manifest")
 
 @router.post("") # TODO /create?
 async def manifest_create(data: dict, state=Depends(get_state)):
-    LOG.info(f'data: {data}')
-    egc_manifest = EgcManifest.from_dict(data)
-    eg_manifest = egc_manifest.to_eg()
-    LOG.info(f'eg_manifest: {eg_manifest}')
+    # LOG.info(f'data: {data}')
+    simple_manifest = EgcManifest.from_dict(data)
+    LOG.info(f'simple_manifest: {simple_manifest}')
+    full_manifest = simple_manifest.to_eg()
+    LOG.info(f'full_manifest: {full_manifest}')
     # TODO reject if there's already a set of details? or should that update it?
-    rtp_dir = state.node.records_posting_dir
     metadata = record.Manifest()
     s = state.node.store
-    s.save_record_posting(metadata, egc_manifest)
+    s.save_record_posting(metadata, full_manifest)
     return Response(status_code=201)
