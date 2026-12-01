@@ -39,8 +39,8 @@ def test_load_static_transactions(
 
 def test_load_static_record_pairs(static_records_list, static_store):
     pairs = load_static_record_pairs(static_records_list, static_store)
-    assert len(static_records_list) == 78
-    assert len(pairs) == 78
+    assert len(static_records_list) == 79
+    assert len(pairs) == 79
     cid_strs = set()
     for (rec, (obj, mdata)) in zip(static_records_list, pairs):
         cid_str = ipfs_cid_to_string(rec.ipfs_cid)
@@ -50,9 +50,9 @@ def test_load_static_record_pairs(static_records_list, static_store):
         # assert isinstance(obj, dict)
         # TODO assert decode_cls here?
         LOG.debug(f'loaded static {mdata} -> {type(obj).__name__}')
-    # There are 78 records, but the 5 verifications all have the same
+    # There are 79 records, but the 5 verifications all have the same
     # CID because they agree exactly.
-    assert len(cid_strs) == 74
+    assert len(cid_strs) == 75
 
 def test_roundtrip_static_records_to_str(
         static_records_list: list[PublicRecord],
