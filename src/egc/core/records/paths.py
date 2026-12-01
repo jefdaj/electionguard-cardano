@@ -178,6 +178,21 @@ def metadata_to_decode_class(metadata: r.PublicRecordMetadata) -> Any:
     return decode_cls
 
 
+# TODO remove?
+def metadata_class_to_decode_class(m_type) -> Any:
+    LOG_CALL()
+    (decode_cls, _, _, _) = PUBLIC_RECORD_TYPES[m_type]
+    return decode_cls
+
+
+def metadata_class_to_decode_class(m_class):
+    for (m, (d, _, _, _)) in PUBLIC_RECORD_TYPES.items():
+        if m == m_class:
+            return d
+    raise Exception(f'No decode class for metadata type {m_class}.')
+
+
+
 def metadata_to_verify_target(metadata: r.PublicRecordMetadata) -> str:
     LOG_CALL()
     m_type = type(metadata)
@@ -210,8 +225,20 @@ def metadata_to_relpath(metadata: r.PublicRecordMetadata) -> RecordMetadataRelPa
     return relpath
 
 
-def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
-    pass # TODO write this
+def target_to_decode_cls(target: str):
+    """Reverse lookup of decode class from target name.
+    Note that this returns the type, not an instance of it.
+    """
+    # TODO use other type?
+    for (d, _, _, t) in PUBLIC_RECORD_TYPES.values():
+        if t == target:
+            return d
+    raise Exception(f'No metadata type for target {target}.')
+
+
+# TODO remove?
+# def fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
+#     pass # TODO write this
 
 
 def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:
@@ -316,10 +343,11 @@ def relpath_to_metadata(relpath: RecordMetadataRelPath) -> r.PublicRecordMetadat
 
 
 # TODO start a utils module for this?
-def decode_record_data(metadata: r.PublicRecordMetadata, data: bytes):
+# TODO version that starts from the metadata instance?
+def decode_record_data(decode_cls, data: bytes):
     # TODO unify with the static record round-trip tests?
     LOG_CALL()
-    decode_cls = metadata_to_decode_class(metadata)
+    # decode_cls = metadata_to_decode_class(metadata)
     LOG.debug(f'decode_cls: {decode_cls}')
     txt = data.decode('utf-8')
     try:

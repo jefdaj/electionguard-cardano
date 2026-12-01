@@ -4,6 +4,7 @@ import traceback
 
 # TODO unify this with current core.records code
 from ..old_utils import from_public_record, CaptureLog
+from ..utils import make_log_call
 
 from electionguard.election import CiphertextElectionContext
 from electionguard.guardian import GuardianId
@@ -14,6 +15,7 @@ from electionguard.tally import PlaintextTally
 
 import logging
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 # from https://stackoverflow.com/a/2704866
@@ -37,6 +39,7 @@ def with_checkmark_message(msg, fn_call):
 
 def verify_deps(**deps):
     "Make a target fail when one or more of its deps does, or wait if any are pending"
+    LOG_CALL()
     errors = {}
     blocked_keys = set()
     for (k, v) in deps.items():
@@ -65,6 +68,7 @@ def verify_decryption_with_checkmark_message(
     all_guardian_pubkeys: dict[GuardianId, ElectionPublicKey],
     context: CiphertextElectionContext,
 ) -> bool:
+    LOG_CALL()
     def verify_closure():
         result = verify_decryption(plaintext_tally, all_guardian_pubkeys, context)
         if not result.verified:
@@ -75,6 +79,7 @@ def verify_decryption_with_checkmark_message(
 
 def verify_assertion(msg, assertion):
     # wrapper is required because you can't `assert` inside a lambda
+    LOG_CALL()
     def assertion_fn():
         try:
             assert assertion
@@ -86,11 +91,12 @@ def verify_assertion(msg, assertion):
 # TODO rename?
 def verify_public_record(
     cache: ResultsCache,
-    target: TargetName,
     data: bytes,
+    target: TargetName,
     **fmtargs
 ) -> Union[Blocked, Error, Verified]:
     "Wrap decode_record_data with verification stuff."
+    LOG_CALL()
     # TODO rewrite
     try:
         # If one of the kwargs is explicitly msg, that should be used.
@@ -102,13 +108,13 @@ def verify_public_record(
         else:
             msg = f'{target} {fmtargs}'
     try:
-        metadata = targetargs_to_metadata(target, **fmtargs)
-        LOG.debug(f'metadata: {metadata}')
+        decode_cls = target_to_decode_cls(target)
+        LOG.debug(f'decode_cls: {decode_cls}')
         result = with_checkmark_message(
             msg,
             # lambda: from_public_record(pubdir, target, **fmtargs),
             # lambda: store.load_verified_target_by_name_and_args(target, **fmtargs)
-            lambda: decode_record_data(metadata, data)
+            lambda: decode_record_data(decode_cls, data)
         )
         return result
     except Exception as e:
