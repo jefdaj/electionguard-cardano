@@ -394,6 +394,10 @@ def verify_gather_ceremony(cache: ResultsCache, data: bytes) -> bool:
     )
     return True
 
+
+# TODO verify_gather_ceremony?
+
+
 # TODO figure out a less confusing name for this... final details? specifics?
 # TODO then rename to match in other scripts too
 def verify_gather_constants(cache: ResultsCache, data: bytes) -> bool:
