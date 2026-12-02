@@ -73,8 +73,14 @@ class RecordStore:
 
         # Records this node has created but not finished posting on chain yet.
         # TODO rename something to do with "batch"? Goes with the batch cli commands.
-        # TODO also save the obj in memory here?
+        # TODO should there be a second set of keys already posted but not yet confirmed?
         self._records_posting: dict[RecordMetadataRelPath, r.PublicRecord] = {}
+
+        # Records this node has created and already posted on chain, but whose
+        # transaction hasn't confirmed yet. Without this the node might try to
+        # post the same record again in the next batch.
+        # TODO rename to make it clear that records on chain but not fetched/verified stay here
+        self._records_confirming: set[RecordMetadataRelPath] = set()
 
         # For skipping fetch of any records with duplicate CIDs,
         # so the _records_pending_fetch doesn't accumulate anything.
@@ -120,7 +126,12 @@ class RecordStore:
         ])
 
 
-    # TODO def list_records_pending_verify(self) -> list[]?
+    def records_posted(self, records: list[r.PublicRecord]):
+        LOG_CALL()
+        for record in records:
+            key = self.key_for_record(record)
+            self._records_confirming.add(key)
+            LOG.debug(f'add {key} to confirming')
 
 
     def record_seen_on_chain(self, record):
@@ -199,6 +210,12 @@ class RecordStore:
             self._records_pending_verify.remove(key)
         except:
             LOG.error(f'record verified was not pending verification: {key}')
+
+        # TODO should this stuff happen earlier? seems doable even when verification is blocked?
+        #      not sure whether that can happen on the node that sent the tx anyway though
+        if key in self._records_confirming:
+            self._records_confirming.remove(key)
+            LOG.debug(f'remove {key} from confirming')
         self._rm_posting_if_verified(key)
 
 
@@ -392,21 +409,26 @@ class RecordStore:
         return path
 
 
-    def list_records_posting(self) -> list[tuple[Path, r.PublicRecordMetadata]]:
+    def list_records_posting(self) -> list[tuple[RecordMetadataRelPath, r.PublicRecord]]:
         "List records posting (more or less the current batch?) with abs paths in order."
         LOG_CALL()
         pm_pairs = sorted(list(self._records_posting.items()))
-        # pm_pairs = [
-        #     (self.records_posting_dir / p, m)
-        #     for (p, m) in pm_pairs
-        # ]
         LOG.debug(f'pm_pairs: {pm_pairs}')
+        LOG.debug(f'confirming: {self._records_confirming}')
+        pm_pairs = [
+            (k, r) for (k, r) in pm_pairs
+            if not k in self._records_confirming
+            and not k in self._records_on_chain.keys() # TODO remove?
+        ]
+        LOG.debug(f'pm_pairs not yet posted: {pm_pairs}')
         return pm_pairs
 
 
     def load_record_posting_json(self, relpath: RecordMetadataRelPath):
         # TODO what was this for?
         LOG_CALL()
+        if relpath in self._records_confirming:
+            raise Exception(f'already posted, but confirming: {relpath}')
         if not relpath in self._records_posting.keys():
             raise Exception(f'no such record posting: {relpath}')
         path = self.records_posting_dir / relpath
@@ -419,6 +441,8 @@ class RecordStore:
         LOG_CALL()
         if not relpath in self._records_posting.keys():
             raise Exception(f'no such record posting: {relpath}')
+        if relpath in self._records_confirming:
+            raise Exception(f'already posted, but confirming: {relpath}')
         path = self.records_posting_dir / relpath
         path.unlink(missing_ok=False)
         del self._records_posting[relpath]

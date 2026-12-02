@@ -17,7 +17,6 @@ def setup_logging(log_file=None):
     logging.getLogger('pycardano').handlers.clear()
 
     # Same with some of our code.
-    logging.getLogger('egc.core.node').setLevel(logging.INFO)
     logging.getLogger('egc.core.ogmios').setLevel(logging.INFO)
     logging.getLogger('egc.core.plutus').setLevel(logging.INFO)
     logging.getLogger('egc.core.publisher').setLevel(logging.INFO)
@@ -28,6 +27,7 @@ def setup_logging(log_file=None):
     # Turn up the logging on sections we're actively debugging though.
     logging.getLogger('egc.core.records').setLevel(logging.DEBUG)
     logging.getLogger('egc.core.verifier').setLevel(logging.DEBUG)
+    logging.getLogger('egc.core.node').setLevel(logging.DEBUG)
 
     logging.config.dictConfig({
         "version": 1,

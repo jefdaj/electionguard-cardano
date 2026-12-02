@@ -15,15 +15,17 @@ from .plutus     import *
 from .ipfs       import *
 from .phase      import *
 
+from .utils import make_log_call
 import logging
 
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 # TODO should this operate on ElectionEvents? channel seems better so far
 # TODO handle state changes on rollbacks
 def make_event_handler(ipfs: IPFSService, store: RecordStore, own_ch_id: Optional[ChannelId]):
-    LOG.info('make_event_handler')
+    LOG_CALL()
 
     def on_channel_event(event: ChannelEvent):
         LOG.info('on_channel_event')
@@ -292,7 +294,7 @@ class ElectionNode:
 
     ### batching ###
 
-    def batch_list(self) -> list[tuple[RecordMetadataRelPath, PublicRecordMetadata]]:
+    def batch_list(self) -> list[tuple[RecordMetadataRelPath, r.PublicRecord]]:
         LOG_CALL()
         return self.store.list_records_posting()
 
@@ -501,7 +503,7 @@ class ElectionNode:
         dir.
         """
 
-        LOG.debug('ElectionNode.post_public_records')
+        LOG_CALL()
 
         # TODO is there a better place to put this?
         # self.consolidate_if_needed()
@@ -600,6 +602,9 @@ class ElectionNode:
 
         for msg in tx_msgs:
             LOG.info(msg)
+
+        # TODO should this happen earlier, before making the tx?
+        self.store.records_posted(new_records)
 
         return tx_signed
 
