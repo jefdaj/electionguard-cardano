@@ -3,11 +3,11 @@
 {% block body %}
 {{ super() }}
 # Wait for guardians to complete the key ceremony.
-# egc phase await --phase config_ceremony_round2
+egc phase await --phase config_ceremony_round2
 {% endblock %}
 
 {% block report %}
 egc election events
 timeout 300 egc records await
-find private/records -type f
+find private -type f
 {% endblock %}

@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import List, Optional, Any
 from pycardano import *
 
+from electionguard import serialize
+
 from .ogmios     import *
 from .publisher  import *
 from .subscriber import *
@@ -342,7 +344,7 @@ class ElectionNode:
             min_size: int = 1,
             max_size: int = 10,
             # new_phase: Optional[Phase] = None,
-            new_phase = None,
+            new_phase = None, # only available to admin
         ):
         """Post a batch of the public records saved in the posting dir. Will
         be useful later for more detailed batching policies to preserve voter
@@ -742,18 +744,21 @@ class ElectionNode:
             raise ExceptionGroup('recover_all_collateral had failures', errors)
         return last_tx
 
-    def save_private_record(self, fname: str, obj: Any):
+
+    def save_private_record(self, obj: Any, fname: str):
         LOG_CALL()
-        path = self.private_dir / fname
-        LOG.debug(f'path: {path}')
-        path.parent.mkdir(parents=True, exist_ok=True)
-        data = obj.to_raw()
-        LOG.debug(f'raw data: {data}')
-        path.write_bytes(data)
+        LOG.debug(f'obj: {obj}')
+        dpath = str(self.private_dir)
+        LOG.debug(f'dpath: {dpath}')
+        fname = str(fname).replace('.json', '')
+        LOG.debug(f'fname: {fname}')
+        serialize.to_file(obj, fname, dpath)
+
 
     def load_private_record(self, decode_cls, fname: str):
         LOG_CALL()
         path = self.private_dir / fname
         LOG.debug(f'path: {path}')
+        # TODO just serialize.from_file here instead?
         data = path.read_bytes(data)
         return decode_record_data(decode_cls, data)

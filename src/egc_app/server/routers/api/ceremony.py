@@ -38,3 +38,9 @@ async def ceremony_show(state=Depends(get_state)):
     )
     LOG.debug(f'ceremony_show out: {out}')
     return out
+
+
+@router.post("/round1")
+async def ceremony_round1(state=Depends(get_state)):
+    state.node.ceremony_round1()
+    return Response(status_code=201)

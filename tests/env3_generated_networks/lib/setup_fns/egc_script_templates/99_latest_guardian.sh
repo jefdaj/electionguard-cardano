@@ -2,12 +2,13 @@
 
 {% block body %}
 {{ super() }}
-# Round 1: post election pubkey (separate from Cardano wallet pubkey)
-# egc ceremony keygen
+# Key ceremony
+egc phase await --phase config_ceremony_round1; egc ceremony round1
+egc phase await --phase config_ceremony_round2
 {% endblock %}
 
 {% block report %}
 egc election events
 timeout 300 egc records await
-find private/records -type f
+find private -type f
 {% endblock %}

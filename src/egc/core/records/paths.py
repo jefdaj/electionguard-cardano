@@ -41,6 +41,9 @@ class CastNotice:
         return asdict(self)
 
 
+# TODO bring back private records too: election keys, plaintext ballots
+
+
 # plutus metadata type : (decode to type, dir relname, basename fmtargs ptn, verify fn name)
 # "decode to type" is usually an eg type, but there are a few exceptions
 # TODO make dnames PosixPath here?

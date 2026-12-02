@@ -39,8 +39,7 @@ def show():
 @ceremony.command(roles=['guardian'])
 def round1():
     "Ceremony round 1: generate a guardian keypair and post the pubkey."
-    # TODO later, option to interact with a hardware wallet or airgapped machine here
-    raise NotImplementedError
+    asyncio.run(Client().ceremony_round1())
 
 @ceremony.command(roles=['guardian'])
 def round2():

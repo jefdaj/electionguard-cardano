@@ -174,6 +174,10 @@ class Client:
         resp = await self._c.post('/ceremony/create', json=data.model_dump())
         handle_http_errors(resp)
 
+    async def ceremony_round1(self):
+        resp = await self._c.post('/ceremony/round1')
+        handle_http_errors(resp)
+
     async def records_list(self) -> list[PublicRecordMetadata]:
         resp = await self._c.get("/records") # TODO /list?
         resp = handle_http_errors(resp)
