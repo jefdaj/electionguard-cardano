@@ -5,5 +5,5 @@ egc election events
 
 # check that records were fetched
 time timeout 300s egc records await
-find private/records -type f
+find private -type f | sort
 {% endblock %}

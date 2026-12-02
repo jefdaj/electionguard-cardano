@@ -12,6 +12,6 @@ egc records await # should be immediate
 
 {% block report %}
 egc election events
-find private/records -type f
+find private -type f | sort
 egc records list
 {% endblock %}

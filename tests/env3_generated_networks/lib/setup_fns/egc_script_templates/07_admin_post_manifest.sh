@@ -11,6 +11,6 @@ egc records await # should be immediate from the same ipfs node
 
 {% block report %}
 egc election events
-find private/records -type f
+find private -type f | sort
 egc records list
 {% endblock %}

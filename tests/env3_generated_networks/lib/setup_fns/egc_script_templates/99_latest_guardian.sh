@@ -11,5 +11,5 @@ egc phase await --phase config_ceremony_round3
 {% block report %}
 egc election events
 timeout 300 egc records await
-find private -type f
+find private -type f | sort
 {% endblock %}
