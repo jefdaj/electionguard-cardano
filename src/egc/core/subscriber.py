@@ -587,8 +587,8 @@ class ElectionSubscriber:
             round2 = True
         else:
             LOG.debug('During ceremony, have to check fetched files to determine round.')
-            round1 = key_ceremony_round1_complete(self.record_store)
-            round2 = key_ceremony_round2_complete(self.record_store)
+            round1 = self.record_store.key_ceremony_round1_complete()
+            round2 = self.record_store.key_ceremony_round2_complete()
 
         ctx = EgcPhaseContext(
             indexed = len(self._checkpoints) > 0,

@@ -43,8 +43,8 @@ def round1():
 
 @ceremony.command(roles=['guardian'])
 def round2():
-    "Ceremony round2: secret share private key backups to other guardians."
-    raise NotImplementedError
+    "Ceremony round 2: secret share private key."
+    asyncio.run(Client().ceremony_round2())
 
 @ceremony.command(roles=['guardian'])
 def round3():

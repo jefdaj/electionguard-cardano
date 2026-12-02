@@ -302,7 +302,7 @@ class RecordStore:
         verified_path = self.records_verified_dir / key
 
         if not posting_path.is_file():
-            LOG.debug(f'posting_path not found: {posting_path}')
+            # LOG.debug(f'posting_path not found: {posting_path}')
             # no problem, record was posted by someone else
             return
         if not verified_path.is_file():
@@ -397,3 +397,89 @@ class RecordStore:
         path.unlink(missing_ok=False)
         del self._records_posting[relpath]
         LOG.debug(f'path dropped: {path}')
+
+
+    ### utility methods for loading particular records/info ###
+    # TODO should most of this eventually come from the verifier instead?
+
+
+    def load_ceremony_details(self):
+        LOG_CALL()
+        m = r.CeremonyDetails()
+        return self.load_verified_record_by_metadata(m)
+
+
+    def load_all_guardian_pubkeys(self):
+        "Load all guardian pubkeys, or raise an error if any are missing."
+        # TODO redundant with equivalent part of the verifier?
+        # TODO raise a more specific error for record not verfied yet
+        LOG_CALL()
+
+        details = self.load_ceremony_details()
+        n_guardians = details.number_of_guardians
+        LOG.debug(f'n_guardians: {n_guardians}')
+
+        records = []
+        for i in range(1, n_guardians+1):
+            m = r.GuardianPubkey(guardian_number=i)
+            LOG.debug(f'm: {m}')
+            rec = self.load_verified_record_by_metadata(m)
+            LOG.debug(f'guardian pubkey: {rec}')
+            records.append(rec)
+
+        assert len(records) == n_guardians
+        return records
+
+
+    def key_ceremony_round1_complete(self):
+        "Used by Subscriber to deteremine where we are in the key ceremony."
+        LOG_CALL()
+        try:
+            # TODO prevent guardians from gaming this by posting an extra key
+            self.load_all_guardian_pubkeys()
+            return True
+        except Exception as e:
+            # LOG.error(e)
+            return False
+
+
+    def load_all_guardian_backups(self):
+        "Load all guardian backups, or raise an error if any are missing."
+        LOG_CALL()
+        # TODO redundant with equivalent part of the verifier?
+        # TODO prevent guardians from gaming this by posting extra backups
+
+        details = self.load_ceremony_details()
+        n_guardians = details.number_of_guardians
+        LOG.debug(f'n_guardians: {n_guardians}')
+        n_backups_expected = n_guardians**2 - n_guardians
+        LOG.debug(f'n_backups_expected: {n_backups_expected}')
+
+        records = []
+        for guardian_number in range(1, n_guardians+1):
+            for backup_order in range(1, n_guardians+1):
+                if guardian_number == backup_order:
+                    LOG.debug(f'skip guardian_number {guardian_number} backup {backup_order}')
+                    continue # guardians don't send themselves a backup
+                m = r.GuardianBackup(
+                    guardian_number = guardian_number,
+                    backup_order    = backup_order
+                )
+                LOG.debug(f'm: {m}')
+                rec = self.load_verified_record_by_metadata(m)
+                LOG.debug(f'guardian backup: {rec}')
+                records.append(rec)
+
+        assert len(records) == n_backups_expected
+        return records
+
+
+    def key_ceremony_round2_complete(self):
+        "Used by Subscriber to deteremine where we are in the key ceremony."
+        LOG_CALL()
+        try:
+            self.load_all_guardian_backups(n)
+            return True
+        except Exception as e:
+            # LOG.error(e)
+            return False

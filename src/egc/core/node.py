@@ -757,8 +757,7 @@ class ElectionNode:
 
     def load_private_record(self, decode_cls, fname: str):
         LOG_CALL()
-        path = self.private_dir / fname
-        LOG.debug(f'path: {path}')
-        # TODO just serialize.from_file here instead?
-        data = path.read_bytes(data)
+        load_path = (self.private_dir / fname).with_suffix('.json')
+        LOG.debug(f'load_path: {load_path}')
+        data = load_path.read_bytes()
         return decode_record_data(decode_cls, data)
