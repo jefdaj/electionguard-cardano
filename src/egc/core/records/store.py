@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import time
 import electionguard as eg
 import hashlib
 import os
@@ -16,6 +17,14 @@ from .paths import *
 import logging
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(LOG.debug)
+
+
+# How long to wait for a record to be fetched + verified before raising an error.
+# TODO tune for real network delays
+RECORDS_TIMEOUT_SEC = 300
+
+# How often to check whether a record has been fetched + verified yet.
+RECORDS_INTERVAL_SEC = 3
 
 
 class VerifiedPostingMismatchError(Exception):
@@ -314,19 +323,35 @@ class RecordStore:
             raise VerifiedPostingMismatchError(key=key)
  
 
-    def load_verified_record_by_metadata(self, metadata: r.PublicRecordMetadata):
+    def load_verified_record_by_metadata(
+            self,
+            metadata: r.PublicRecordMetadata,
+            timeout=RECORDS_TIMEOUT_SEC,
+        ):
         """Given PublicRecordMetadata, load the corresponding record object.
         Handles decoding, and implicitly verification (by using the verified dir).
         """
+        # TODO this should be written in terms of the key one below, not the other way around?
         LOG_CALL()
+        key = metadata_to_relpath(metadata)
+        LOG.debug(f'key: {key}')
+        deadline = time.monotonic() + timeout
+        while not key in self._records_verified:
+            LOG.debug(f'Waiting for record: {key}')
+            if time.monotonic() >= deadline:
+                raise Exception(f'Timed out after waiting {timeout}s for record: {key}')
+            time.sleep(RECORDS_INTERVAL_SEC)
         path = metadata_to_path(metadata, self.records_verified_dir)
-        LOG.debug(f'path: {path}')
         data = path.read_bytes()
         decode_cls = metadata_class_to_decode_class(type(metadata))
         return decode_record_data(decode_cls, data)
 
 
-    def load_verified_record_by_key(self, key: RecordMetadataRelPath):
+    def load_verified_record_by_key(
+            self,
+            key: RecordMetadataRelPath,
+            timeout=RECORDS_TIMEOUT_SEC,
+        ):
         """Given a relative path, load the corresponding verified record
         object. I mostly envision this being useful for the CLI so users can
         autocomplete the path rather than trying to type out the metdata
@@ -338,10 +363,11 @@ class RecordStore:
         LOG.debug(f'key: {key}')
         metadata = relpath_to_metadata(key)
         LOG.debug(f'metadata: {metadata}')
-        return self.load_verified_record_by_metadata(metadata)
+        return self.load_verified_record_by_metadata(metadata, timeout=timeout)
 
 
     def load_verified_record_by_name_and_args(self, target_name, **fmtargs):
+        # TODO remove?
         pass
 
 
@@ -403,19 +429,19 @@ class RecordStore:
     # TODO should most of this eventually come from the verifier instead?
 
 
-    def load_ceremony_details(self):
+    def load_ceremony_details(self, timeout=RECORDS_TIMEOUT_SEC):
         LOG_CALL()
         m = r.CeremonyDetails()
-        return self.load_verified_record_by_metadata(m)
+        return self.load_verified_record_by_metadata(m, timeout=timeout)
 
 
-    def load_all_guardian_pubkeys(self):
+    def load_all_guardian_pubkeys(self, timeout=RECORDS_TIMEOUT_SEC):
         "Load all guardian pubkeys, or raise an error if any are missing."
         # TODO redundant with equivalent part of the verifier?
         # TODO raise a more specific error for record not verfied yet
         LOG_CALL()
 
-        details = self.load_ceremony_details()
+        details = self.load_ceremony_details(timeout=timeout)
         n_guardians = details.number_of_guardians
         LOG.debug(f'n_guardians: {n_guardians}')
 
@@ -423,7 +449,7 @@ class RecordStore:
         for i in range(1, n_guardians+1):
             m = r.GuardianPubkey(guardian_number=i)
             LOG.debug(f'm: {m}')
-            rec = self.load_verified_record_by_metadata(m)
+            rec = self.load_verified_record_by_metadata(m, timeout=timeout)
             LOG.debug(f'guardian pubkey: {rec}')
             records.append(rec)
 
@@ -436,20 +462,22 @@ class RecordStore:
         LOG_CALL()
         try:
             # TODO prevent guardians from gaming this by posting an extra key
-            self.load_all_guardian_pubkeys()
+            # Timeout is zero here because we want to know whether round1 is
+            # complete now, not wait for it to complete.
+            self.load_all_guardian_pubkeys(timeout=0)
             return True
         except Exception as e:
             # LOG.error(e)
             return False
 
 
-    def load_all_guardian_backups(self):
+    def load_all_guardian_backups(self, timeout=RECORDS_TIMEOUT_SEC):
         "Load all guardian backups, or raise an error if any are missing."
         LOG_CALL()
         # TODO redundant with equivalent part of the verifier?
         # TODO prevent guardians from gaming this by posting extra backups
 
-        details = self.load_ceremony_details()
+        details = self.load_ceremony_details(timeout=timeout)
         n_guardians = details.number_of_guardians
         LOG.debug(f'n_guardians: {n_guardians}')
         n_backups_expected = n_guardians**2 - n_guardians
@@ -466,7 +494,7 @@ class RecordStore:
                     backup_order    = backup_order
                 )
                 LOG.debug(f'm: {m}')
-                rec = self.load_verified_record_by_metadata(m)
+                rec = self.load_verified_record_by_metadata(m, timeout=timeout)
                 LOG.debug(f'guardian backup: {rec}')
                 records.append(rec)
 
@@ -478,7 +506,9 @@ class RecordStore:
         "Used by Subscriber to deteremine where we are in the key ceremony."
         LOG_CALL()
         try:
-            self.load_all_guardian_backups(n)
+            # Timeout is zero here because we want to know whether round2 is
+            # complete now, not wait for it to complete.
+            self.load_all_guardian_backups(n, timeout=0)
             return True
         except Exception as e:
             # LOG.error(e)

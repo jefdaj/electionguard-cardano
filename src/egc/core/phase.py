@@ -12,7 +12,6 @@ LOG = logging.getLogger(__name__)
 class EgcPhaseContext:
     "Extra context needed to determine EgcPhase from (on-chain) ElectionPhase."
 
-    # TODO add key ceremony rounds: 1,2,3
     # TODO add transition grace periods that finish when everyone announces they're ready
 
     # Whether the Kupo thread has started indexing yet.
@@ -37,6 +36,7 @@ class EgcPhase(Enum):
     It should be preferred over raw ElectionPhase for use in interfaces etc.
     """
 
+    # TODO should phase also depend on earlier records being verified? or should those be separate?
     # TODO should there also be a catchall "error" phase in case of invalid state?
 
     NOT_INDEXED            = 0 # no election subscribed to, or Kupo starting up

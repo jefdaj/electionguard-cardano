@@ -231,6 +231,7 @@ class ElectionNode:
         return
 
     def await_records(self, records=[], timeout=OGMIOS_TIMEOUT_SEC):
+        # TODO how should this relate to loading verified records from the store?
         deadline = time.monotonic() + timeout
         while True:
             n = self.store.count_unverified_records(records)
