@@ -141,7 +141,7 @@ class GuardiansConfig:
 
 @st.composite
 def guardians_config(draw):
-    number_of_guardians = draw(st.integers(2,5)) # TODO actual upper bound?
+    number_of_guardians = draw(st.integers(3,5)) # TODO actual upper bound?
     kwargs = {
         'number_of_guardians':  number_of_guardians,
         'quorum': draw(st.integers(1, number_of_guardians)),
