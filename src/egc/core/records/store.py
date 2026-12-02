@@ -532,8 +532,9 @@ class RecordStore:
         try:
             # Timeout is zero here because we want to know whether round2 is
             # complete now, not wait for it to complete.
-            self.load_all_guardian_backups(n, timeout=0)
+            self.load_all_guardian_backups(timeout=0)
             return True
         except Exception as e:
-            # LOG.error(e)
+            # tb = traceback.format_exc()
+            # LOG.error(tb)
             return False
