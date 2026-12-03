@@ -568,7 +568,7 @@ class RecordStore:
         return designated
 
 
-    def load_all_guardian_verifications(self):
+    def load_all_guardian_verifications(self, timeout=RECORDS_TIMEOUT_SEC):
         "Used to determine whether round3 is complete."
         LOG_CALL()
         # TODO use a verifier target instead
@@ -578,7 +578,7 @@ class RecordStore:
         LOG.debug(f'n_guardians: {n_guardians}')
  
         n_verifications_expected = n_guardians**2 - n_guardians
-        LOG.debug(f'n_verifications_expected: {verifications_expected}')
+        LOG.debug(f'n_verifications_expected: {n_verifications_expected}')
 
         records = []
         for guardian_number in range(1, n_guardians+1):
