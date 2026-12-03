@@ -28,20 +28,13 @@ def cfg_key_ceremony(draw):
     return cfg
 
 
-# def assert_peer_id_posted(cfg, node_name: str):
-#     assert_script_logs_match(cfg, '.*', [
-#         f'{node_name} posted ipfs peer_id',
-#         f'"{node_name}": ."peer_id": "12D3Koo',
-#     ])
-
-
-# def assert_all_peer_ids_posted(cfg):
-#     for n in cfg.node_names():
-#         assert_peer_id_posted(cfg, n)
+def assert_config_finalize(cfg, node_name: str):
+    assert_script_logs_match(cfg, '.*', [
+        'admin advanced phase to ElectionConfigPhase(phase=ConfigFinalizePhase())'
+    ])
 
 
 @given_cached_tests(cfg_strategy=cfg_key_ceremony(), max_examples=1)
 def test_key_ceremony(cfg: ResolvedTestConfig):
     assert_test_completed(cfg)
-    # assert_all_peer_ids_posted(cfg)
-    # assert_script_logs_match(cfg, 'admin', ['^all peer_ids on chain$'])
+    assert_config_finalize(cfg)
