@@ -1,9 +1,8 @@
-{% extends "11_sub_post_ipfs.sh" %}
+{% extends "12_key_ceremony_default.sh" %}
 
 {% block body %}
 {{ super() }}
-# Wait for guardians to complete the key ceremony.
-egc phase await --phase config_ceremony_done
+egc phase await --phase config_finalize
 {% endblock %}
 
 {% block report %}

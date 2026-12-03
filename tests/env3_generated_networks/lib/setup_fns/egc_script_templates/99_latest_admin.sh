@@ -1,9 +1,11 @@
-{% extends "11_admin_watch_ipfs.sh" %}
+{% extends "12_key_ceremony_admin.sh" %}
 
 {% block body %}
 {{ super() }}
-# Wait for guardians to complete the key ceremony.
-egc phase await --phase config_ceremony_done
+egc phase advance --phase config_finalize
+egc phase get
+
+# TODO finalize config here too
 {% endblock %}
 
 {% block report %}
