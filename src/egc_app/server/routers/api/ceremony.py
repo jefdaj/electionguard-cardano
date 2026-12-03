@@ -50,3 +50,9 @@ async def ceremony_round1(state=Depends(get_state)):
 async def ceremony_round2(state=Depends(get_state)):
     state.node.ceremony_round2()
     return Response(status_code=201)
+
+
+@router.post("/round3")
+async def ceremony_round3(state=Depends(get_state)):
+    state.node.ceremony_round3()
+    return Response(status_code=201)

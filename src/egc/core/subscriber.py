@@ -578,23 +578,27 @@ class ElectionSubscriber:
             phase = None
 
         if phase is None or phase < ElectionConfigPhase(ConfigCeremonyPhase()):
-            LOG.debug('Before ceremony, round1 and round2 are False.')
+            LOG.debug('Before ceremony, round1-3 are False.')
             round1 = False
             round2 = False
+            round3 = False
         elif phase > ElectionConfigPhase(ConfigCeremonyPhase()):
-            LOG.debug('After ceremony, round1 and round2 are True.')
+            LOG.debug('After ceremony, round1-3 are True.')
             round1 = True
             round2 = True
+            round3 = True
         else:
             LOG.debug('During ceremony, have to check fetched files to determine round.')
             round1 = self.record_store.key_ceremony_round1_complete()
-            round2 = self.record_store.key_ceremony_round2_complete()
+            round2 = round1 and self.record_store.key_ceremony_round2_complete()
+            round3 = round2 and self.record_store.key_ceremony_round3_complete()
 
         ctx = EgcPhaseContext(
             indexed = len(self._checkpoints) > 0,
             deployed = bool(event is not None),
             ceremony_round1_complete = round1,
             ceremony_round2_complete = round2,
+            ceremony_round3_complete = round3,
             onchain_phase = phase,
         )
         LOG.debug(f'ctx: {ctx}')

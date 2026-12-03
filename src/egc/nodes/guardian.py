@@ -125,3 +125,47 @@ class GuardianNode(VerifierNode):
 
         # TODO might have to repeat this until everything posts
         self.batch_post()
+
+
+    def ceremony_round3(self):
+        "Round 3: confirm backups."
+        LOG_CALL()
+
+        election_keys = self.load_private_record(egkc.ElectionKeyPair, 'election_keys')
+        LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
+
+        # pubkey = election_keys.share() # TODO any reason to load the record instead?
+        # LOG.debug(f'pubkey: {pubkey}')
+
+        # load backups sent to us by other guardians
+        designated_backups = self.store.load_designated_guardian_backups(
+            for_guardian_number = self.sequence_order(),
+        )
+
+        other_guardian_pubkeys = {
+            p.owner_id : p
+            for p in self.store.load_all_guardian_pubkeys()
+            if p.owner_id != self.guardian_id()
+        }
+        LOG.debug(f'other_guardian_pubkeys: {other_guardian_pubkeys}')
+
+        for (other_guardian_number, backup) in designated_backups.items():
+            other_guardian_id = f'guardian_{other_guardian_number}'
+            other_guardian_pubkey = other_guardian_pubkeys[other_guardian_id]
+            verification: egkc.ElectionPartialKeyVerification = \
+                egkc.verify_election_partial_key_backup(
+                    self.guardian_id(),
+                    backup,
+                    other_guardian_pubkey,
+                    election_keys, # mine
+                )
+            assert verification.verified, f'backup verification failed: {verification}'
+            metadata = GuardianVerification(
+                    guardian_number = other_guardian_number,
+                    backup_order = self.sequence_order(),
+            )
+            LOG.debug(f'metadata: {metadata}')
+            self.store.save_record_posting(metadata, verification)
+
+        # TODO might have to repeat this until everything posts
+        self.batch_post()

@@ -26,6 +26,7 @@ class EgcPhaseContext:
     # the whole ceremony within 3 blocks.
     ceremony_round1_complete: bool
     ceremony_round2_complete: bool
+    ceremony_round3_complete: bool
 
     onchain_phase: Optional[ElectionPhase]
 
@@ -46,13 +47,14 @@ class EgcPhase(Enum):
     CONFIG_CEREMONY_ROUND1 = 4
     CONFIG_CEREMONY_ROUND2 = 5
     CONFIG_CEREMONY_ROUND3 = 6
-    CONFIG_FINALIZE        = 7
-    VOTING                 = 8
-    RESULTS_TALLY          = 9
-    RESULTS_DECRYPT        = 10
-    VERIFY                 = 11
-    FINALIZE               = 12
-    FINISHED               = 13
+    CONFIG_CEREMONY_DONE   = 7
+    CONFIG_FINALIZE        = 8
+    VOTING                 = 9
+    RESULTS_TALLY          = 10
+    RESULTS_DECRYPT        = 11
+    VERIFY                 = 12
+    FINALIZE               = 13
+    FINISHED               = 14
 
     def __lt__(self, other):
         if not isinstance(other, EgcPhase):
@@ -75,8 +77,10 @@ def resolve_egc_phase(ctx: EgcPhaseContext) -> EgcPhase:
                         return EgcPhase.CONFIG_CEREMONY_ROUND1
                     elif not ctx.ceremony_round2_complete:
                         return EgcPhase.CONFIG_CEREMONY_ROUND2
-                    else:
+                    elif not ctx.ceremony_round3_complete:
                         return EgcPhase.CONFIG_CEREMONY_ROUND3
+                    else:
+                        return EgcPhase.CONFIG_CEREMONY_DONE
                 case ConfigFinalizePhase():   return EgcPhase.CONFIG_FINALIZE
                 case _: assert_never(p)
         case ElectionVotingPhase(): return EgcPhase.VOTING

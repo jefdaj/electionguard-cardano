@@ -2,6 +2,7 @@ from pathlib import Path
 
 import time
 import electionguard as eg
+from electionguard import key_ceremony as egkc
 import hashlib
 import os
 import shutil
@@ -495,7 +496,7 @@ class RecordStore:
             return False
 
 
-    def load_all_guardian_backups(self, timeout=RECORDS_TIMEOUT_SEC):
+    def load_all_guardian_backups(self, timeout=RECORDS_TIMEOUT_SEC) -> list[egkc.ElectionPartialKeyBackup]:
         "Load all guardian backups, or raise an error if any are missing."
         LOG_CALL()
         # TODO redundant with equivalent part of the verifier?
@@ -535,6 +536,82 @@ class RecordStore:
             self.load_all_guardian_backups(timeout=0)
             return True
         except Exception as e:
-            # tb = traceback.format_exc()
-            # LOG.error(tb)
+            tb = traceback.format_exc()
+            LOG.error(tb)
+            return False
+
+
+    def load_designated_guardian_backups(
+            self,
+            for_guardian_number: int,
+            timeout=RECORDS_TIMEOUT_SEC,
+        ) -> dict[int, egkc.ElectionPartialKeyBackup]:
+        """Load all backups sent to a particular guardian (normally this node),
+        organized by who sent them."""
+        LOG_CALL()
+
+        backups = self.load_all_guardian_backups(timeout=timeout)
+        LOG.debug(f'all backups: {backups}')
+
+        designated = {
+            r.owner_id.split('_')[-1]: r
+            for r in backups
+            if r.designated_sequence_order == for_guardian_number
+        }
+        LOG.debug(f'designated for guardian {for_guardian_number}: {designated}')
+
+        details = self.load_ceremony_details(timeout=timeout)
+        n_guardians = details.number_of_guardians
+        LOG.debug(f'n_guardians: {n_guardians}')
+        assert len(designated) == n_guardians - 1
+
+        return designated
+
+
+    def load_all_guardian_verifications(self):
+        "Used to determine whether round3 is complete."
+        LOG_CALL()
+        # TODO use a verifier target instead
+
+        details = self.load_ceremony_details(timeout=timeout)
+        n_guardians = details.number_of_guardians
+        LOG.debug(f'n_guardians: {n_guardians}')
+ 
+        n_verifications_expected = n_guardians**2 - n_guardians
+        LOG.debug(f'n_verifications_expected: {verifications_expected}')
+
+        records = []
+        for guardian_number in range(1, n_guardians+1):
+            for backup_order in range(1, n_guardians+1):
+                if guardian_number == backup_order:
+                    LOG.debug(f'skip guardian_number {guardian_number} backup {backup_order}')
+                    continue # guardians don't send themselves a backup
+                m = r.GuardianVerification(
+                    guardian_number = guardian_number,
+                    backup_order    = backup_order
+                )
+                LOG.debug(f'm: {m}')
+                # timeout is zero because we want to know if it's already complete
+                rec = self.load_verified_record_by_metadata(m, timeout=0)
+                LOG.debug(f'guardian verification: {rec}')
+                records.append(rec)
+
+        assert len(records) == n_verifications_expected
+        return records
+
+
+    def key_ceremony_round3_complete(self):
+        """Used by admin Subscriber to deteremine whether the key ceremony has finished.
+        Then other participants have to wait for the admin to officially advance the phase.
+        """
+        # TODO is there a more elegant way? probably using verifier targets
+        LOG_CALL()
+        try:
+            # Timeout is zero here because we want to know whether round2 is
+            # complete now, not wait for it to complete.
+            self.load_all_guardian_backups(timeout=0)
+            return True
+        except Exception as e:
+            tb = traceback.format_exc()
+            LOG.error(tb)
             return False

@@ -48,5 +48,5 @@ def round2():
 
 @ceremony.command(roles=['guardian'])
 def round3():
-    "Ceremoney round3: confirm secret shares received from other guardians."
-    raise NotImplementedError
+    "Ceremony round 3: confirm backups."
+    asyncio.run(Client().ceremony_round3())
