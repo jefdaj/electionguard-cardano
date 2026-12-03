@@ -43,3 +43,7 @@ class DeviceNode(VerifierNode):
         )
 
 
+    def announce_device(self):
+        "Post an announcement with device config."
+        # TODO combine with posting ipfs info
+        raise NotImplementedError
