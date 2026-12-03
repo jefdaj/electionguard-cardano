@@ -2,12 +2,15 @@ import time
 from pathlib import Path
 from typing import List, Optional
 from ..core import *
+from ..core.utils import make_log_call
 # from .observer import ObserverNode
 from pycardano import *
 from dataclasses import replace
 import logging
 
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
+
 
 # TODO ObserverNode, or just ElectionNode?
 class VerifierNode(ElectionNode):
@@ -34,7 +37,7 @@ class VerifierNode(ElectionNode):
         key_name: Optional[Path] = None,
 
     ):
-        LOG.debug('VerifierNode.__init__')
+        LOG_CALL()
         super().__init__(
             private_dir = private_dir,
             role       = role,
@@ -44,5 +47,3 @@ class VerifierNode(ElectionNode):
             keys_dir   = keys_dir,
             key_name   = key_name,
         )
-
-

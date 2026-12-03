@@ -72,7 +72,7 @@ def summarize_results_sofar(
     successes: Successes,
     errors: Errors,
     bools: VerifiedBools,
-) -> (dict, int):
+) -> tuple[dict, int]:
     n_errors = sum(
         1  if isinstance(v, Error) else len(v)
         for v in errors.values()
@@ -160,14 +160,15 @@ def summarize_results_final(
     successes: Successes,
     errors: Errors,
     bools: VerifiedBools,
-    pubdir: str,
+    # pubdir: str,
+    store: RecordStore,
     verifier_id: str,
 ) -> int:
-    """This version saves the final JSON in the public records dir,
-    then prints an overall summary message.
+    """This version saves the final JSON, then prints an overall summary message.
     """
-    summary = summarize_results_sofar(successes, errors, bools)
-    to_public_record(pubdir, 'summary', summary, verifier_id=verifier_id)
+    (summary, n_errors) = summarize_results_sofar(successes, errors, bools)
+    metadata = Summary(verifier_id=verifier_id) # TODO bytes?
+    store.save_record_posting(metadata, summary)
     LOG.info('')
     if n_errors == 0:
         LOG.info('🎉 The election has been verified!')

@@ -767,3 +767,17 @@ class ElectionNode:
         LOG.debug(f'load_path: {load_path}')
         data = load_path.read_bytes()
         return decode_record_data(decode_cls, data)
+
+
+    def post_summary(self):
+        """Create and post an election summary (verification). The protocol for
+        this isn't well defined yet. For now, the simplest rule is that each
+        verifier can only post one summary, but it can be at any point in the
+        election. Later, there should probably be an option to post multiple
+        summaries or update previous ones as new artifacts come in.
+        """
+        # TODO how to handle blocked and in-progress things? just post the current/first error?
+        # TODO any reason to worry about posting other records at the same time here? could post separately
+        LOG_CALL()
+        self.verifier.save_final_summary()
+        self.batch_post()

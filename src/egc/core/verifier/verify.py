@@ -134,10 +134,9 @@ class Verifier:
         LOG_CALL()
         with self._lock:
             (successes, errors, bools) = simplify_and_partition(self.cache)
-        # TODO: report anything still in self._blocking as errors
-        # ("never verified: missing dependencies")
         return summarize_results_final(
             successes, errors, bools,
+            store=self.store,
             verifier_id=self.verifier_id,
         )
 
