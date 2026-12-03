@@ -41,7 +41,7 @@ def cfg_key_ceremony(draw):
 
 
 @given_cached_tests(cfg_strategy=cfg_key_ceremony(), max_examples=1)
-def test_subs_post_ipfs(cfg: ResolvedTestConfig):
+def test_key_ceremony(cfg: ResolvedTestConfig):
     assert_test_completed(cfg)
     # assert_all_peer_ids_posted(cfg)
     # assert_script_logs_match(cfg, 'admin', ['^all peer_ids on chain$'])
