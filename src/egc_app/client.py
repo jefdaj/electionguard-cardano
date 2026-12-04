@@ -248,3 +248,12 @@ class Client:
         )
         resp = await self._c.put('/ipfs', json=data.model_dump()) # TODO /ipfs_nodes?
         handle_http_errors(resp)
+
+    async def summary_show(self):
+        resp = await self._c.get('/summary')
+        resp = handle_http_errors(resp)
+        return resp.json()
+
+    async def summary_post(self):
+        resp = await self._c.post('/summary')
+        handle_http_errors(resp)

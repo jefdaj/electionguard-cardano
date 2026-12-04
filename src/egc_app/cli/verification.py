@@ -1,6 +1,8 @@
 import click
 from egc_app.cli.utils import RoleAwareGroup
 
+# TODO unify with summary
+
 @click.group(cls=RoleAwareGroup)
 def verification() -> None:
     "Verify all or part of an election."

@@ -28,6 +28,7 @@ def setup_logging(log_file=None):
     logging.getLogger('egc.core.records').setLevel(logging.DEBUG)
     logging.getLogger('egc.core.verifier').setLevel(logging.DEBUG)
     logging.getLogger('egc.core.node').setLevel(logging.DEBUG)
+    logging.getLogger('egc_app.server').setLevel(logging.DEBUG)
 
     logging.config.dictConfig({
         "version": 1,

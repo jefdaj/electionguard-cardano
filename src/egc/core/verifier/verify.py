@@ -6,6 +6,11 @@ from pathlib import Path
 from typing import Optional, Union
 
 from .utils import *
+from .summary import (
+    simplify_and_partition,
+    summarize_results_sofar,
+    summarize_results_final,
+)
 from .dag import * # TODO just verify()?
 from ..plutus.types import ChannelId
 from .types import *
@@ -121,14 +126,12 @@ class Verifier:
         with self._lock:
             return sorted(self._blocking)
 
-    def summary_json(self):
+    def summary_json(self) -> dict:
         LOG_CALL()
         with self._lock:
             (successes, errors, bools) = simplify_and_partition(self.cache)
-        return summarize_results_sofar(
-            successes, errors, bools,
-            # TODO: maybe pass self.list_blocked() for "waiting on N files" info
-        )
+        (summary, _n_errors) = summarize_results_sofar(successes, errors, bools)
+        return summary
 
     def save_final_summary(self):
         LOG_CALL()

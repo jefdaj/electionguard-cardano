@@ -769,6 +769,12 @@ class ElectionNode:
         return decode_record_data(decode_cls, data)
 
 
+    def show_summary(self):
+        "Show a summary so far without posting it."
+        LOG_CALL()
+        return self.verifier.summary_json()
+
+
     def post_summary(self):
         """Create and post an election summary (verification). The protocol for
         this isn't well defined yet. For now, the simplest rule is that each

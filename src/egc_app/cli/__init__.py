@@ -19,6 +19,7 @@ from egc_app.cli import manifest
 from egc_app.cli import node
 from egc_app.cli import phase
 from egc_app.cli import spoiled
+from egc_app.cli import summary
 from egc_app.cli import tally
 from egc_app.cli import verification
 from egc_app.cli import wallet
@@ -53,6 +54,7 @@ cli.add_command(manifest.manifest)
 cli.add_command(node.node)
 cli.add_command(phase.phase)
 cli.add_command(spoiled.spoiled)
+cli.add_command(summary.summary)
 cli.add_command(tally.tally)
 cli.add_command(verification.verification)
 cli.add_command(wallet.wallet)

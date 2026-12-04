@@ -3,7 +3,7 @@
 {% block body %}
 {{ super() }}
 # This will be used for the number of qrcodes to expect later,
-# and right away to estimate admin ada.
+# and right away to estimate admin ada. Also to wait for verifications.
 N_SUBS=$(< private/n_subs.txt)
 
 # create an election using separate dev wallet as funder
