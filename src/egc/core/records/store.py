@@ -110,6 +110,9 @@ class RecordStore:
         self._records_rejected: list[r.PublicRecord] = []
 
 
+    ### fetch and verify machinery ###
+
+
     def key_for_record(self, record: r.PublicRecord):
         LOG_CALL()
         return metadata_to_relpath(record.metadata)
@@ -226,7 +229,7 @@ class RecordStore:
         if key in self._records_confirming:
             self._records_confirming.remove(key)
             LOG.debug(f'remove {key} from confirming')
-        self._rm_posting_if_verified(key)
+        self._rm_verified_from_posting(key)
 
 
     def record_blocked(self, key: RecordMetadataRelPath):
@@ -311,7 +314,7 @@ class RecordStore:
                 pass
 
 
-    def _rm_posting_if_verified(self, key: RecordMetadataRelPath):
+    def _rm_verified_from_posting(self, key: RecordMetadataRelPath):
         """Removes a record from records_posting_dir only if the identical file
         has already appeared in records_verified_dir at the same relative path.
         Raises VerifiedPostingMismatchError if the verified path exists but
@@ -349,6 +352,9 @@ class RecordStore:
             posting_path.unlink()
         else:
             raise VerifiedPostingMismatchError(key=key)
+
+
+    ### load verified records ####
  
 
     def load_verified_record_by_metadata(
