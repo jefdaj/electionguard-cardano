@@ -1,4 +1,4 @@
-{% extends "14_key_ceremony_admin.sh" %}
+{% extends "14_admin_ceremony.sh" %}
 
 {% block body %}
 {{ super() }}

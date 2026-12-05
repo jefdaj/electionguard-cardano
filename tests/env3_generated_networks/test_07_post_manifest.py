@@ -26,8 +26,8 @@ def cfg_post_manifest(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '07_sub_fetch_records.sh'),
-                ('admin', '07_admin_post_manifest.sh'),
+                ('default', '07_sub_verify.sh'),
+                ('admin', '07_admin_manifest.sh'),
             ),
         ),
     ])

@@ -19,9 +19,9 @@ def cfg_key_ceremony(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default' , '14_key_ceremony_default.sh'),
-                ('admin'   , '14_key_ceremony_admin.sh'),
-                ('guardian', '14_key_ceremony_guardian.sh'),
+                ('default' , '14_sub_ceremony.sh'),
+                ('admin'   , '14_admin_ceremony.sh'),
+                ('guardian', '14_guardian_ceremony.sh'),
             ),
         ),
     ])

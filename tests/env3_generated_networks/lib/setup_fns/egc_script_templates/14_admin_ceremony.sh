@@ -1,4 +1,4 @@
-{% extends "13_summary_admin.sh" %}
+{% extends "13_admin_summary.sh" %}
 
 {% block body %}
 {{ super() }}

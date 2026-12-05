@@ -17,8 +17,8 @@ def cfg_add_subchannels(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '10_request_subchannel.sh'),
-                ('admin', '10_add_subchannels.sh'),
+                ('default', '10_sub_request.sh'),
+                ('admin', '10_admin_addsubs.sh'),
             ),
         ),
     ])

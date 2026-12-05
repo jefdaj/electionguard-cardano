@@ -16,8 +16,8 @@ def cfg_advance_phase(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '09_await_phase.sh'),
-                ('admin', '09_advance_phase.sh'),
+                ('default', '09_sub_phase.sh'),
+                ('admin', '09_admin_phase.sh'),
             ),
         ),
     ])
