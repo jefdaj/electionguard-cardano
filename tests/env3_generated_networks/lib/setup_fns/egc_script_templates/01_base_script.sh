@@ -33,6 +33,12 @@ echo "cleanup here"
 {% endblock %}
 }
 
+summary() {
+{% block summary %}
+echo "on-chain summary here"
+{% endblock %}
+}
+
 report() {
 {% block report %}
 echo "report here"
@@ -42,6 +48,7 @@ echo "report here"
 {% block onexit %}
 # run cleanup + report before exiting
 export -f cleanup
+export -f summary
 export -f report
 on_exit() {
   local return_code=$?
@@ -53,7 +60,8 @@ on_exit() {
   wait "$cleanup_pid" || echo "cleanup failed" >&2
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
-  report # TODO timeout?
+  timeout 600 summary
+  timeout 300 report
   exit $return_code
 }
 trap on_exit EXIT INT TERM

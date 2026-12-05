@@ -3,11 +3,13 @@
 {% block body %}
 {{ super() }}
 egc phase await --phase config_ceremony_round1
+{% endblock %}
 
-# post (early) summary
+{% block summary %}
+# post on-chain summary
 timeout 300 egc records await
 egc summary post
-sleep 300 # TODO does this allow summaries to propagate?
+# TODO sleep here to allow time for propagation?
 {% endblock %}
 
 {% block report %}
