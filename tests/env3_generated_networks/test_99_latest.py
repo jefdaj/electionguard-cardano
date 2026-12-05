@@ -20,9 +20,9 @@ def cfg_latest(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('admin',    '99_latest_admin.sh'),
-                ('guardian', '99_latest_guardian.sh'),
-                ('default',  '99_latest_sub.sh'),
+                ('admin',    '99_admin_latest.sh'),
+                ('guardian', '99_guardian_latest.sh'),
+                ('default',  '99_sub_latest.sh'),
 
                 # Uncomment to pause and give time for running new things manually.
                 # ('pause_for_dev_work', True),
