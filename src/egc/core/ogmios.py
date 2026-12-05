@@ -317,6 +317,7 @@ OGMIOS_FATAL_PATTERNS = set({
 
 OGMIOS_RETRY_CODES = set({
     3004,
+    3117, # unknown utxo as input; assume it'll appear soon
     3997, # mempool tx too slow
 })
 
@@ -324,6 +325,7 @@ OGMIOS_RETRY_PATTERNS = set({
     "unknown transaction input", # TODO is this really retryable?
     "missing from utxo set",     # TODO is this really retryable?
     "MempoolTxTooSlow", # node rejected the TX because it took too long to process, but might accept after finishing other work
+    "transaction contains unknown UTxO references as inputs",
 })
 
 # TODO are these really successes? maybe they should have a 3rd "check again, maybe retry" verdict?
