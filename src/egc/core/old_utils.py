@@ -104,6 +104,7 @@ def list_guardian_verification_fmtargs(public_dir, n_guardians):
 ### load sets of files ###
 
 # you probably want the cast or spoiled versions below
+# TODO rewrite as a RecordStore method
 def load_ballots(
         public_dir: str,
         id_list_dir: str,
@@ -121,6 +122,7 @@ def load_ballots(
     return ballots
 
 # mainly for checking that the cast + spoiled ones add up to the total
+# TODO rewrite as a RecordStore method
 def load_submitted_ballots(public_dir: str) -> List[SubmittedBallot]:
     submitted_dir = join(public_dir, PUBLIC_RECORDS['ballot_submitted'][1])
     try:
@@ -129,6 +131,7 @@ def load_submitted_ballots(public_dir: str) -> List[SubmittedBallot]:
         # probably no submitted ballots
         return []
 
+# TODO rewrite as a RecordStore method
 def load_cast_ballots(public_dir: str) -> List[SubmittedBallot]:
     cast_dir = join(public_dir, PUBLIC_RECORDS['cast_notice'][1])
     try:
@@ -137,6 +140,7 @@ def load_cast_ballots(public_dir: str) -> List[SubmittedBallot]:
         # no cast ballots
         return []
 
+# TODO rewrite as a RecordStore method
 def load_spoiled_ballots(public_dir: str) -> List[SubmittedBallot]:
     spoiled_dir = join(public_dir, PUBLIC_RECORDS['ballot_spoiled'][1])
     try:
@@ -145,6 +149,7 @@ def load_spoiled_ballots(public_dir: str) -> List[SubmittedBallot]:
         # no spoiled ballots
         return []
 
+# TODO rewrite as a RecordStore method
 def load_spoiled_results(public_dir: str) -> List[PlaintextTally]:
     spoiled_dir = join(public_dir, PUBLIC_RECORDS['spoiled_result'][1])
     try:
@@ -161,53 +166,8 @@ def load_spoiled_results(public_dir: str) -> List[PlaintextTally]:
     ]
     return spoiled_results
 
-def load_guardian_pubkeys(public_dir: str) -> List[ElectionPublicKey]:
-    # for now, we just assume they're named sequentially
-    # TODO come up with a cleaner way
-    guardian_pubkeys: List[ElectionPublicKey] = []
-    guardian_number = 0
-    while True:
-        guardian_number += 1
-        try:
-            pubkey = from_public_record(
-                public_dir, 'guardian_pubkey',
-                guardian_id=f'guardian_{guardian_number}'
-            )
-            guardian_pubkeys.append(pubkey)
-        except FileNotFoundError:
-            break
-    assert len(guardian_pubkeys) > 0
-    return guardian_pubkeys
-
-def load_guardian_pubkeys_dict(public_dir: str) -> Dict[GuardianId, ElectionPublicKey]:
-    pubkeys_list = load_guardian_pubkeys(public_dir)
-    pubkeys_dict = {key.owner_id: key for key in pubkeys_list}
-    return pubkeys_dict
-
-def load_designated_backups(
-        public_dir: str,
-        guardian_id: GuardianId) -> Dict[str, ElectionPartialKeyBackup]:
-    # same as above: assume they're named sequentially
-    designated_backups: Dict[str, ElectionPartialKeyBackup] = {}
-    guardian_number = int(guardian_id.split('_')[-1])
-    backup_order = 0
-    while True:
-        backup_order += 1
-        if backup_order == guardian_number:
-            continue # skip self
-        try:
-            backup = from_public_record(
-                public_dir, 'guardian_backup',
-                guardian_id=f'guardian_{backup_order}',
-                backup_order=guardian_number
-            )
-            designated_backups[backup.owner_id] = backup
-        except FileNotFoundError:
-            break
-    assert len(designated_backups) > 0
-    return designated_backups
-
 # you probably want the tally or spoiled ballot specific versions below
+# TODO rewrite as a RecordStore method
 def load_decryption_shares(
         share_type: str,
         public_dir: str,
@@ -238,11 +198,13 @@ def load_decryption_shares(
 
     return shares
 
+# TODO rewrite as a RecordStore method
 def load_tally_shares(public_dir, guardian_count):
     return load_decryption_shares(
         'tally_share', public_dir, guardian_count
     )
 
+# TODO rewrite as a RecordStore method
 def load_spoiled_shares(public_dir, guardian_count, spoiled_id):
     return load_decryption_shares(
         'spoiled_share', public_dir, guardian_count,
