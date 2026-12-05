@@ -42,7 +42,13 @@ class VerifiedPostingMismatchError(Exception):
 class RecordStore:
     """Manages fetching and verifying records. All save and load operations
     should go through this rather than reading or writing files directly.
-    Various other objects should keep references to it for record related queries."""
+    Various other objects should keep references to it for record related queries.
+
+    Also provides lists of records matching various queries: all guardian
+    pubkeys, all submitted ballots, etc. Unless you specify
+    include_unverified=True, these queries default to showing only verified
+    records.
+    """
 
     def __init__(
             self,
@@ -70,6 +76,7 @@ class RecordStore:
         # All records seen so far, except the rejected ones.
         # (These need to be excluded to keep the keys unique)
         # Also excludes records posting (below), which haven't been seen on chain yet.
+        # TODO what should this be called?
         self._records_on_chain: dict[RecordMetadataRelPath, r.PublicRecord] = {}
 
         # Records this node has created but not finished posting on chain yet.
@@ -82,11 +89,6 @@ class RecordStore:
         # post the same record again in the next batch.
         # TODO rename to make it clear that records on chain but not fetched/verified stay here
         self._records_confirming: set[RecordMetadataRelPath] = set()
-
-        # For skipping fetch of any records with duplicate CIDs,
-        # so the _records_pending_fetch doesn't accumulate anything.
-        # TODO remove? not sure duplicates are an important problem
-        self._cids_fetched: set[IpfsCid] = set()
 
         # Records which have been seen on chain, but whose data has not been successfully fetched.
         # More info about the number of attempts etc should be available from the IPFSService.
@@ -104,6 +106,7 @@ class RecordStore:
         # Records definitively rejected, in no particular order for now.
         # They can't be kept as a set of keys because those keys aren't reliable and could overlap.
         # TODO organize by who posted them for disputes: dict[ChannelId, list[r.PublicRecord]]
+        # TODO name by metadata with prefix/suffix to make debugging easier
         self._records_rejected: list[r.PublicRecord] = []
 
 
@@ -121,6 +124,7 @@ class RecordStore:
         """When a CID has been fetched, this is used to determine which records
         should be verified and saved in response.
         """
+        LOG_CALL()
         return sorted([
             r for (k, r) in self._records_on_chain.items()
             and r.ipfs_cid == cid
@@ -154,10 +158,7 @@ class RecordStore:
         else:
             LOG.info(f'add {record}')
             self._records_on_chain[key] = record
-            if record.ipfs_cid in self._cids_fetched:
-                LOG.info(f'skip fetching duplicate CID: {record}')
-            else:
-                self._records_pending_fetch.add(key)
+            self._records_pending_fetch.add(key)
 
 
     def cid_data_fetched(self, cid: IpfsCid, data: bytes) -> list[RecordMetadataRelPath]:
@@ -165,7 +166,6 @@ class RecordStore:
         matches the CID and is ready to be parsed + verified + written to disk.
         """
         LOG_CALL()
-        self._cids_fetched.add(cid)
         cid_str = ipfs_cid_to_string(cid)
         LOG.debug(f'cid fetched: {cid_str}')
         # there may be more than one record per cid, so make a list
@@ -251,6 +251,7 @@ class RecordStore:
     def _next_reject_paths(self) -> tuple[PosixPath, PosixPath]:
         "Returns the first unused rejected record path pair."
         # TODO don't add json suffix, since it may be unparsable data?
+        LOG_CALL()
         n = 1
         while True:
             prefix = self.records_rejected_dir / f'invalid{n}'
