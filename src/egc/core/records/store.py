@@ -128,6 +128,8 @@ class RecordStore:
 
 
     def records_posted(self, records: list[r.PublicRecord]):
+        "Called by a Node immediately after posting records on chain, before they confirm."
+        # TODO rename on_records_posted or on_records_confirming
         LOG_CALL()
         for record in records:
             key = self.key_for_record(record)
@@ -140,7 +142,9 @@ class RecordStore:
         Should only be called once if the event filtering is working properly
         and there are no rollbacks, but idempotent just in case.
         """
+        # TODO rename on_new_records? on_records_confirmed?
         # TODO what should happen to the RecordStore state on rollbacks?
+        # TODO remove from _records_confirming here?
         LOG_CALL()
         key = self.key_for_record(record)
         LOG.debug(f'key: {key}')

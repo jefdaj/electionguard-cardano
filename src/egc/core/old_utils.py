@@ -252,6 +252,7 @@ def load_spoiled_shares(public_dir, guardian_count, spoiled_id):
 
 ### build electionguard objects ###
 
+# TODO rewrite, and make it uniform for building + verifying
 def build_election(
             details: CeremonyDetails,
             manifest: Manifest,
@@ -292,6 +293,8 @@ def build_election(
 
     return (constants, internal_manifest, context)
 
+
+# TODO rewrite if needed for below
 # TODO name something clearer in the context of referendum questions?
 def find_candidate_id(manifest: Manifest, candidate_name: str) -> Optional[str]:
     candidate_name_en = Language(language='en', value=candidate_name)
@@ -301,6 +304,9 @@ def find_candidate_id(manifest: Manifest, candidate_name: str) -> Optional[str]:
                 return candidate.object_id
     return None
 
+
+# TODO rewrite
+# TODO might as well make it uniform for building + verifying too, right?
 def build_ballot(
         manifest: Manifest,
         candidate_name: str,

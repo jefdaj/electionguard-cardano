@@ -282,7 +282,7 @@ def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
 # TODO rename basename -> stem? fname?
 def target_fmtargs_to_basename(target: str, **fmtargs) -> str:
     relpath = target_fmtargs_to_relpath(target, **fmtargs)
-    return p.stem
+    return relpath.stem
 
 
 def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:
