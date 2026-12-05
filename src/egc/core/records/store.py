@@ -110,7 +110,7 @@ class RecordStore:
         self._records_rejected: list[r.PublicRecord] = []
 
 
-    ### fetch and verify machinery ###
+    ### misc basic utilities ###
 
 
     def key_for_record(self, record: r.PublicRecord):
@@ -134,6 +134,9 @@ class RecordStore:
         ])
 
 
+    ### post new records ###
+
+
     def records_posted(self, records: list[r.PublicRecord]):
         "Called by a Node immediately after posting records on chain, before they confirm."
         # TODO rename on_records_posted or on_records_confirming
@@ -142,6 +145,71 @@ class RecordStore:
             key = self.key_for_record(record)
             self._records_confirming.add(key)
             LOG.debug(f'add {key} to confirming')
+
+
+    def save_record_posting(self, metadata: r.PublicRecordMetadata, obj: Any) -> Path:
+        "Save a new record in the posting dir and return its path."
+        LOG_CALL()
+        relpath = metadata_to_relpath(metadata)
+        if relpath in self._records_posting.keys():
+            raise Exception(f'duplicate posting: {relpath}')
+        LOG.debug(f'metadata: {metadata}')
+        path = self.records_posting_dir / relpath
+        LOG.debug(f'path: {path}')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # TODO use my fancy_dumps or similar here?
+        # with open(fpath, 'w') as f:
+            # json.dump(obj, f)
+        txt = eg.serialize.to_raw(obj) # TODO helper fn? will this fail on the couple odd ones?
+        LOG.debug(f'raw txt: {txt}')
+        path.write_text(txt)
+        self._records_posting[relpath] = metadata
+        LOG.info(f'Saved {metadata} -> {path}')
+        return path
+
+
+    def list_records_posting(self) -> list[tuple[RecordMetadataRelPath, r.PublicRecord]]:
+        "List records posting (more or less the current batch?) with abs paths in order."
+        LOG_CALL()
+        pm_pairs = sorted(list(self._records_posting.items()))
+        LOG.debug(f'pm_pairs: {pm_pairs}')
+        LOG.debug(f'confirming: {self._records_confirming}')
+        pm_pairs = [
+            (k, r) for (k, r) in pm_pairs
+            if not k in self._records_confirming
+            and not k in self._records_on_chain.keys() # TODO remove?
+        ]
+        LOG.debug(f'pm_pairs not yet posted: {pm_pairs}')
+        return pm_pairs
+
+
+    def load_record_posting_json(self, relpath: RecordMetadataRelPath):
+        "Used during node.batch_assemble."
+        LOG_CALL()
+        if relpath in self._records_confirming:
+            raise Exception(f'already posted, but confirming: {relpath}')
+        if not relpath in self._records_posting.keys():
+            raise Exception(f'no such record posting: {relpath}')
+        path = self.records_posting_dir / relpath
+        with path.open('r') as f:
+             data = json.load(f) # TODO util fn?
+        return data
+
+
+    def drop_record_posting(self, relpath: RecordMetadataRelPath):
+        "Only used manually from the CLI during testing for now."
+        LOG_CALL()
+        if not relpath in self._records_posting.keys():
+            raise Exception(f'no such record posting: {relpath}')
+        if relpath in self._records_confirming:
+            raise Exception(f'already posted, but confirming: {relpath}')
+        path = self.records_posting_dir / relpath
+        path.unlink(missing_ok=False)
+        del self._records_posting[relpath]
+        LOG.debug(f'path dropped: {path}')
+
+
+    ### fetch and verify records on chain ###
 
 
     def record_seen_on_chain(self, record):
@@ -403,67 +471,6 @@ class RecordStore:
     def load_verified_record_by_name_and_args(self, target_name, **fmtargs):
         # TODO remove?
         pass
-
-
-    def save_record_posting(self, metadata: r.PublicRecordMetadata, obj: Any) -> Path:
-        "Save a new record in the posting dir and return its path."
-        LOG_CALL()
-        relpath = metadata_to_relpath(metadata)
-        if relpath in self._records_posting.keys():
-            raise Exception(f'duplicate posting: {relpath}')
-        LOG.debug(f'metadata: {metadata}')
-        path = self.records_posting_dir / relpath
-        LOG.debug(f'path: {path}')
-        path.parent.mkdir(parents=True, exist_ok=True)
-        # TODO use my fancy_dumps or similar here?
-        # with open(fpath, 'w') as f:
-            # json.dump(obj, f)
-        txt = eg.serialize.to_raw(obj) # TODO helper fn? will this fail on the couple odd ones?
-        LOG.debug(f'raw txt: {txt}')
-        path.write_text(txt)
-        self._records_posting[relpath] = metadata
-        LOG.info(f'Saved {metadata} -> {path}')
-        return path
-
-
-    def list_records_posting(self) -> list[tuple[RecordMetadataRelPath, r.PublicRecord]]:
-        "List records posting (more or less the current batch?) with abs paths in order."
-        LOG_CALL()
-        pm_pairs = sorted(list(self._records_posting.items()))
-        LOG.debug(f'pm_pairs: {pm_pairs}')
-        LOG.debug(f'confirming: {self._records_confirming}')
-        pm_pairs = [
-            (k, r) for (k, r) in pm_pairs
-            if not k in self._records_confirming
-            and not k in self._records_on_chain.keys() # TODO remove?
-        ]
-        LOG.debug(f'pm_pairs not yet posted: {pm_pairs}')
-        return pm_pairs
-
-
-    def load_record_posting_json(self, relpath: RecordMetadataRelPath):
-        # TODO what was this for?
-        LOG_CALL()
-        if relpath in self._records_confirming:
-            raise Exception(f'already posted, but confirming: {relpath}')
-        if not relpath in self._records_posting.keys():
-            raise Exception(f'no such record posting: {relpath}')
-        path = self.records_posting_dir / relpath
-        with path.open('r') as f:
-             data = json.load(f) # TODO util fn?
-        return data
-
-
-    def drop_record_posting(self, relpath: RecordMetadataRelPath):
-        LOG_CALL()
-        if not relpath in self._records_posting.keys():
-            raise Exception(f'no such record posting: {relpath}')
-        if relpath in self._records_confirming:
-            raise Exception(f'already posted, but confirming: {relpath}')
-        path = self.records_posting_dir / relpath
-        path.unlink(missing_ok=False)
-        del self._records_posting[relpath]
-        LOG.debug(f'path dropped: {path}')
 
 
     ### utility methods for loading particular records/info ###
