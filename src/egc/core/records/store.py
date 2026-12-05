@@ -422,7 +422,7 @@ class RecordStore:
             raise VerifiedPostingMismatchError(key=key)
 
 
-    ### load verified records ####
+    ### load a single verified record ###
  
 
     def load_verified_record_by_metadata(
@@ -473,8 +473,7 @@ class RecordStore:
         pass
 
 
-    ### utility methods for loading particular records/info ###
-    # TODO should most of this eventually come from the verifier instead?
+    ### load specific records or info about them for use in the verifier ###
 
 
     def load_ceremony_details(self, timeout=RECORDS_TIMEOUT_SEC):
@@ -503,20 +502,6 @@ class RecordStore:
 
         assert len(records) == n_guardians
         return records
-
-
-    def key_ceremony_round1_complete(self):
-        "Used by Subscriber to deteremine where we are in the key ceremony."
-        LOG_CALL()
-        try:
-            # TODO prevent guardians from gaming this by posting an extra key
-            # Timeout is zero here because we want to know whether round1 is
-            # complete now, not wait for it to complete.
-            self.load_all_guardian_pubkeys(timeout=0)
-            return True
-        except Exception as e:
-            # LOG.error(e)
-            return False
 
 
     def load_all_guardian_backups(self, timeout=RECORDS_TIMEOUT_SEC) -> list[egkc.ElectionPartialKeyBackup]:
@@ -548,20 +533,6 @@ class RecordStore:
 
         assert len(records) == n_backups_expected
         return records
-
-
-    def key_ceremony_round2_complete(self):
-        "Used by Subscriber to deteremine where we are in the key ceremony."
-        LOG_CALL()
-        try:
-            # Timeout is zero here because we want to know whether round2 is
-            # complete now, not wait for it to complete.
-            self.load_all_guardian_backups(timeout=0)
-            return True
-        except Exception as e:
-            # tb = traceback.format_exc()
-            # LOG.error(tb)
-            return False
 
 
     def load_designated_guardian_backups(
@@ -621,6 +592,37 @@ class RecordStore:
 
         assert len(records) == n_verifications_expected
         return records
+
+
+    ### test key ceremony progress ###
+
+
+    def key_ceremony_round1_complete(self):
+        "Used by Subscriber to deteremine where we are in the key ceremony."
+        LOG_CALL()
+        try:
+            # TODO prevent guardians from gaming this by posting an extra key
+            # Timeout is zero here because we want to know whether round1 is
+            # complete now, not wait for it to complete.
+            self.load_all_guardian_pubkeys(timeout=0)
+            return True
+        except Exception as e:
+            # LOG.error(e)
+            return False
+
+
+    def key_ceremony_round2_complete(self):
+        "Used by Subscriber to deteremine where we are in the key ceremony."
+        LOG_CALL()
+        try:
+            # Timeout is zero here because we want to know whether round2 is
+            # complete now, not wait for it to complete.
+            self.load_all_guardian_backups(timeout=0)
+            return True
+        except Exception as e:
+            # tb = traceback.format_exc()
+            # LOG.error(tb)
+            return False
 
 
     def key_ceremony_round3_complete(self):
