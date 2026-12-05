@@ -1,4 +1,4 @@
-{% extends "11_admin_watch_ipfs.sh" %}
+{% extends "11_admin_ipfswatch.sh" %}
 
 {% block body %}
 {{ super() }}

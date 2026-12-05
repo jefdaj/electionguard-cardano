@@ -1,4 +1,4 @@
-{% extends "08_admin_post_batch.sh" %}
+{% extends "08_admin_batch.sh" %}
 
 {% block body %}
 {{ super() }}

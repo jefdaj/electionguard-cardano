@@ -1,4 +1,4 @@
-{% extends "07_sub_fetch_records.sh" %}
+{% extends "07_sub_verify.sh" %}
 
 {% block body %}
 {{ super() }}

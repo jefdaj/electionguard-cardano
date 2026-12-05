@@ -1,4 +1,4 @@
-{% extends "10_request_subchannel.sh" %}
+{% extends "10_sub_request.sh" %}
 
 {% block body %}
 {{ super() }}

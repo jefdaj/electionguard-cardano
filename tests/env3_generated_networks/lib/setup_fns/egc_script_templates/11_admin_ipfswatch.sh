@@ -1,4 +1,4 @@
-{% extends "10_add_subchannels.sh" %}
+{% extends "10_admin_addsubs.sh" %}
 
 {% block body %}
 {{ super() }}
