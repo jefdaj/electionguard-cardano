@@ -6,10 +6,9 @@ egc phase await --phase config_ceremony_round1
 {% endblock %}
 
 {% block summary %}
-# post on-chain summary
+# post summary
 timeout 300 egc records await
 egc summary post
-# TODO sleep here to allow time for propagation?
 {% endblock %}
 
 {% block report %}

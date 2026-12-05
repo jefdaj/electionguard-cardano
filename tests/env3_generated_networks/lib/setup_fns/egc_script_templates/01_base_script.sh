@@ -53,6 +53,7 @@ export -f report
 on_exit() {
   local return_code=$?
   trap - EXIT INT TERM
+  summary
   set +e
   cleanup & local cleanup_pid=$!
   # long timeout to burn tokens, recover collateral, fetch files, etc
@@ -60,7 +61,6 @@ on_exit() {
   wait "$cleanup_pid" || echo "cleanup failed" >&2
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
-  summary
   report
   exit $return_code
 }
