@@ -14,7 +14,7 @@ def cfg_node_ready(draw):
     cfg = append_setup_fns(cfg, [
         FnCallConfig(
             name = 'render_egc_scripts',
-            args = (('default', '03_node_ready.sh'),),
+            args = (('default', '03_all_node.sh'),),
         ),
     ])
     return cfg

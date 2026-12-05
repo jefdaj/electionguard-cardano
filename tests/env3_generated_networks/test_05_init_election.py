@@ -32,8 +32,8 @@ def cfg_init_election(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '04_subscribe_png.sh'), # same, but now admin creates qrcode
-                ('admin', '05_admin_init_election.sh'),
+                ('default', '04_all_png.sh'), # same, but now admin creates qrcode
+                ('admin', '05_admin_election.sh'),
             ),
         ),
     ])

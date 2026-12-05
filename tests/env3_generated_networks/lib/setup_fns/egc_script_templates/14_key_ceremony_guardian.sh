@@ -1,4 +1,4 @@
-{% extends "11_sub_post_ipfs.sh" %}
+{% extends "13_summary_subs.sh" %}
 
 {% block body %}
 {{ super() }}

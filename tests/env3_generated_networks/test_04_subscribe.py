@@ -18,7 +18,7 @@ def cfg_subscribe_txt(draw):
         ),
         FnCallConfig(
             name = 'render_egc_scripts',
-            args = (('default', '04_subscribe_txt.sh'),),
+            args = (('default', '04_all_txt.sh'),),
         ),
     ])
     return cfg
@@ -50,7 +50,7 @@ def cfg_subscribe_png(draw):
         ),
         FnCallConfig(
             name = 'render_egc_scripts',
-            args = (('default', '04_subscribe_png.sh'),),
+            args = (('default', '04_all_png.sh'),),
         ),
     ])
     return cfg

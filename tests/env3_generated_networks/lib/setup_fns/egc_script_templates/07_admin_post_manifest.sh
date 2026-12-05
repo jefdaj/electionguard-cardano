@@ -1,4 +1,4 @@
-{% extends "06_admin_post_ipfs.sh" %}
+{% extends "06_admin_ipfspost.sh" %}
 {% block body %}
 {{ super() }}
 # post first public record as a batch of one

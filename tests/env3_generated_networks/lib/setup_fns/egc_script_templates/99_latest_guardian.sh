@@ -1,4 +1,4 @@
-{% extends "12_key_ceremony_guardian.sh" %}
+{% extends "14_key_ceremony_guardian.sh" %}
 
 {% block body %}
 {{ super() }}

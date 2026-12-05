@@ -16,8 +16,8 @@ def cfg_admin_post_ipfs(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '06_sub_show_ipfs.sh'),
-                ('admin', '06_admin_post_ipfs.sh'),
+                ('default', '06_sub_ipfsshow.sh'),
+                ('admin', '06_admin_ipfspost.sh'),
                 # ('pause_for_dev_work', True),
             ),
         ),

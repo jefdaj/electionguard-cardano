@@ -1,4 +1,4 @@
-{% extends "01_base_script.sh" %}
+{% extends "01_all_base.sh" %}
 
 {% block body %}
 {{ super() }}

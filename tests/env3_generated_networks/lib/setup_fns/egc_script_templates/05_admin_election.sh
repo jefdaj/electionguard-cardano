@@ -1,4 +1,4 @@
-{% extends "03_node_ready.sh" %}
+{% extends "03_all_node.sh" %}
 
 {% block body %}
 {{ super() }}

@@ -13,7 +13,7 @@ def cfg_base_script(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '01_base_script.sh'),
+                ('default', '01_all_base.sh'),
             ),
         ),
     ])

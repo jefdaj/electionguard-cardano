@@ -1,4 +1,4 @@
-{% extends "04_subscribe_png.sh" %}
+{% extends "04_all_png.sh" %}
 
 {% block report %}
 egc election events

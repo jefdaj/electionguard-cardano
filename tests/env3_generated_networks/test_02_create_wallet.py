@@ -14,7 +14,7 @@ def cfg_create_wallet(draw):
     cfg = append_setup_fns(cfg, [
         FnCallConfig(
             name = 'render_egc_scripts',
-            args = (('default', '02_create_wallet.sh'),),
+            args = (('default', '02_all_wallet.sh'),),
         ),
     ])
     return cfg

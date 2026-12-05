@@ -1,4 +1,4 @@
-{% extends "02_create_wallet.sh" %}
+{% extends "02_all_wallet.sh" %}
 
 {% block body %}
 {{ super() }}
