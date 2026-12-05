@@ -23,10 +23,16 @@ def cfg_summary(draw):
     return cfg
 
 
-def assert_all_summaries_posted(cfg, node_name: str):
+
+def assert_summary_posted(cfg, node_name: str):
     assert_script_logs_match(cfg, '.*', [
-        # TODO write this
+        f"{node_name} posted Summary\\(verifier_id=b'{node_name}'\\)"
     ])
+
+
+def assert_all_summaries_posted(cfg):
+    for n in cfg.node_names():
+        assert_summary_posted(cfg, n)
 
 
 @given_cached_tests(cfg_strategy=cfg_summary(), max_examples=1)
