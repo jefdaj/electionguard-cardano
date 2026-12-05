@@ -82,6 +82,7 @@ class GuardianNode(VerifierNode):
 
     def ceremony_round1(self):
         "Round 1: create and share pubkeys."
+        # TODO combine with posting ipfs info
         LOG_CALL()
         election_keys = self.create_election_keys()
         metadata = GuardianPubkey(guardian_number=self.sequence_order())
