@@ -28,7 +28,7 @@ def simplify_and_partition(results: ResultsCache) \
 
     # simplify
     results2 = {}
-    for (m,v) in results.items():
+    for (k,v) in results.items():
         LOG.debug(f'k: {k}')
         LOG.debug(f'v: {v}')
 

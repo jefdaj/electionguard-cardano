@@ -9,6 +9,9 @@ pytest.register_assert_rewrite("tests.helpers")
 
 def pytest_configure(config):
 
+    # Hide INFO dumps of crypto from elgamal.py
+    logging.getLogger('electionguard').setLevel(logging.WARNING)
+
     # These are all probably worth looking at again if/when we have mysterious
     # issues. But the rest of the time they're pretty noisy.
     logging.getLogger('websockets').setLevel(logging.INFO)

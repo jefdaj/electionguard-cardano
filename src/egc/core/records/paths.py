@@ -17,6 +17,9 @@ from ..plutus.types import record as r
 from ..plutus.types import BallotId
 from ..utils import make_log_call
 
+from electionguard import ballot as egb
+from electionguard import key_ceremony as egkc
+
 import logging
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(LOG.debug)
@@ -41,7 +44,19 @@ class CastNotice:
         return asdict(self)
 
 
-# TODO bring back private records too: election keys, plaintext ballots
+# TODO rewrite this
+PRIVATE_RECORDS = {
+    'election_key_pair': (
+        egkc.ElectionKeyPair,
+        '.',
+        'election_key_pair'
+    ),
+    'plaintext_ballot': (
+        egb.PlaintextBallot,
+        'plaintext_ballots',
+        '{ballot_id}'
+    ),
+}
 
 
 # plutus metadata type : (decode to type, dir relname, basename fmtargs ptn, verify fn name)
