@@ -60,8 +60,8 @@ on_exit() {
   wait "$cleanup_pid" || echo "cleanup failed" >&2
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
-  timeout 600 summary
-  timeout 300 report
+  summary
+  report
   exit $return_code
 }
 trap on_exit EXIT INT TERM
