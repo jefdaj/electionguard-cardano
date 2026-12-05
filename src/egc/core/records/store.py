@@ -22,7 +22,7 @@ LOG_CALL = make_log_call(LOG.debug)
 
 # How long to wait for a record to be fetched + verified before raising an error.
 # TODO tune for real network delays
-RECORDS_TIMEOUT_SEC = 300
+RECORDS_TIMEOUT_SEC = 600
 
 # How often to check whether a record has been fetched + verified yet.
 RECORDS_INTERVAL_SEC = 3
@@ -140,11 +140,12 @@ class RecordStore:
     def record_seen_on_chain(self, record):
         """Called by Subscriber in response to a record being posted on chain.
         Should only be called once if the event filtering is working properly
-        and there are no rollbacks, but idempotent just in case.
+        and there are no rollbacks, but idempotent just in case. Records are
+        still considered 'confirming' until verified, so we don't remove them
+        from _records_confirming here.
         """
         # TODO rename on_new_records? on_records_confirmed?
         # TODO what should happen to the RecordStore state on rollbacks?
-        # TODO remove from _records_confirming here?
         LOG_CALL()
         key = self.key_for_record(record)
         LOG.debug(f'key: {key}')

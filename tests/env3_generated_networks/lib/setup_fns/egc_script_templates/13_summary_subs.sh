@@ -5,8 +5,9 @@
 egc phase await --phase config_ceremony_round1
 
 # post (early) summary
-# timeout 300 egc records await
+timeout 300 egc records await
 egc summary post
+sleep 300 # TODO does this allow summaries to propagate?
 {% endblock %}
 
 {% block report %}

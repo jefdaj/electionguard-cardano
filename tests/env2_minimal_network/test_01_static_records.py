@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Tuple
 from pprint import pprint
 
+
+# TODO what's failing in here??
+# TODO write test_load_* tests here for all the rewritten old_utils.load_* fns
+
+
 # These are technically offline tests, but I put them in the 2_minimal_networks
 # section because they're just verifying the static record handling that will
 # be used in the happy_subchannels and happy_election tests.
@@ -90,3 +95,4 @@ def test_fetch_static_records(
     paths = sorted(list(env2_record_store.records_verified_dir.rglob('*.json')))
     LOG.debug(f'verified json paths: {paths}')
     assert len(paths) == len(published_static_records)
+

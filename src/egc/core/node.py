@@ -786,4 +786,4 @@ class ElectionNode:
         # TODO any reason to worry about posting other records at the same time here? could post separately
         LOG_CALL()
         self.verifier.save_final_summary()
-        self.batch_post()
+        return self.batch_post()

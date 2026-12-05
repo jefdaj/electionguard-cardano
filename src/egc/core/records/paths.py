@@ -182,6 +182,7 @@ PUBLIC_RECORD_TYPES = {
 # TODO rewrite
 def record_basename(record_type:str, **fmtargs):
     'So far, only used to simplify verifier summary json keys'
+    LOG_CALL()
     (_, _, fstr) = PUBLIC_RECORDS[record_type]
     fname = fstr.format(**fmtargs)
     return fname
@@ -213,6 +214,7 @@ def metadata_class_to_decode_class(m_type) -> Any:
 
 
 def metadata_class_to_decode_class(m_class):
+    LOG_CALL()
     for (m, (d, _, _, _)) in PUBLIC_RECORD_TYPES.items():
         if m == m_class:
             return d
@@ -261,6 +263,7 @@ def target_to_decode_cls(target: str):
     Note that this returns the type, not an instance of it.
     """
     # TODO use other type?
+    LOG_CALL()
     for (d, _, _, t) in PUBLIC_RECORD_TYPES.values():
         if t == target:
             return d
@@ -268,6 +271,7 @@ def target_to_decode_cls(target: str):
 
 
 def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
+    LOG_CALL()
     # TODO remove this cast wart
     if target == 'cast_notice':
          target = 'ballot_cast'
@@ -281,8 +285,10 @@ def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
 
 # TODO rename basename -> stem? fname?
 def target_fmtargs_to_basename(target: str, **fmtargs) -> str:
+    LOG_CALL()
     relpath = target_fmtargs_to_relpath(target, **fmtargs)
-    return relpath.stem
+    bname = PosixPath(relpath).with_suffix('').name
+    return bname
 
 
 def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:
@@ -320,6 +326,7 @@ _FIELD_PATTERNS = {
 
 def _fstr_to_regex(fstr: str) -> re.Pattern:
     "Turn for example 'guardian_{guardian_number}' into a regex with named groups."
+    LOG_CALL()
     parts, last = [], 0
     for m in _FSTR_FIELD.finditer(fstr):
         parts.append(re.escape(fstr[last:m.start()]))
@@ -332,6 +339,7 @@ def _fstr_to_regex(fstr: str) -> re.Pattern:
 
 def _relpath_to_metadata_key(dname: str, fstr: str) -> str:
     "Unique lookup key: folder + literal filename prefix up to '{'."
+    LOG_CALL()
     s = f'{dname}/{fstr.split("{", 1)[0]}'
     return s
 

@@ -2,14 +2,17 @@
 
 {% block body %}
 {{ super() }}
-# post own (early) summary
+# make sure we have all records so far to summarize
 timeout 300 egc records await
+
+# post own (early) summary
 egc summary post
+# sleep 300 # TODO does this allow summaries to propagate?
 
 # wait for subs to post theirs too
-n_posted=0
-while (( n_posted < N_SUBS+1 )); do
-  n_posted=$(find private/records/verified -name '*.json' | grep 4_summary | wc -l)
+n_summaries=0
+while (( n_summaries <= N_SUBS )); do
+  n_summaries=$(find private/records/verified -name '*.json' | grep 4_verify | wc -l)
   sleep 10
 done
 {% endblock %}
