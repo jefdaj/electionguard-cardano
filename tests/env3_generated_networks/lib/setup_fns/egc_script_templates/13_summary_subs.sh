@@ -5,7 +5,7 @@
 egc phase await --phase config_ceremony_round1
 
 # post (early) summary
-timeout 300 egc records await
+# timeout 300 egc records await
 egc summary post
 {% endblock %}
 

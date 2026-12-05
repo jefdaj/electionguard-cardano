@@ -6,6 +6,7 @@ from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
 import logging
+from electionguard import encrypt as ege
 
 LOG = logging.getLogger(__name__)
 
@@ -43,7 +44,22 @@ class DeviceNode(VerifierNode):
         )
 
 
-    def announce_device(self):
-        "Post an announcement with device config."
+    def device_number(self):
+        return self.publisher.role_index
+
+
+    def announce_details(self):
+        "Post an announcement with device details."
         # TODO combine with posting ipfs info
-        raise NotImplementedError
+        LOG_CALL()
+        metadata = Device(device_number=self.device_number())
+        LOG.debug(f'metadata: {metadata}')
+        device = ege.EncryptionDevice(
+            ege.generate_device_uuid(), # device id (TODO is it deterministic?)
+            self.device_number() * 12345, # session id (TODO what's this for?)
+            self.device_number() * 45678, # launch code (TODO what's this for?)
+        )
+        LOG.debug(f'device: {device}')
+        # TODO post directly with no batch?
+        self.store.save_record_posting(metadata, device)
+        self.batch_post()

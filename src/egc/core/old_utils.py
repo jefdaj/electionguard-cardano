@@ -151,13 +151,6 @@ PRIVATE_RECORDS = {
 
 ### get record filenames ###
 
-# TODO put public in the name
-def record_basename(record_type:str, **fmtargs):
-    'So far, only used to simplify verifier summary json keys'
-    (_, _, fstr) = PUBLIC_RECORDS[record_type]
-    fname = fstr.format(**fmtargs)
-    return fname
-
 # you probably want the public/private specialized versions below
 def record_path(records_map, root_dir:str, record_type: str, **fmtargs):
     (_, dname, fstr) = records_map[record_type]

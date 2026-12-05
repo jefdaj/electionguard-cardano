@@ -1,13 +1,26 @@
+from ..records import target_fmtargs_to_basename
 from .types import *
 from collections import defaultdict
+from .utils import unfreeze_kwargs, make_log_call
 from ..plutus.types import Summary
 
 import logging
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
+
+
+# TODO move to a util module
+
+def sorted_dict(d: dict) -> dict:
+    LOG_CALL()
+    return dict(sorted(d.items()))
 
 
 def simplify_and_partition(results: ResultsCache) \
         -> (Successes, Errors, VerifiedBools):
+    LOG_CALL()
+
+    LOG.debug(f'results: {results}')
 
     successes: Successes = {}
     errors: Errors = {}
@@ -15,11 +28,13 @@ def simplify_and_partition(results: ResultsCache) \
 
     # simplify
     results2 = {}
-    for (k,v) in results.items():
+    for (m,v) in results.items():
+        LOG.debug(f'k: {k}')
+        LOG.debug(f'v: {v}')
 
         # special cases/warts
         if k == 'ballot_cast':
-            k = 'cast_notice'
+            k = 'cast_notice' # TODO remove so the target lookup below works more simply?
 
         # remove trivial kwargs
         if list(v.keys()) == [()]:
@@ -30,8 +45,12 @@ def simplify_and_partition(results: ResultsCache) \
         else:
             results2[k] = {}
             for (k2, v2) in v.items():
+                LOG.debug(f'k2: {k2}')
+                LOG.debug(f'v2: {v2}')
                 fmtargs = unfreeze_kwargs(k2)
-                fname = record_basename(k, **fmtargs)
+                LOG.debug(f'fmtargs: {fmtargs}')
+                fname = target_fmtargs_to_basename(k, **fmtargs)
+                LOG.debug(f'fname: {fname}')
                 results2[k][fname] = v2
 
     # partition
@@ -64,6 +83,10 @@ def simplify_and_partition(results: ResultsCache) \
             bools[target_name] = True
             # LOG.info(f'{target_name} goes in successes')
 
+    successes = sorted_dict(successes)
+    errors    = sorted_dict(errors)
+    bools     = sorted_dict(bools)
+
     LOG.debug(f'successes keys: {successes.keys()}')
     LOG.debug(f'errors keys: {errors.keys()}')
 
@@ -75,6 +98,8 @@ def summarize_results_sofar(
     errors: Errors,
     bools: VerifiedBools,
 ) -> tuple[dict, int]:
+    LOG_CALL()
+
     n_errors = sum(
         1  if isinstance(v, Error) else len(v)
         for v in errors.values()
@@ -168,6 +193,8 @@ def summarize_results_final(
 ) -> int:
     """This version saves the final JSON, then prints an overall summary message.
     """
+    LOG_CALL()
+
     (summary, n_errors) = summarize_results_sofar(successes, errors, bools)
     metadata = Summary(verifier_id=verifier_id) # TODO bytes?
     store.save_record_posting(metadata, summary)

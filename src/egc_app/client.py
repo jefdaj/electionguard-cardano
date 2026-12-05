@@ -40,6 +40,10 @@ class Client:
         resp = await self._c.get("/config")
         return handle_http_errors(resp).json()
 
+    async def device_announce(self):
+        resp = await self._c.post('/device')
+        handle_http_errors(resp)
+
     async def node_status(self):
         resp = await self._c.get("/node/status")
         return handle_http_errors(resp).json()

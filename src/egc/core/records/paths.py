@@ -164,6 +164,14 @@ PUBLIC_RECORD_TYPES = {
 }
 
 
+# TODO rewrite
+def record_basename(record_type:str, **fmtargs):
+    'So far, only used to simplify verifier summary json keys'
+    (_, _, fstr) = PUBLIC_RECORDS[record_type]
+    fname = fstr.format(**fmtargs)
+    return fname
+
+
 def _lookup_public_record_metadata_type(metadata: r.PublicRecordMetadata):
     "Look up metadata decode class, dname, fstr in public record types dict."
     LOG_CALL()
@@ -196,12 +204,16 @@ def metadata_class_to_decode_class(m_class):
     raise Exception(f'No decode class for metadata type {m_class}.')
 
 
+def metadata_class_to_verify_target(m_type) -> str:
+    LOG_CALL()
+    (_, _, _, verify_target) = PUBLIC_RECORD_TYPES[m_type]
+    return verify_target
+
 
 def metadata_to_verify_target(metadata: r.PublicRecordMetadata) -> str:
     LOG_CALL()
     m_type = type(metadata)
-    (_, _, _, verify_target) = PUBLIC_RECORD_TYPES[m_type]
-    return verify_target
+    return metadata_class_to_verify_target(m_type)
 
 
 def metadata_to_verify_info(metadata: r.PublicRecordMetadata) -> tuple[str, dict]:
@@ -241,12 +253,21 @@ def target_to_decode_cls(target: str):
 
 
 def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
+    # TODO remove this cast wart
+    if target == 'cast_notice':
+         target = 'ballot_cast'
     for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():
         if t == target:
             fname = fstr.format(**fmtargs)
             relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
             return relpath
     raise Exception(f'No metadata type for target {target}.')
+
+
+# TODO rename basename -> stem? fname?
+def target_fmtargs_to_basename(target: str, **fmtargs) -> str:
+    relpath = target_fmtargs_to_relpath(target, **fmtargs)
+    return p.stem
 
 
 def metadata_to_path(metadata: r.PublicRecordMetadata, rec_dir: PosixPath) -> PosixPath:

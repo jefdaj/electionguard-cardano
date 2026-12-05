@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Any, Union
 from ..records import *
 
-# normally one of the keys in the PUBLIC_RECORDS map,
+# normally one of 4th tuple values in the PUBLIC_RECORDS map,
 # but might also be prefixed with , all_, gather_, etc.
 TargetName = str
 

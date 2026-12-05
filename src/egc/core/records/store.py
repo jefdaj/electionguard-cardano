@@ -179,17 +179,21 @@ class RecordStore:
         return keys_fetched
 
 
-    def count_unverified_records(self, records=[]):
+    def count_unverified_records(self, records=[], exclude_summaries=True):
         """A bit like IPFSService.count_pending_cids, except:
         - does not count pending CIDs for other records not passed as an arg
         - counts records not yet seen on chain
         - returns the number of records with unverified data, not unverified CIDs
+        - by default, excludes summaries to avoid delays related to everyone posting them at once
         If not given any records, defaults to all of them.
         """
         LOG_CALL()
         if not records:
             records = list(self._records_on_chain.values())
-        keys = [self.key_for_record(r) for r in records]
+        if exclude_summaries:
+            records = [rec for rec in records if not isinstance(rec.metadata, r.Summary)]
+            LOG.debug(f'records after excluding summaries: {len(records)}')
+        keys = [self.key_for_record(rec) for rec in records]
         unverified   = [k for k in keys if not k in self._records_verified]
         n            = len(records)
         n_unverified = len(unverified)

@@ -4,7 +4,10 @@
 # separate them from the machinery for running them in verify.py
 
 from .utils import *
+from ..records import target_fmtargs_to_basename
 from ..utils import make_log_call
+
+# TODO rewrite to remove these
 from ..old_utils import (
     build_election,
     list_submitted_ballot_fmtargs,
@@ -12,9 +15,9 @@ from ..old_utils import (
     list_spoiled_ballot_fmtargs,
     list_guardian_backup_fmtargs,
     # from_public_record,
-    to_public_record,
+    # to_public_record,
     list_device_numbers,
-    record_basename,
+    # record_basename,
     # init_log,
 )
 
@@ -360,7 +363,7 @@ def verify_all_guardian_backups(cache: ResultsCache, data: bytes) -> list[Electi
     n_guardians = deps1['ceremony_details'].number_of_guardians
     fmtargs_list = list_guardian_backup_fmtargs(data, n_guardians)
     deps2 = require_deps(**{
-        record_basename('guardian_backup', **fmtargs):
+        target_fmtargs_to_basename('guardian_backup', **fmtargs):
             require(cache, 'guardian_backup', **fmtargs)
         for fmtargs in fmtargs_list
     })

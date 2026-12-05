@@ -15,8 +15,8 @@ def cfg_summary(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '12_summary_subs.sh'),
-                ('admin'  , '12_summary_admin.sh'),
+                ('default', '13_summary_subs.sh'),
+                ('admin'  , '13_summary_admin.sh'),
             ),
         ),
     ])

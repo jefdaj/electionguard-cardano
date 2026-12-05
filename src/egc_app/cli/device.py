@@ -7,12 +7,12 @@ from egc_app.client import Client
 
 @click.group(cls=RoleAwareGroup)
 def device() -> None:
-    "Ballot encryption device commands. Only 'create' (announce) for now."
+    "Ballot encryption device commands. Only 'announce' (create + post) for now."
 
 
 @device.command(roles=['device'])
-def create():
+def announce():
     """Announce encryption device details. As far as I can tell there aren't
     any relevant details to decide yet, so there's no need for a schema.
     """
-    asyncio.run(Client().device_create())
+    asyncio.run(Client().announce_details())

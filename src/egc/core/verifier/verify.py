@@ -16,6 +16,11 @@ from ..plutus.types import ChannelId
 from .types import *
 from ..utils import make_log_call
 
+
+# TODO exclude 4_verify from verifications to avoid recursively waiting on records?
+# TODO sort summary dicts for stable hashes
+
+
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
 
