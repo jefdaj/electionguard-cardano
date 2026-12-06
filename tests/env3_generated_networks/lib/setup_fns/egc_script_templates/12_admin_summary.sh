@@ -3,12 +3,7 @@
 {% block body %}
 {{ super() }}
 # wait for subs to post their summaries (probably not necessary)
-n_summaries=0
-while (( n_summaries < N_SUBS )); do
-  sleep 10
-  n_summaries=$(find private/records/verified -name '*.json' | grep 4_verify | wc -l)
-done
-echo "all subchannel summaries posted"
+await_n_files $N_SUBS 'private/records/verified/4_verify/*.json'
 {% endblock %}
 
 {% block summary %}

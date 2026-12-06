@@ -41,7 +41,7 @@ while (( n_posted < N_SUBS )); do
 done
 
 timeout 900 egc phase await --phase config_ceremony_round1
-egc phase get
+egc phase get # TODO remove?
 {% endblock %}
 
 {% block report %}

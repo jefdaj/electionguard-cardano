@@ -12,6 +12,10 @@ await_file() {
   timeout 900 bash -c 'until [ -e "$1" ]; do sleep 1; done' _ "$1"
 }
 
+await_n_files() {
+  timeout 900 bash -c 'until (( $(compgen -G "$2" | wc -l) >= $1 )); do sleep 1; done' _ "$1" "$2"
+}
+
 set -Eeuo pipefail
 {% if debug_script %}
 PS4='+ {{node_name}} $(date "+%H:%M:%S") '
@@ -57,6 +61,9 @@ export -f report
 on_exit() {
   local return_code=$?
   trap - EXIT INT TERM
+{% if pause_for_dev %}
+  pause_for_dev_work
+{% endif %}
   summary
   set +e
   cleanup & local cleanup_pid=$!
@@ -73,7 +80,3 @@ trap on_exit EXIT INT TERM
 
 {% block body %}
 {% endblock %}
-
-{%- if pause_for_dev %}
-pause_for_dev_work
-{% endif %}
