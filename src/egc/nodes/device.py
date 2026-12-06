@@ -48,7 +48,7 @@ class DeviceNode(VerifierNode):
         return self.publisher.role_index
 
 
-    def announce_details(self):
+    def announce_device(self):
         "Post an announcement with device details."
         # TODO combine with posting ipfs info
         LOG_CALL()
@@ -58,6 +58,7 @@ class DeviceNode(VerifierNode):
             ege.generate_device_uuid(), # device id (TODO is it deterministic?)
             self.device_number() * 12345, # session id (TODO what's this for?)
             self.device_number() * 45678, # launch code (TODO what's this for?)
+            'electionguard-cardano-polling-place', # TODO make dynamic
         )
         LOG.debug(f'device: {device}')
         # TODO post directly with no batch?
