@@ -1547,6 +1547,7 @@ class ElectionSubscriber:
     def _on_advancephase(self, event: ChannelEvent):
         LOG_CALL()
         assert event.channel_id == ADMIN_CHANNEL_ID, 'only admin can advance phase'
+        # TODO call verifier with phony target per phase here?
         self._on_cont(event)
         return event
 

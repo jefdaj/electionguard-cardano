@@ -29,7 +29,7 @@ _STOP = object()     # worker shutdown sentinel
 _MISSING = object()  # cache lookup default (Verified can be None)
 
 Outcome = Union[Blocked, Error, Verified]
-Key = RecordMetadataRelPath
+Key = Union[RecordMetadataRelPath, TargetName]
 
 
 class Verifier:
@@ -58,9 +58,9 @@ class Verifier:
         self._waiters: dict[Key, set[Key]] = defaultdict(set)
         self._lock = threading.RLock()
 
-        # intake side; separate lock so the ipfs thread never waits on verify()
+        # intake side; separate lock so the ipfs and subscriber threads never wait on verify()
         self._submit_lock = threading.Lock()
-        self._seen: set[tuple[Key, str]] = set()  # (key, cid)
+        self._seen: set[tuple[Key, Optional[str]]] = set()  # (key, cid or None for phony targets)
         self._closed = False
         self._queue: queue.Queue = queue.Queue()
         self._worker = threading.Thread(target=self._run, name='verifier', daemon=True)
@@ -102,11 +102,25 @@ class Verifier:
         LOG_CALL()
         return self._verify_and_cascade(key, data)
 
-    def verify_target_by_name(self, target_name: TargetName) -> Outcome:
-        """Called by Subscriber in response to phase changes (gather_* phony targets)."""
+    def verify_phony_soon(self, target_name: TargetName):
+        """Called from Subscriber in response to phase changes. Should be able
+        to be blocked and retry, same as record targets. Takes no data."""
         LOG_CALL()
-        with self._lock:
-            return verify(self.store, self.cache, target_name, None)
+        LOG.debug(f'target_name: {target_name}')
+        with self._submit_lock:
+            if self._closed:
+                raise RuntimeError('Verifier is closed')
+            if (key, None) in self._seen:
+                LOG.debug(f'duplicate phony target ignored: {key}')
+                return
+            self._seen.add((key, None))
+            self._queue.put((key, None))
+
+    # def verify_target_by_name(self, target_name: TargetName) -> Outcome:
+    #     """Called by Subscriber in response to phase changes (gather_* phony targets)."""
+    #     LOG_CALL()
+    #     with self._lock:
+    #         return verify(self.store, self.cache, target_name, None)
 
     def close(self):
         """Finish all queued work (and retries it triggers), then stop the worker."""
@@ -196,7 +210,7 @@ class Verifier:
             except Exception:
                 LOG.exception(f'verifying {item[0]} failed')
 
-    def _verify_and_cascade(self, key: Key, data: bytes) -> Outcome:
+    def _verify_and_cascade(self, key: Key, data: bytes | None) -> Outcome:
         with self._lock:
             outcome, ready = self._verify_one(key, data)
             work = deque(ready)
@@ -210,7 +224,7 @@ class Verifier:
                 work.extend(more)
             return outcome
 
-    def _verify_one(self, key: Key, data: bytes):
+    def _verify_one(self, key: Key, data: bytes | None):
         """Must hold self._lock. Returns (outcome, newly unblocked (key, data) pairs)."""
         cached = self._cached(key)
         if cached is not _MISSING and not isinstance(cached, Error):
@@ -229,16 +243,25 @@ class Verifier:
                 self._blocking[key] = (deps, data)
                 for d in deps:
                     self._waiters[d].add(key)
-                self._safe_call(self.record_blocked, key, deps)
+                if data is None:
+                    LOG.info(f'phony target {key} blocked by: {deps}')
+                else:
+                    self._safe_call(self.record_blocked, key, deps)
                 return outcome, []
 
         # self.cache.setdefault(name, {})[args] = outcome
 
         self._blocking.pop(key, None)
         if isinstance(outcome, Error):
-            self._safe_call(self.record_rejected, key, data, outcome)
+            if data is None:
+                LOG.error(f'phony target {key} failed with: {outcome}')
+            else:
+                self._safe_call(self.record_rejected, key, data, outcome)
         else:
-            self._safe_call(self.record_verified, key, data)
+            if data is None:
+                LOG.info(f'phony target {key} verified')
+            else:
+                self._safe_call(self.record_verified, key, data)
         return outcome, self._release(key)
 
     def _release(self, settled: Key):
