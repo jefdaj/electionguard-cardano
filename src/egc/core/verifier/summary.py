@@ -1,4 +1,4 @@
-from ..records import target_fmtargs_to_basename
+from ..records import RecordStore, target_fmtargs_to_basename
 from .types import *
 from collections import defaultdict
 from .utils import unfreeze_kwargs, make_log_call

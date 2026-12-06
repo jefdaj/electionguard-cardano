@@ -35,13 +35,13 @@ logging.getLogger('electionguard').setLevel(logging.WARNING)
 
 ### list all expected fmtargs for artifacts of a given type ###
 
-def list_device_numbers(public_dir: str):
-    # TODO list the IDs instead?
-    device_dir = join(public_dir, PUBLIC_RECORDS['device'][1])
-    # TODO can this fail? there should always be at least one device
-    names = [splitext(n)[0].split('_')[-1] for n in listdir(device_dir)]
-    numbers = [int(name) for name in names]
-    return sorted(numbers)
+# def list_device_numbers(public_dir: str):
+#     # TODO list the IDs instead?
+#     device_dir = join(public_dir, PUBLIC_RECORDS['device'][1])
+#     # TODO can this fail? there should always be at least one device
+#     names = [splitext(n)[0].split('_')[-1] for n in listdir(device_dir)]
+#     numbers = [int(name) for name in names]
+#     return sorted(numbers)
 
 def list_ballot_ids(id_list_dir):
     # TODO catch FileNotFoundError here? may not always want to swallow it

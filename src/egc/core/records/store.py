@@ -473,6 +473,31 @@ class RecordStore:
         pass
 
 
+    ### load info about sets of records for use in the verifier ###
+
+
+    def _list_records_of_type(self, m_class):
+        # TODO should this be a public method?
+        # TODO any need to dedup on chain and posting here?
+        # TODO any use cases for non verified ones?
+        LOG_CALL()
+        records = [
+            rec for (key, rec)
+            in self._records_on_chain.items() # + self._records_posting.items()
+            if key in self._records_verified
+            and type(rec.metadata) == m_class
+        ]
+        records = sorted(set(list(records)))
+        LOG.debug(f'records of type {m_class}: {records}')
+        return records
+
+
+    def list_device_numbers(self) -> list[int]:
+        records = self._list_records_of_type(r.Device)
+        numbers = [rec.device_number for rec in records]
+        return numbers
+
+
     ### load specific records or info about them for use in the verifier ###
 
 

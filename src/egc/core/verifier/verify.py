@@ -13,6 +13,7 @@ from .summary import (
 )
 from .dag import * # TODO just verify()?
 from ..plutus.types import ChannelId
+from ..records import RecordStore
 from .types import *
 from ..utils import make_log_call
 
@@ -105,7 +106,7 @@ class Verifier:
         """Called by Subscriber in response to phase changes (gather_* phony targets)."""
         LOG_CALL()
         with self._lock:
-            return verify(self.cache, target_name, None)
+            return verify(self.store, self.cache, target_name, None)
 
     def close(self):
         """Finish all queued work (and retries it triggers), then stop the worker."""
@@ -176,7 +177,7 @@ class Verifier:
     def _run_verify(self, target: TargetName, data: bytes | None = None, **fmtargs) -> Outcome:
         """The shared try/except helper: always returns an Outcome."""
         try:
-            return verify(self.cache, target, data, **fmtargs)
+            return verify(self.store, self.cache, target, data, **fmtargs)
         except BlockedBy as e:
             return Blocked(e.keys)
         except DependencyError as e:

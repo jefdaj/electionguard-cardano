@@ -7,6 +7,7 @@ import traceback
 # from ..old_utils import from_public_record
 
 from ..utils import make_log_call
+from ..records import RecordStore
 
 from electionguard.election import CiphertextElectionContext
 from electionguard.guardian import GuardianId
@@ -137,7 +138,8 @@ def verify_assertion(msg, assertion):
 
 # TODO rename?
 def verify_public_record(
-    cache: ResultsCache,
+    store: RecordStore,  # TODO remove?
+    cache: ResultsCache, # TODO remove?
     data: bytes,
     target: TargetName,
     **fmtargs
