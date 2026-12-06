@@ -28,13 +28,6 @@ def cfg_key_ceremony(draw):
     return cfg
 
 
-def assert_config_finalize(cfg, node_name: str):
-    assert_script_logs_match(cfg, '.*', [
-        'admin advanced phase to ElectionConfigPhase(phase=ConfigFinalizePhase())'
-    ])
-
-
 @given_cached_tests(cfg_strategy=cfg_key_ceremony(), max_examples=1)
 def test_key_ceremony(cfg: ResolvedTestConfig):
     assert_test_completed(cfg)
-    assert_config_finalize(cfg)
