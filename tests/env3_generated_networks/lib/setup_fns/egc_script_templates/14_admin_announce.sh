@@ -1,9 +1,8 @@
-{% extends "10_admin_addsubs.sh" %}
+{% extends "13_admin_ceremony.sh" %}
 
 {% block body %}
 {{ super() }}
 await_file 'private/records/verified/1_config/4_devices/device_1.json'
-# TODO wait for device announce before officially ending the onboarding phase?
 {% endblock %}
 
 {% block report %}

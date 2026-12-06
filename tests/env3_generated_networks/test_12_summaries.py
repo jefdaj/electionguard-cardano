@@ -8,15 +8,15 @@ from .test_11_subs_post_ipfs import cfg_subs_post_ipfs
 
 
 @st.composite
-def cfg_summary(draw):
+def cfg_summaries(draw):
     cfg = draw( cfg_subs_post_ipfs() )
     cfg = append_config_fn_name(cfg)
     cfg = append_setup_fns(cfg, [
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '13_sub_summary.sh'),
-                ('admin'  , '13_admin_summary.sh'),
+                ('default', '12_sub_summary.sh'),
+                ('admin'  , '12_admin_summary.sh'),
             ),
         ),
     ])
@@ -35,7 +35,7 @@ def assert_all_summaries_posted(cfg):
         assert_summary_posted(cfg, n)
 
 
-@given_cached_tests(cfg_strategy=cfg_summary(), max_examples=1)
-def test_summary(cfg: ResolvedTestConfig):
+@given_cached_tests(cfg_strategy=cfg_summaries(), max_examples=1)
+def test_summaries(cfg: ResolvedTestConfig):
     assert_test_completed(cfg)
     assert_all_summaries_posted(cfg)

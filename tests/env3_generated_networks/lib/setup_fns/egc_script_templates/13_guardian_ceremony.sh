@@ -1,4 +1,4 @@
-{% extends "13_sub_summary.sh" %}
+{% extends "12_sub_summary.sh" %}
 
 {% block body %}
 {{ super() }}

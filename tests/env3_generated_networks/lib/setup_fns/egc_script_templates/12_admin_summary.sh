@@ -1,4 +1,4 @@
-{% extends "11_admin_ipfsshow.sh" %}
+{% extends "10_admin_addsubs.sh" %}
 
 {% block body %}
 {{ super() }}

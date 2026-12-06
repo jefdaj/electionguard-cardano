@@ -1,12 +1,6 @@
-{% extends "14_guardian_ceremony.sh" %}
+{% extends "13_guardian_ceremony.sh" %}
 
 {% block body %}
 {{ super() }}
 egc phase await --phase config_finalize
-{% endblock %}
-
-{% block report %}
-egc election events
-timeout 300 egc records await
-find private -type f | sort
 {% endblock %}
