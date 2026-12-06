@@ -8,6 +8,10 @@ export EGC_NODE_INDEX={{node_index}}
 # makes it easier to load and save files
 cd /data
 
+await_file() {
+  timeout 900 bash -c 'until [ -e "$1" ]; do sleep 1; done' _ "$1"
+}
+
 set -Eeuo pipefail
 {% if debug_script %}
 PS4='+ {{node_name}} $(date "+%H:%M:%S") '
@@ -27,15 +31,15 @@ pause_for_dev_work() {
 {% endif %}
 {% endblock %}
 
-cleanup() {
-{% block cleanup %}
-echo "cleanup here"
-{% endblock %}
-}
-
 summary() {
 {% block summary %}
 echo "on-chain summary here"
+{% endblock %}
+}
+
+cleanup() {
+{% block cleanup %}
+echo "cleanup here"
 {% endblock %}
 }
 
