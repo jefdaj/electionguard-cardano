@@ -63,4 +63,4 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'device: {device}')
         # TODO post directly with no batch?
         self.store.save_record_posting(metadata, device)
-        self.batch_post()
+        return self.batch_post()

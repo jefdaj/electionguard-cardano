@@ -2,5 +2,6 @@
 
 {% block body %}
 {{ super() }}
+# announce encryption device/polling place details
 egc device announce
 {% endblock %}

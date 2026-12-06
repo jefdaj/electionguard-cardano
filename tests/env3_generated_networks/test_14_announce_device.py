@@ -17,9 +17,10 @@ def cfg_announce_device(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('default', '11_sub_ipfspost.sh'),
-                ('device', '14_device_announce.sh'),
                 ('admin', '14_admin_announce.sh'),
+                ('device', '14_device_announce.sh'),
+                ('guardian', '14_guardian_announce.sh'),
+                ('default', '14_sub_announce.sh'),
             ),
         ),
     ])
