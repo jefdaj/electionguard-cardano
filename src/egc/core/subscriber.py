@@ -577,11 +577,11 @@ class ElectionSubscriber:
         get the phase before + after an event to detect changes."""
         LOG_CALL()
         with self._history_lock:
-            hist = self.channel_history(ADMIN_CHANNEL_ID)
-            if hist is None:
-                event = None
-            else:
-                event = deepcopy(hist[-1])
+            if event is None:
+                hist = self.channel_history(ADMIN_CHANNEL_ID)
+                if hist is not None:
+                    event = deepcopy(hist[-1])
+                # else proceed with None
         try:
             phase = event.output_state.state.phase
         except:
@@ -1556,6 +1556,8 @@ class ElectionSubscriber:
 
     def _on_advancephase(self, event: ChannelEvent):
         LOG_CALL()
+
+        # TODO why is this not being called for the first phase? (config_announce)
 
         # Not true anymore if we're talking about EgcPhase, because that can be
         # advanced implicitly by guardians:
