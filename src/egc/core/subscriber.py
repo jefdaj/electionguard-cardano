@@ -571,7 +571,10 @@ class ElectionSubscriber:
             return states
 
 
-    def current_phase(self) -> EgcPhase:
+    def current_phase(self, event: ChannelEvent | None) -> EgcPhase:
+        """Call without an event for the actual current phase (the usual case).
+        Call with one for the phase it would imply instead, which is used to
+        get the phase before + after an event to detect changes."""
         LOG_CALL()
         with self._history_lock:
             hist = self.channel_history(ADMIN_CHANNEL_ID)
@@ -1507,7 +1510,7 @@ class ElectionSubscriber:
         match event.action:
             case InitElection():             return self._on_initelection(event)
             case AddSubChannels(channels):   return self._on_addsubchannels(event)
-            case AdvancePhase():             return self._on_advancephase(event) # TODO also call when phase changes implicitly
+            case AdvancePhase():             return self._on_advancephase(event)
             case EndElection():              return self._on_endelection(event)
             case RmSubChannels(channels=_):  return self._on_rmsubchannels(event)
             case RebalanceFunds(channels=_): return self._on_rebalancefunds(event)
@@ -1553,15 +1556,28 @@ class ElectionSubscriber:
 
     def _on_advancephase(self, event: ChannelEvent):
         LOG_CALL()
-        assert event.channel_id == ADMIN_CHANNEL_ID, 'only admin can advance phase'
-        self._on_cont(event)
-        p = self.current_phase()
-        LOG.debug(f'p: {p}')
-        phase_name = p.name().lower() # TODO util fn for this?
+
+        # Not true anymore if we're talking about EgcPhase, because that can be
+        # advanced implicitly by guardians:
+        # assert event.channel_id == ADMIN_CHANNEL_ID, 'only admin can advance phase'
+
+        # The old phase is the important one here because it can now be
+        # queued for verification. All its records should arrive soon
+        # if they haven't already.
+        #
+        # The current_phase function will refer to the old one here,
+        # but careful! after calling _on_cont below it'll be updated.
+        #
+        # TODO any point gathering old + new egcphase and calling a separate client handler?
+        egc_old = self.current_phase()
+        LOG.debug(f'egc_old: {egc_old}')
+        phase_name = egc_old.name.lower() # TODO util fn?
         LOG.debug(f'phase_name: {phase_name}')
         target_name = f'phase_{phase_name}'
         LOG.debug(f'target_name: {target_name}')
         self.verifier.verify_phony_soon(target_name)
+
+        self._on_cont(event)
         return event
 
 
@@ -1598,14 +1614,21 @@ class ElectionSubscriber:
         self._on_cont(event)
         return event
 
-    def _on_phase_change(self, old_phase: 
-
     def _on_postpublicrecords(self, event: ChannelEvent):
         LOG_CALL()
-        # TODO fetch from IPFS here
-        # TODO _on_advancephase here if the phase changed
+        # TODO fetch from IPFS here rather than via client event handler?
+
+        # detect implicit phase advances
+        # TODO factor this out? duplicate logic in election_events
+        # if event.channel_id == ADMIN_CHANNEL_ID and event.input_state and event.output_state:
+        if event.input_state and event.output_state:
+            egc_old = self.current_phase()      # before applying current event
+            egc_new = self.current_phase(event) # after  applying current event
+            if egc_new != egc_old:
+                # return to skip calling _on_cont a 2nd time below
+                return self._on_advancephase(event)
+
         self._on_cont(event)
-        if event.input_state
         return event
 
 
