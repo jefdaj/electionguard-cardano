@@ -571,7 +571,7 @@ class ElectionSubscriber:
             return states
 
 
-    def current_phase(self, event: ChannelEvent | None) -> EgcPhase:
+    def current_phase(self, event: ChannelEvent | None = None) -> EgcPhase:
         """Call without an event for the actual current phase (the usual case).
         Call with one for the phase it would imply instead, which is used to
         get the phase before + after an event to detect changes."""

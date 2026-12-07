@@ -102,11 +102,11 @@ class Verifier:
         LOG_CALL()
         return self._verify_and_cascade(key, data)
 
-    def verify_phony_soon(self, target_name: TargetName):
+    def verify_phony_soon(self, key: TargetName):
         """Called from Subscriber in response to phase changes. Should be able
         to be blocked and retry, same as record targets. Takes no data."""
         LOG_CALL()
-        LOG.debug(f'target_name: {target_name}')
+        LOG.debug(f'target_name (key): {key}')
         with self._submit_lock:
             if self._closed:
                 raise RuntimeError('Verifier is closed')
@@ -180,9 +180,14 @@ class Verifier:
     @staticmethod
     def _target_of(key: Key) -> tuple[TargetName, TargetArgs]:
         LOG.debug(f'key: {key}')
-        metadata = relpath_to_metadata(key)
-        (target_name, fmtargs) = metadata_to_verify_info(metadata)
-        return target_name, tuple(sorted(fmtargs.items()))
+        try:
+            metadata = relpath_to_metadata(key)
+            (target_name, fmtargs) = metadata_to_verify_info(metadata)
+            return target_name, tuple(sorted(fmtargs.items()))
+        except ValueError:
+            # probably a phony target
+            # TODO is there a more elegant way?
+            return key, tuple({})
 
     def _cached(self, key: Key):
         name, args = self._target_of(key)
@@ -231,7 +236,14 @@ class Verifier:
             return cached, []  # already verified; new data for this key is ignored
         # Not seen yet, or previously rejected: a different CID gets a fresh try.
 
+        # if data is None:
+            # phony target with no args
+            # TODO any other checks to do here?
+            # name = key
+            # args = {}
+        # else:
         name, args = self._target_of(key)
+
         outcome = self._run_verify(name, data, **dict(args))
 
         if isinstance(outcome, Blocked):

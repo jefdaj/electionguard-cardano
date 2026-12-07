@@ -560,42 +560,46 @@ def verify_summary(store: RecordStore, cache: ResultsCache, data: bytes, verifie
 
 # TODO any need for not indexed or not deployed?
 
+
+def _guard_phony(data: None):
+    assert data is None, f'phony target called with data: {data}'
+
+
 def verify_phase_config_announce(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
-    if data is not None:
-        raise Exception(f'phony target called with data: {data}')
+    _guard_phony(data)
     return verify_gather_announce(store, cache, data)
 
 
 def verify_phase_config_onboarding(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
-    if data is not None:
-        raise Exception(f'phony target called with data: {data}')
+    _guard_phony(data)
     LOG.warning('not implemented!')
+    # TODO deps include prev phase?
     return True
 
 
 def verify_phase_config_ceremony_round1(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
-    if data is not None:
-        raise Exception(f'phony target called with data: {data}')
+    _guard_phony(data)
     LOG.warning('not implemented!')
+    # TODO deps include prev phase?
     return True
 
 
 def verify_phase_config_ceremony_round2(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
-    if data is not None:
-        raise Exception(f'phony target called with data: {data}')
+    _guard_phony(data)
     LOG.warning('not implemented!')
+    # TODO deps include prev phase?
     return True
 
 
 def verify_phase_config_ceremony_round3(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
-    if data is not None:
-        raise Exception(f'phony target called with data: {data}')
+    _guard_phony(data)
     LOG.warning('not implemented!')
+    # TODO deps include prev phase?
     return True
 
 
