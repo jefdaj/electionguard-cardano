@@ -20,7 +20,6 @@ def setup_logging(log_file=None):
     logging.getLogger('egc.core.ogmios').setLevel(logging.INFO)
     logging.getLogger('egc.core.plutus').setLevel(logging.INFO)
     logging.getLogger('egc.core.publisher').setLevel(logging.INFO)
-    logging.getLogger('egc.core.subscriber').setLevel(logging.INFO)
     logging.getLogger('egc.nodes.admin').setLevel(logging.INFO)
     logging.getLogger('egc.nodes.ipfs').setLevel(logging.INFO)
 
@@ -29,6 +28,7 @@ def setup_logging(log_file=None):
     logging.getLogger('egc.core.verifier').setLevel(logging.DEBUG)
     logging.getLogger('egc.core.node').setLevel(logging.DEBUG)
     logging.getLogger('egc_app.server').setLevel(logging.DEBUG)
+    logging.getLogger('egc.core.subscriber').setLevel(logging.DEBUG)
 
     logging.config.dictConfig({
         "version": 1,

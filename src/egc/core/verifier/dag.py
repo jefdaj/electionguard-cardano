@@ -558,6 +558,7 @@ def verify_summary(store: RecordStore, cache: ResultsCache, data: bytes, verifie
 
 ### phony target per phase, called from subscriber ###
 
+# TODO any need for not indexed or not deployed?
 
 def verify_phase_config_announce(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()

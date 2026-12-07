@@ -441,6 +441,7 @@ class RecordStore:
         while not key in self._records_verified:
             LOG.debug(f'Waiting for record: {key}')
             if time.monotonic() >= deadline:
+                # TODO TimeoutError, right?
                 raise Exception(f'Timed out after waiting {timeout}s for record: {key}')
             time.sleep(RECORDS_INTERVAL_SEC)
         path = metadata_to_path(metadata, self.records_verified_dir)

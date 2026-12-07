@@ -215,6 +215,7 @@ def election_events(event: ChannelEvent) -> list[ElectionEvent]:
             raise NotImplementedError
 
     # add advance phase if any
+    # TODO factor this out and also use to determine when to call the phase verifier
     if s == 'admin' and event.input_state and event.output_state:
         old_phase = event.input_state.state.phase
         new_phase = event.output_state.state.phase
@@ -1506,7 +1507,7 @@ class ElectionSubscriber:
         match event.action:
             case InitElection():             return self._on_initelection(event)
             case AddSubChannels(channels):   return self._on_addsubchannels(event)
-            case AdvancePhase():             return self._on_advancephase(event)
+            case AdvancePhase():             return self._on_advancephase(event) # TODO also call when phase changes implicitly
             case EndElection():              return self._on_endelection(event)
             case RmSubChannels(channels=_):  return self._on_rmsubchannels(event)
             case RebalanceFunds(channels=_): return self._on_rebalancefunds(event)
@@ -1597,10 +1598,14 @@ class ElectionSubscriber:
         self._on_cont(event)
         return event
 
+    def _on_phase_change(self, old_phase: 
+
     def _on_postpublicrecords(self, event: ChannelEvent):
         LOG_CALL()
         # TODO fetch from IPFS here
+        # TODO _on_advancephase here if the phase changed
         self._on_cont(event)
+        if event.input_state
         return event
 
 
