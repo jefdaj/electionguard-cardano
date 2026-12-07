@@ -556,6 +556,51 @@ def verify_summary(store: RecordStore, cache: ResultsCache, data: bytes, verifie
     return summary
 
 
+### phony target per phase, called from subscriber ###
+
+
+def verify_phase_config_announce(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    if data is not None:
+        raise Exception(f'phony target called with data: {data}')
+    return verify_gather_announce(store, cache, data)
+
+
+def verify_phase_config_onboarding(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    if data is not None:
+        raise Exception(f'phony target called with data: {data}')
+    LOG.warning('not implemented!')
+    return True
+
+
+def verify_phase_config_ceremony_round1(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    if data is not None:
+        raise Exception(f'phony target called with data: {data}')
+    LOG.warning('not implemented!')
+    return True
+
+
+def verify_phase_config_ceremony_round2(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    if data is not None:
+        raise Exception(f'phony target called with data: {data}')
+    LOG.warning('not implemented!')
+    return True
+
+
+def verify_phase_config_ceremony_round3(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    if data is not None:
+        raise Exception(f'phony target called with data: {data}')
+    LOG.warning('not implemented!')
+    return True
+
+
+### main machinery ###
+
+
 # TODO remove? seems like verify() with data=None would work fine?
 def require(
     store: RecordStore,

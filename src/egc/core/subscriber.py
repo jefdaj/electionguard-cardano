@@ -35,6 +35,7 @@ from .plutus.types.ipfs_node import *
 from .election import ElectionConfig, ElectionContext
 from .utils import safe_deepdiff, make_log_call
 from .records import *
+from .verifier import Verifier
 
 import logging
 LOG = logging.getLogger(__name__)
@@ -434,6 +435,7 @@ class ElectionSubscriber:
             # config: ElectionConfig,
             election: ElectionContext,
             record_store: RecordStore,
+            verifier: Verifier,
             on_event = _make_example_callback('on_event'),
             on_error = _make_example_callback('on_error'),
             on_channel_event = _make_example_callback('on_channel_event'),
@@ -447,6 +449,10 @@ class ElectionSubscriber:
 
         # Needed to determine key ceremony phase.
         self.record_store = record_store
+
+        # Subscriber calls phony verifier targets in response to phase changes.
+        # TODO would it make more sense to implement as a callback?
+        self.verifier = verifier
 
         # Client callbacks, which default to printing events.
         self._client_on_event         = on_event
@@ -1547,8 +1553,14 @@ class ElectionSubscriber:
     def _on_advancephase(self, event: ChannelEvent):
         LOG_CALL()
         assert event.channel_id == ADMIN_CHANNEL_ID, 'only admin can advance phase'
-        # TODO call verifier with phony target per phase here?
         self._on_cont(event)
+        p = self.current_phase()
+        LOG.debug(f'p: {p}')
+        phase_name = p.name().lower() # TODO util fn for this?
+        LOG.debug(f'phase_name: {phase_name}')
+        target_name = f'phase_{phase_name}'
+        LOG.debug(f'target_name: {target_name}')
+        self.verifier.verify_phony_soon(target_name)
         return event
 
 

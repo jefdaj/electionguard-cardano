@@ -150,6 +150,7 @@ class ElectionNode:
         self.subscriber = ElectionSubscriber(
             election = self.election,
             record_store = self.store,
+            verifier = self.verifier,
             on_event = on_event,
             on_error = on_error,
             on_channel_event = handler,
