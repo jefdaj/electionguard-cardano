@@ -2,8 +2,10 @@
 
 {% block body %}
 {{ super() }}
-# Wait for guardians to complete the key ceremony.
-egc phase await --phase config_ceremony_done
+# Wait for guardians to complete the key ceremony,
+# then officially advance phase to match.
+egc phase await   --phase config_ceremony_done
+egc phase advance --phase config_finalize
 {% endblock %}
 
 {% block summary %}

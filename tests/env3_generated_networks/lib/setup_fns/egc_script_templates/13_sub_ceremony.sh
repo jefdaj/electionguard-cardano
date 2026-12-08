@@ -2,6 +2,7 @@
 
 {% block body %}
 {{ super() }}
-# Wait for guardians to complete the key ceremony.
-egc phase await --phase config_ceremony_done
+# Wait for the key ceremony to finish.
+egc phase await --phase config_ceremony_done # automatic
+egc phase await --phase config_finalize      # done by admin
 {% endblock %}
