@@ -1646,7 +1646,7 @@ class ElectionSubscriber:
         LOG_CALL()
         # TODO remove for production use, or make a CLI flag for it
         self._on_burn(event)
-        self.request_stop()
+        # self.request_stop() TODO put back if doesn't cure admin exit 0 issue
         return event
 
 
