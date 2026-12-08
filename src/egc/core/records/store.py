@@ -488,7 +488,7 @@ class RecordStore:
             if key in self._records_verified
             and type(rec.metadata) == m_class
         ]
-        records = sorted(set(list(records)))
+        # records = sorted(set(list(records)))
         LOG.debug(f'records of type {m_class}: {records}')
         return records
 

@@ -122,6 +122,7 @@ def verify_device(store: RecordStore, cache, data, device_number) -> EncryptionD
 def verify_all_devices(store: RecordStore, cache: ResultsCache, data: bytes) -> list[EncryptionDevice]:
     LOG_CALL()
     device_numbers = store.list_device_numbers()
+    LOG.debug(f'device numbers: {device_numbers}')
     assert len(set(device_numbers)) == len(device_numbers) # no duplicates
     LOG.info(f'\nVerifying {len(device_numbers)} encryption devices:')
     deps = require_deps(**{
