@@ -179,6 +179,14 @@ PUBLIC_RECORD_TYPES = {
 }
 
 
+class RecordTypeKeyError(Exception):
+    """Raised when looking up public records by metadata type, if not given one
+    of the valid key types."""
+    def __init__(self, key: Any):
+        self.key = str(key)
+        super().__init__(f"Not a valid public record metadata type: {self.key}")
+
+
 # TODO rewrite
 def record_basename(record_type:str, **fmtargs):
     'So far, only used to simplify verifier summary json keys'
@@ -267,7 +275,8 @@ def target_to_decode_cls(target: str):
     for (d, _, _, t) in PUBLIC_RECORD_TYPES.values():
         if t == target:
             return d
-    raise Exception(f'No metadata type for target {target}.')
+    # raise Exception(f'No metadata type for target {target}.')
+    raise RecordTypeKeyError(target)
 
 
 def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
@@ -280,7 +289,8 @@ def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
             fname = fstr.format(**fmtargs)
             relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
             return relpath
-    raise Exception(f'No metadata type for target {target}.')
+    # raise Exception(f'No metadata type for target {target}.')
+    raise RecordTypeKeyError(target)
 
 
 # TODO rename basename -> stem? fname?

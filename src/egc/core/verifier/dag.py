@@ -698,11 +698,12 @@ def require(
     kwargs_frozen = freeze_kwargs(fmtargs)
     LOG.debug(f'kwargs_frozen: {kwargs_frozen}')
 
-    # TODO somthing more elegant here
-    # if fmtargs:
-    key = target_fmtargs_to_relpath(target, **fmtargs)
-    # else:
-        # key = target
+    try:
+        key = target_fmtargs_to_relpath(target, **fmtargs)
+    except RecordTypeKeyError:
+        # probably a phony target
+        # TODO is there a more elegant way?
+        key = target
     LOG.debug(f'key: {key}')
 
     if not target in cache or kwargs_frozen not in cache[target]:
