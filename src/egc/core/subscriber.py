@@ -1588,7 +1588,12 @@ class ElectionSubscriber:
         LOG_CALL()
         assert event.channel_id == ADMIN_CHANNEL_ID, 'only admin can end election'
         self._on_burn(event)
-        self.request_stop()
+
+        # TODO when should this actually happen if anywhere?
+        # Doing it here causes an issue with the admin returning collateral...
+        # and possibly other nodes too?
+        # self.request_stop()
+
         # LATER cli option to only verify up thru a particular phase to make debugging easier
         target_name = 'gather_election' # TODO phase target instead once those are written
         self.verifier.verify_phony_soon(target_name)
