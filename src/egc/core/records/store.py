@@ -441,8 +441,7 @@ class RecordStore:
         while not key in self._records_verified:
             LOG.debug(f'Waiting for record: {key}')
             if time.monotonic() >= deadline:
-                # TODO TimeoutError, right?
-                raise Exception(f'Timed out after waiting {timeout}s for record: {key}')
+                raise TimeoutError(f'Waited {timeout}s for record: {key}')
             time.sleep(RECORDS_INTERVAL_SEC)
         path = metadata_to_path(metadata, self.records_verified_dir)
         data = path.read_bytes()
@@ -632,8 +631,12 @@ class RecordStore:
             # complete now, not wait for it to complete.
             self.load_all_guardian_pubkeys(timeout=0)
             return True
+        except TimeoutError:
+            return False
         except Exception as e:
-            # LOG.error(e)
+            # TODO remove this case and just raise anything else as usual?
+            tb = traceback.format_exc()
+            LOG.error(tb)
             return False
 
 
@@ -645,9 +648,12 @@ class RecordStore:
             # complete now, not wait for it to complete.
             self.load_all_guardian_backups(timeout=0)
             return True
+        except TimeoutError:
+            return False
         except Exception as e:
-            # tb = traceback.format_exc()
-            # LOG.error(tb)
+            # TODO remove this case and just raise anything else as usual?
+            tb = traceback.format_exc()
+            LOG.error(tb)
             return False
 
 
@@ -662,7 +668,10 @@ class RecordStore:
             # complete now, not wait for it to complete.
             self.load_all_guardian_verifications(timeout=0)
             return True
+        except TimeoutError:
+            return False
         except Exception as e:
+            # TODO remove this case and just raise anything else as usual?
             tb = traceback.format_exc()
             LOG.error(tb)
             return False
