@@ -57,6 +57,7 @@ def verify_ceremony_details(store: RecordStore, cache: ResultsCache, data: bytes
     return verify_public_record(store, cache, data, 'ceremony_details')
 
 def verify_gather_announce(store: RecordStore, cache: ResultsCache, data: bytes) -> bool:
+    # TODO remove in favor of verify_phase_config_announce?
     LOG_CALL()
     LOG.info('Verifying announcement:')
     deps = require_deps(
@@ -568,38 +569,111 @@ def _guard_phony(data: None):
 def verify_phase_config_announce(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
-    return verify_gather_announce(store, cache, data)
+    # TODO use verify_gather_announcement instead here? they're the same so far
+    deps = require_deps(
+        manifest         = require(store, cache, 'manifest'),
+        ceremony_details = require(store, cache, 'ceremony_details'),
+    )
+    return True
 
 
 def verify_phase_config_onboarding(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
-    LOG.warning('not implemented!')
-    # TODO deps include prev phase?
+    deps = require_deps(
+        phase_config_announce = require(store, cache, 'phase_config_announce'),
+      # TODO anything important here? devices can be announced during key ceremony
+    )
     return True
 
 
 def verify_phase_config_ceremony_round1(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
-    LOG.warning('not implemented!')
-    # TODO deps include prev phase?
+    deps = require_deps(
+        phase_config_onboarding = require(store, cache, 'phase_config_onboarding'),
+    )
     return True
 
 
 def verify_phase_config_ceremony_round2(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
-    LOG.warning('not implemented!')
-    # TODO deps include prev phase?
+    deps = require_deps(
+      phase_config_ceremony_round1 = require(store, cache, 'phase_config_ceremony_round1'),
+      guardian_backups = require(store, cache, 'guardian_backups'),
+    )
     return True
 
 
 def verify_phase_config_ceremony_round3(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
-    LOG.warning('not implemented!')
-    # TODO deps include prev phase?
+    deps = require_deps(
+      phase_config_ceremony_round2 = require(store, cache, 'phase_config_ceremony_round2'),
+      guardian_verifications = require(store, cache, 'guardian_verifications'),
+    )
+    return True
+
+
+def verify_phase_config_ceremony_done(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO use verify_gather_ceremony instead here?
+    deps = require_deps(
+        phase_config_ceremony_round3 = require(store, cache, 'phase_config_ceremony_round3'),
+        # TODO anything more to do here?
+    )
+    return True
+
+
+def verify_phase_config_finalize(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO write this
+    deps = require_deps(
+        gather_config = require(store, cache, 'gather_config'),
+    )
+    return True
+
+
+def verify_phase_voting(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO write this
+    deps = require_deps()
+    return True
+
+
+def verify_phase_results_tally(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO write this
+    deps = require_deps()
+    return True
+
+
+def verify_phase_results_decrypt(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO write this
+    deps = require_deps()
+    return True
+
+
+def verify_phase_verify(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO anything to verify here?
+    LOG.info('No verification of verify phase for now')
+    return True
+
+
+def verify_phase_finalize(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    # TODO anything to verify here?
+    LOG.info('No verification of finalize phase for now')
     return True
 
 
