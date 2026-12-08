@@ -356,7 +356,9 @@ def verify_build_election(store: RecordStore, cache: ResultsCache, data: bytes) 
 
 def verify_constants(store: RecordStore, cache: ResultsCache, data: bytes) -> ElectionConstants:
     LOG_CALL()
-    deps = require_deps(build_election = verify(store, cache, 'build_election', None))
+    deps = require_deps(
+        build_election = verify(store, cache, 'build_election', None),
+    )
     constants = with_checkmark_message(
         'constants',
         lambda: deps['build_election'][0],
@@ -365,8 +367,10 @@ def verify_constants(store: RecordStore, cache: ResultsCache, data: bytes) -> El
 
 def verify_internal_manifest(store: RecordStore, cache: ResultsCache, data: bytes) -> InternalManifest:
     LOG_CALL()
-    deps = require_deps(build_election = verify(store, cache, 'build_election', None))
-    (_, internal_manifest, _) = deps['build_election']
+    deps = require_deps(
+        build_election = verify(store, cache, 'build_election', None),
+    )
+    # (_, internal_manifest, _) = deps['build_election']
     internal_manifest = with_checkmark_message(
         'internal_manifest',
         lambda: deps['build_election'][1],
@@ -376,7 +380,9 @@ def verify_internal_manifest(store: RecordStore, cache: ResultsCache, data: byte
 # TODO this is never called, because the context cid never arrives?
 def verify_context(store: RecordStore, cache: ResultsCache, data: bytes) -> CiphertextElectionContext:
     LOG_CALL()
-    deps = require_deps(build_election = verify(store, cache, 'build_election', None))
+    deps = require_deps(
+        build_election = verify(store, cache, 'build_election', None),
+    )
     LOG.debug(f'context deps: {deps}')
     context = with_checkmark_message(
         'context',
@@ -440,7 +446,7 @@ def verify_gather_constants(store: RecordStore, cache: ResultsCache, data: bytes
     deps = require_deps(
         joint_key = require(store, cache, 'joint_key'),
         constants = require(store, cache, 'constants'),
-        internal_manifest = require(store, cache, 'internal_manifest'),
+        internal_manifest = verify(store, cache, 'internal_manifest'),
         context = require(store, cache, 'context'),
     )
     return True
@@ -581,7 +587,7 @@ def verify_phase_config_onboarding(store: RecordStore, cache: ResultsCache, data
     LOG_CALL()
     _guard_phony(data)
     deps = require_deps(
-        phase_config_announce = require(store, cache, 'phase_config_announce'),
+        phase_config_announce = verify(store, cache, 'phase_config_announce'),
       # TODO anything important here? devices can be announced during key ceremony
     )
     return True
@@ -591,7 +597,7 @@ def verify_phase_config_ceremony_round1(store: RecordStore, cache: ResultsCache,
     LOG_CALL()
     _guard_phony(data)
     deps = require_deps(
-        phase_config_onboarding = require(store, cache, 'phase_config_onboarding'),
+        phase_config_onboarding = verify(store, cache, 'phase_config_onboarding'),
     )
     return True
 
@@ -600,7 +606,7 @@ def verify_phase_config_ceremony_round2(store: RecordStore, cache: ResultsCache,
     LOG_CALL()
     _guard_phony(data)
     deps = require_deps(
-      phase_config_ceremony_round1 = require(store, cache, 'phase_config_ceremony_round1'),
+      phase_config_ceremony_round1 = verify(store, cache, 'phase_config_ceremony_round1'),
       guardian_backups = require(store, cache, 'guardian_backups'),
     )
     return True
@@ -610,7 +616,7 @@ def verify_phase_config_ceremony_round3(store: RecordStore, cache: ResultsCache,
     LOG_CALL()
     _guard_phony(data)
     deps = require_deps(
-      phase_config_ceremony_round2 = require(store, cache, 'phase_config_ceremony_round2'),
+      phase_config_ceremony_round2 = verify(store, cache, 'phase_config_ceremony_round2'),
       guardian_verifications = require(store, cache, 'guardian_verifications'),
     )
     return True
@@ -621,7 +627,7 @@ def verify_phase_config_ceremony_done(store: RecordStore, cache: ResultsCache, d
     _guard_phony(data)
     # TODO use verify_gather_ceremony instead here?
     deps = require_deps(
-        phase_config_ceremony_round3 = require(store, cache, 'phase_config_ceremony_round3'),
+        phase_config_ceremony_round3 = verify(store, cache, 'phase_config_ceremony_round3'),
         # TODO anything more to do here?
     )
     return True
@@ -632,7 +638,7 @@ def verify_phase_config_finalize(store: RecordStore, cache: ResultsCache, data: 
     _guard_phony(data)
     # TODO write this
     deps = require_deps(
-        gather_config = require(store, cache, 'gather_config'),
+        gather_config = verify(store, cache, 'gather_config'),
     )
     return True
 
