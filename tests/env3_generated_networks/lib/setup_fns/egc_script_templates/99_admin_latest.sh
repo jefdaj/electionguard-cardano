@@ -1,9 +1,8 @@
-{% extends "13_admin_ceremony.sh" %}
+{% extends "14_admin_announce.sh" %}
 
 {% block body %}
 {{ super() }}
-egc phase advance --phase config_finalize
-egc phase get
+# TODO post records here
 
-# TODO finalize config here too
+egc phase advance --phase voting
 {% endblock %}

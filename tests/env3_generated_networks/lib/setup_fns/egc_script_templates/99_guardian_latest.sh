@@ -1,6 +1,6 @@
-{% extends "13_guardian_ceremony.sh" %}
+{% extends "14_guardian_announce.sh" %}
 
 {% block body %}
 {{ super() }}
-egc phase await --phase config_finalize
+egc phase await --phase voting
 {% endblock %}
