@@ -6,6 +6,9 @@ max_per_tx=4
 declare -A paths_posted
 n_posted=0
 
+# Reduce verboseness for this section
+set +x
+
 create_channels() {
   # Create a batch of subchannels:
   # - authorize publishers to post (add them to the admin STT)
@@ -18,7 +21,9 @@ create_channels() {
     cmd+=(--request-load-png "$f")
   done
   (( n_posted + ${#batch[@]} >= N_SUBS )) && cmd+=(--done-onboarding)
+  set -x
   "${cmd[@]}" || { echo "ERROR: command failed" >&2; exit 1; }
+  set +x
   for f in "${batch[@]}"; do paths_posted["$f"]=1; done
   (( n_posted += ${#batch[@]} ))
 }
@@ -43,6 +48,8 @@ while (( n_posted < N_SUBS )); do
     create_channels "${batch[@]}"
   fi
 done
+
+set -x
 
 # Wait for phase to advance from onboarding -> ceremony round1.
 # Should be immediate after the last batch with --done-onboarding.
