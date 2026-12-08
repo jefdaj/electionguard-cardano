@@ -28,7 +28,6 @@ def cfg_add_subchannels(draw):
 def assert_add_subchannels(cfg):
     assert_script_logs_match(cfg, 'admin', [
         'egc channel create',
-        '^config_ceremony_round1$',
         '^all subchannels added$',
     ])
     assert_node_logs_match(cfg, 'admin', [

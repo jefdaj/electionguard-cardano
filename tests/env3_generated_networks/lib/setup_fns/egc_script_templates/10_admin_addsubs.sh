@@ -7,10 +7,11 @@ declare -A paths_posted
 n_posted=0
 
 create_channels() {
-  # create subchannels (authorize those publishers to post)
-  # send 20 ada per subchannel for tx fees,
-  # along with 5 for collateral (automatic)
-  # finally, also advance to ceremony phase
+  # Create a batch of subchannels:
+  # - authorize publishers to post (add them to the admin STT)
+  # - send 20 ADA to each subchannel STT for tx fees
+  # - send 5 ADA to the publisher for collateral (automatic)
+  # If this is the last batch, also advance phase with --done-onboarding.
   local -a batch=("$@")
   local -a cmd=(timeout 900 egc channel create --subchannel-ada $ADA_PER_SUB)
   for f in "${batch[@]}"; do
@@ -22,8 +23,11 @@ create_channels() {
   (( n_posted += ${#batch[@]} ))
 }
 
+# Create subchannels in batches of up to max_per_tx each,
+# using request qrcodes saved by the subchannel nodes.
+# TODO what's an actual safe max_per_tx on mainnet? or better size calculation
 while (( n_posted < N_SUBS )); do
-  sleep 10
+  # sleep 10
   batch=()
   for path in qrcodes/channel-*.png; do
     [[ -e "$path" ]] || continue
@@ -40,8 +44,9 @@ while (( n_posted < N_SUBS )); do
   fi
 done
 
-timeout 900 egc phase await --phase config_ceremony_round1
-egc phase get # TODO remove?
+# Wait for phase to advance from onboarding -> ceremony round1.
+# Should be immediate after the last batch with --done-onboarding.
+egc phase await --phase config_ceremony_round1
 {% endblock %}
 
 {% block report %}

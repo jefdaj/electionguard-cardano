@@ -14,6 +14,8 @@ CH_STR=$(egc channel await --role $EGC_NODE_ROLE)
 {% endblock %}
 
 {% block cleanup %}
+# Send our 5 ADA collateral back to the funder addr.
+# This is good practice but can't be enforced on chain.
 egc collateral return
 {% endblock %}
 
