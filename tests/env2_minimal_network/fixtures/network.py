@@ -3,6 +3,13 @@ import subprocess
 import time
 from pathlib import Path
 from egc import *
+from egc.core.utils import make_log_call
+import logging
+
+
+LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
+
 
 # TODO alias for package scope to match the others
 
@@ -53,24 +60,29 @@ def env2_records_rejected_dir(env2_tmp_root: Path):
 def env2_records_verified_dir(env2_tmp_root: Path):
         return env2_tmp_root / 'env2_ipfs' / 'records' / 'verified'
 
+
 @pytest.fixture(scope='module')
 def env2_record_store(
         env2_records_posting_dir : Path,
         env2_records_rejected_dir: Path,
         env2_records_verified_dir: Path,
     ):
+    LOG_CALL()
     return RecordStore(
         env2_records_posting_dir,
         env2_records_rejected_dir,
         env2_records_verified_dir,
     )
 
+
 @pytest.fixture(scope='module')
 def env2_verifier(env2_record_store):
+    LOG_CALL()
     return Verifier(
         store = env2_record_store,
         verifier_id = 'verifier1', # TODO something env2 specific?
     )
+
 
 @pytest.fixture(scope='module')
 def env2_ipfs(
@@ -78,6 +90,7 @@ def env2_ipfs(
     env2_record_store: RecordStore,
     env2_verifier: Verifier,
 ):
+    LOG_CALL()
     ipfs_ = IPFSService(
         store = env2_record_store,
         verifier = env2_verifier,

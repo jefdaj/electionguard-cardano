@@ -1,6 +1,7 @@
 import pytest
 import time
 from .lib import load_static_record_pairs
+from .fixtures.static_records import STATIC_FILES_DIR
 from egc import *
 
 import time
@@ -42,8 +43,8 @@ def test_load_static_transactions(
             for rec in recs:
                 assert isinstance(rec, PublicRecord)
 
-def test_load_static_record_pairs(static_records_list, static_store):
-    pairs = load_static_record_pairs(static_records_list, static_store)
+def test_load_static_record_pairs(static_records_list):
+    pairs = load_static_record_pairs(static_records_list, STATIC_FILES_DIR)
     assert len(static_records_list) == 79
     assert len(pairs) == 79
     cid_strs = set()
