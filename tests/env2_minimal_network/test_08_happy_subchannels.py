@@ -6,6 +6,7 @@ from pycardano import *
 from egc import *
 from ..lib import *
 from .lib import *
+from .fixtures.static_records import STATIC_FILES_DIR
 import logging
 import time
 
@@ -37,13 +38,12 @@ def test_tx0(admin, s0, tx0):
 def s1(
         s0: ChannelState,
         static_transactions,
-        env2_record_store,
         static_phases,
     ) -> ChannelState:
     prev = s0.state
     record_pairs = load_static_record_pairs(
         static_transactions['admin'][1][1],
-        env2_record_store,
+        STATIC_FILES_DIR,
     )
     return AdminChannel(state=replace(
         prev,
@@ -57,12 +57,11 @@ def tx1(
         tx0: Transaction,
         admin: AdminNode,
         static_transactions,
-        env2_record_store,
         static_phases,
     ) -> Transaction:
     record_pairs = load_static_record_pairs(
         static_transactions['admin'][1][1],
-        env2_record_store,
+        STATIC_FILES_DIR,
     )
     tx = admin.post_public_records(
         new_record_pairs = record_pairs,
