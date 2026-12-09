@@ -168,4 +168,3 @@ def verify_public_record(
         return result
     except Exception as e:
         raise
-

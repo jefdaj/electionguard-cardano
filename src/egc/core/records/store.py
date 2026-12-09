@@ -423,7 +423,7 @@ class RecordStore:
 
 
     ### load a single verified record ###
- 
+
 
     def load_verified_record_by_metadata(
             self,
@@ -473,32 +473,12 @@ class RecordStore:
         pass
 
 
-    ### load info about sets of records for use in the verifier ###
-
-
-    def _list_records_of_type(self, m_class):
-        # TODO should this be a public method?
-        # TODO any need to dedup on chain and posting here?
-        # TODO any use cases for non verified ones?
-        LOG_CALL()
-        records = [
-            rec for (key, rec)
-            in self._records_on_chain.items() # + self._records_posting.items()
-            if key in self._records_verified
-            and type(rec.metadata) == m_class
-        ]
-        # records = sorted(set(list(records)))
-        LOG.debug(f'records of type {m_class}: {records}')
-        return records
-
-
-    def list_device_numbers(self) -> list[int]:
-        records = self._list_records_of_type(r.Device)
-        numbers = [rec.device_number for rec in records]
-        return numbers
-
-
-    ### load specific records or info about them for use in the verifier ###
+    ### load specific records for use in the verifier + rest of the codebase ###
+    #
+    # The goal here is to be as simple as possible and decouple from details of
+    # the verifier. These methods should block and time out if a requested
+    # record hasn't been fetched + verified yet, but not mention DAG
+    # dependencies.
 
 
     def load_ceremony_details(self, timeout=RECORDS_TIMEOUT_SEC):
@@ -595,7 +575,7 @@ class RecordStore:
         details = self.load_ceremony_details(timeout=timeout)
         n_guardians = details.number_of_guardians
         LOG.debug(f'n_guardians: {n_guardians}')
- 
+
         n_verifications_expected = n_guardians**2 - n_guardians
         LOG.debug(f'n_verifications_expected: {n_verifications_expected}')
 
@@ -617,6 +597,76 @@ class RecordStore:
 
         assert len(records) == n_verifications_expected
         return records
+
+
+    ### load fmtargs for use in the verifier ###
+    #
+    # The goal here is to get the verifier working quickly without a lot of
+    # changes. Maybe later it can be refactored to reduce duplication and
+    # referencing back and forth between RecordStore and Verifier, which isn't
+    # ideal.
+
+
+    def _list_verified_records_of_type(self, m_class):
+        # TODO should this be a public method?
+        # TODO any need to dedup on chain and posting here?
+        # TODO any use cases for non verified ones?
+        # TODO warn that these aren't sorted?
+        LOG_CALL()
+        records = [
+            rec for (key, rec)
+            in self._records_on_chain.items() # + self._records_posting.items()
+            if key in self._records_verified
+            and type(rec.metadata) == m_class
+        ]
+        # no, because unhashable: records = sorted(set(list(records)))
+        LOG.debug(f'records of type {m_class}: {records}')
+        return records
+
+
+    def n_guardians(self):
+        details = self.load_ceremony_details()
+        return details.number_of_guardians
+
+
+    # TODO would _n_devices be helpful?
+    # TODO would _n_verifiers be helpful?
+
+
+    def list_device_fmtargs(self) -> list[dict]:
+        LOG_CALL()
+        records = self._list_verified_records_of_type(r.Device)
+        LOG.debug(f'records: {records}')
+        fmtargs_list = []
+        numbers = sorted([rec.metadata.device_number for rec in records])
+        for n in numbers:
+            fmtargs_list.append({
+                'device_number': n,
+            })
+        LOG.debug(f'fmtargs_list: {fmtargs_list}')
+        return fmtargs_list
+
+
+    def list_guardian_backup_fmtargs(self) -> list[dict]:
+        LOG_CALL()
+        n_guardians = self.n_guardians()
+        fmtargs_list = []
+        for n in range(1, n_guardians+1):
+            guardian_id = f'guardian_{n}'
+            for backup_order in range(1, n_guardians+1):
+                if backup_order == n:
+                    continue # no backup to of a guardian to itself
+                fmtargs_list.append({
+                    'guardian_id': guardian_id,
+                    'backup_order': backup_order,
+                })
+        LOG.debug(f'fmtargs_list: {fmtargs_list}')
+        return fmtargs_list
+
+
+    def list_guardian_verification_fmtargs(self) -> list[dict]:
+        LOG_CALL()
+        return self.list_guardian_backup_fmtargs()
 
 
     ### test key ceremony progress ###

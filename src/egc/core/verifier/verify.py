@@ -18,6 +18,7 @@ from .types import *
 from ..utils import make_log_call
 
 
+# TODO at the end, raise all blocked things as errors and summarize them too
 # TODO exclude 4_verify from verifications to avoid recursively waiting on records?
 # TODO sort summary dicts for stable hashes
 
