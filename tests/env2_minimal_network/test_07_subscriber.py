@@ -11,8 +11,12 @@ LOG = logging.getLogger(__name__)
 # their election steps in other test modules though.
 
 @pytest.fixture(scope='module')
-def subscriber(election_ctx: ElectionContext, env2_record_store: RecordStore):
-    sub = ElectionSubscriber(election_ctx, env2_record_store)
+def subscriber(
+        election_ctx: ElectionContext,
+        env2_record_store: RecordStore,
+        env2_verifier: Verifier
+    ):
+    sub = ElectionSubscriber(election_ctx, env2_record_store, env2_verifier)
     sub.start()
     yield sub
     sub.stop()
