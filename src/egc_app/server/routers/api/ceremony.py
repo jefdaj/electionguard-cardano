@@ -56,3 +56,9 @@ async def ceremony_round2(state=Depends(get_state)):
 async def ceremony_round3(state=Depends(get_state)):
     state.node.ceremony_round3()
     return Response(status_code=201)
+
+
+@router.post("/finalize")
+async def ceremony_finalize(state=Depends(get_state)):
+    state.node.publish_joint_key() # TODO rename ceremony_finalize?
+    return Response(status_code=201)

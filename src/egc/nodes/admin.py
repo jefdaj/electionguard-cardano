@@ -6,6 +6,7 @@ from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
 from ..core.utils import make_log_call
+from electionguard import key_ceremony as egkc
 
 import logging
 LOG = logging.getLogger(__name__)
@@ -416,7 +417,7 @@ class AdminNode(VerifierNode):
         # TODO enforce sending them back to the funder/treasury address?
         # TODO return most of collateral to funder too (base node method)
 
-        LOG.debug('AdminNode.end_election')
+        LOG_CALL()
 
         assets = mint_channel_stt_assets(self.election.script.policy_id, -1, [ADMIN_CHANNEL_ID])
         LOG.debug('assets: %s' % pformat(assets))
@@ -478,3 +479,19 @@ class AdminNode(VerifierNode):
         LOG.debug('tx_signed:\n%s\n' % pformat(tx_signed))
 
         return self.publisher.submit_tx(tx_signed)
+
+
+    # TODO rename ceremony_finalize?
+    def publish_joint_key(self):
+        "Final step in the key ceremony, but considered part of phase_config_finalize for now."
+        # TODO do this in the same tx as the election constants (config finalize)?
+        LOG_CALL()
+        guardian_pubkeys: list[ElectionPublicKey] = self.store.load_all_guardian_pubkeys()
+        LOG.debug(f'guardian_pubkeys: {guardian_pubkeys}')
+        joint_key = egkc.combine_election_public_keys(guardian_pubkeys)
+        LOG.debug(f'joint_key: {joint_key}')
+        metadata = record.JointKey()
+        self.store.save_record_posting(metadata, joint_key)
+        new_phase = ElectionConfigPhase(ConfigFinalizePhase()) # ceremony done -> config finalize
+        LOG.debug(f'new_phase: {new_phase}')
+        self.batch_post(new_phase=new_phase)

@@ -47,7 +47,7 @@ class EgcPhase(Enum):
     CONFIG_CEREMONY_ROUND1 = 4
     CONFIG_CEREMONY_ROUND2 = 5
     CONFIG_CEREMONY_ROUND3 = 6
-    CONFIG_CEREMONY_DONE   = 7
+    CONFIG_CEREMONY_DONE   = 7 # TODO renmae config_ceremony_finalize?
     CONFIG_FINALIZE        = 8
     VOTING                 = 9
     RESULTS_TALLY          = 10

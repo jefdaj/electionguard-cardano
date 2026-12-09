@@ -50,3 +50,8 @@ def round2():
 def round3():
     "Ceremony round 3: confirm backups."
     asyncio.run(Client().ceremony_round3())
+
+@ceremony.command(roles=['admin'])
+def finalize():
+    "Finalize ceremony: publish joint key."
+    asyncio.run(Client().ceremony_finalize())

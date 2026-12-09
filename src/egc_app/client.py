@@ -190,6 +190,10 @@ class Client:
         resp = await self._c.post('/ceremony/round3')
         handle_http_errors(resp)
 
+    async def ceremony_finalize(self):
+        resp = await self._c.post('/ceremony/finalize')
+        handle_http_errors(resp)
+
     async def records_list(self) -> list[PublicRecordMetadata]:
         resp = await self._c.get("/records") # TODO /list?
         resp = handle_http_errors(resp)
