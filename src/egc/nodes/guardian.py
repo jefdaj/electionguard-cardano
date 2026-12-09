@@ -92,7 +92,7 @@ class GuardianNode(VerifierNode):
         LOG.debug(f'public_key: {public_key}')
         self.store.save_record_posting(metadata, public_key)
         # TODO might have to repeat this until everything posts
-        self.batch_post()
+        return self.batch_post()
 
 
     def ceremony_round2(self):
@@ -125,7 +125,7 @@ class GuardianNode(VerifierNode):
             self.store.save_record_posting(metadata, backup)
 
         # TODO might have to repeat this until everything posts
-        self.batch_post()
+        return self.batch_post()
 
 
     def ceremony_round3(self):
@@ -169,4 +169,4 @@ class GuardianNode(VerifierNode):
             self.store.save_record_posting(metadata, verification)
 
         # TODO might have to repeat this until everything posts
-        self.batch_post()
+        return self.batch_post()

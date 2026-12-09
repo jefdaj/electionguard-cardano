@@ -42,23 +42,27 @@ async def ceremony_show(state=Depends(get_state)):
 
 @router.post("/round1")
 async def ceremony_round1(state=Depends(get_state)):
-    state.node.ceremony_round1()
+    tx = state.node.ceremony_round1()
+    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
     return Response(status_code=201)
 
 
 @router.post("/round2")
 async def ceremony_round2(state=Depends(get_state)):
-    state.node.ceremony_round2()
+    tx = state.node.ceremony_round2()
+    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
     return Response(status_code=201)
 
 
 @router.post("/round3")
 async def ceremony_round3(state=Depends(get_state)):
-    state.node.ceremony_round3()
+    tx = state.node.ceremony_round3()
+    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
     return Response(status_code=201)
 
 
 @router.post("/finalize")
 async def ceremony_finalize(state=Depends(get_state)):
-    state.node.publish_joint_key() # TODO rename ceremony_finalize?
+    tx = state.node.publish_joint_key() # TODO rename ceremony_finalize?
+    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
     return Response(status_code=201)

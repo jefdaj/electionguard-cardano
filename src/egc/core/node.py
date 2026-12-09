@@ -348,7 +348,7 @@ class ElectionNode:
             min_size: int = 1,
             max_size: int = 10,
             # new_phase: Optional[Phase] = None,
-            new_phase = None, # only available to admin
+            new_phase: EgcPhase = None, # only available to admin
         ):
         """Post a batch of the public records saved in the posting dir. Will
         be useful later for more detailed batching policies to preserve voter
@@ -360,9 +360,10 @@ class ElectionNode:
         pairs = self.batch_assemble(indexes, min_size, max_size)
         LOG.debug(f'pairs: {pairs}')
 
-        if new_phase:
-            egc_old = self.current_phase(); LOG.debug(f'egc_old: {egc_old}')
-            egc_new = EgcPhase(new_phase.egc_phase_value); LOG.debug(f'egc_new: {egc_new}')
+        if new_phase is not None:
+            egc_old = self.current_phase()
+            LOG.debug(f'egc_old: {egc_old}')
+            LOG.debug(f'egc_new: {egc_new}')
             old = resolve_onchain_phase(egc_old); LOG.debug(f'old: {old}')
             new = resolve_onchain_phase(egc_new); LOG.debug(f'new: {new}')
             assert new is not None

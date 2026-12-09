@@ -281,13 +281,19 @@ def target_to_decode_cls(target: str):
 
 def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
     LOG_CALL()
+    LOG.debug(f'target: {target}')
+    LOG.debug(f'fmtargs: {fmtargs}')
     # TODO remove this cast wart
     if target == 'cast_notice':
          target = 'ballot_cast'
     for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():
+        LOG.debug(f'dname: {dname}')
+        LOG.debug(f'fstr: {fstr}')
         if t == target:
             fname = fstr.format(**fmtargs)
+            LOG.debug(f'fname: {fname}')
             relpath = str((PosixPath(dname) / fname).with_suffix('.json'))
+            LOG.debug(f'relpath: {relpath}')
             return relpath
     # raise Exception(f'No metadata type for target {target}.')
     raise RecordTypeKeyError(target)
