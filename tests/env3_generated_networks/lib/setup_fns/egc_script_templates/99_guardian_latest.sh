@@ -1,6 +1,5 @@
-{% extends "14_guardian_announce.sh" %}
+{% extends "15_guardian_start.sh" %}
 
 {% block body %}
 {{ super() }}
-egc phase await --phase voting
 {% endblock %}

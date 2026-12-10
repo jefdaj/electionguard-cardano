@@ -1,6 +1,5 @@
-{% extends "14_device_announce.sh" %}
+{% extends "15_device_start.sh" %}
 
 {% block body %}
 {{ super() }}
-egc phase await --phase voting
 {% endblock %}

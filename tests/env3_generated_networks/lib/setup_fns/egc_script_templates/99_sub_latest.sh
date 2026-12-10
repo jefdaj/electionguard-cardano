@@ -1,6 +1,5 @@
-{% extends "14_sub_announce.sh" %}
+{% extends "15_sub_start.sh" %}
 
 {% block body %}
 {{ super() }}
-egc phase await --phase voting
 {% endblock %}
