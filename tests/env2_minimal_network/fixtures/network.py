@@ -1,4 +1,5 @@
 import pytest
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -18,15 +19,28 @@ LOG_CALL = make_log_call(log_fn=LOG.debug)
 @pytest.fixture(scope='module')
 def env2_arion_network(request):
     compose_dir = Path(__file__).parent.parent
-    # in case of leftovers from a previous run:
-    subprocess.run(["arion", "down", "--remove-orphans", "--volumes"], cwd=compose_dir, check=True)
-    subprocess.run(["arion", "up", "-d"], cwd=compose_dir, check=True)
-    time.sleep(20) # TODO remove?
+    env = os.environ.copy()
+    env["COMPOSE_PROGRESS"] = "quiet"
+
+    # works, but probably loses error messages:
+    # subprocess.run(["arion", "down", "--remove-orphans", "--volumes"], cwd=compose_dir, check=True, env=env, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    # subprocess.run(["arion", "up", "-d"], cwd=compose_dir, check=True, env=env, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+
+    proc = subprocess.run(["arion", "down", "--remove-orphans", "--volumes"], cwd=compose_dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if proc.returncode != 0:
+        print(proc.stdout, end="", file=sys.stderr)
+
+    proc = subprocess.run(["arion", "up", "-d"], cwd=compose_dir, check=True, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if proc.returncode != 0:
+        print(proc.stdout, end="", file=sys.stderr)
+
+    time.sleep(10) # TODO remove?
     try:
         yield compose_dir # TODO or parse arion cat /docker inspect? or None?
     finally:
-        subprocess.run(["arion", "down", "--remove-orphans", "--volumes"], cwd=compose_dir, check=False)
-        # time.sleep(5) # TODO remove?
+        proc = subprocess.run(["arion", "down", "--remove-orphans", "--volumes"], cwd=compose_dir, check=False, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if proc.returncode != 0:
+            print(proc.stdout, end="", file=sys.stderr)
 
 @pytest.fixture(scope='module')
 def env2_ogmios(env2_arion_network) -> OgmiosV6ChainContext:

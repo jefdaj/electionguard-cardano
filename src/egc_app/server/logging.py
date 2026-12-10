@@ -13,8 +13,8 @@ def setup_logging(log_file=None):
     logging.getLogger('ogmios').setLevel(logging.INFO)
     logging.getLogger('asyncio').setLevel(logging.INFO)
     logging.getLogger('aiohttp').setLevel(logging.INFO)
-    logging.getLogger('pycardano').setLevel(logging.INFO)
     logging.getLogger('pycardano').handlers.clear()
+    logging.getLogger('pycardano').setLevel(logging.INFO)
 
     # Same with some of our code.
     logging.getLogger('egc.core.ogmios').setLevel(logging.INFO)

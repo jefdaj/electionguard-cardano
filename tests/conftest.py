@@ -19,8 +19,8 @@ def pytest_configure(config):
     logging.getLogger('ogmios').setLevel(logging.INFO)
     logging.getLogger('asyncio').setLevel(logging.INFO)
     logging.getLogger('aiohttp').setLevel(logging.INFO)
-    logging.getLogger('pycardano').setLevel(logging.INFO)
     logging.getLogger('pycardano').handlers.clear()
+    logging.getLogger('pycardano').setLevel(logging.INFO)
 
     # Same with some of our code.
     logging.getLogger('egc.core.node').setLevel(logging.INFO)
