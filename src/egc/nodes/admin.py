@@ -492,7 +492,6 @@ class AdminNode(VerifierNode):
         LOG.debug(f'joint_key: {joint_key}')
         metadata = record.JointKey()
         self.store.save_record_posting(metadata, joint_key)
-        # new_phase = ElectionConfigPhase(ConfigFinalizePhase()) # ceremony done -> config finalize
-        new_phase = EgcPhase.CONFIG_FINALIZE
-        LOG.debug(f'new_phase: {new_phase}')
-        return self.batch_post(new_phase=new_phase)
+        new_egc_phase = EgcPhase.CONFIG_FINALIZE
+        LOG.debug(f'new_egc_phase: {new_egc_phase}')
+        return self.batch_post(new_egc_phase=new_egc_phase)

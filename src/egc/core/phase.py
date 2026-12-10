@@ -2,10 +2,12 @@ from enum import Enum
 from typing import Optional
 from functools import total_ordering
 from .plutus.types.phase import *
+from .utils import make_log_call
 import logging
 
 
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 @dataclass(frozen=True)
@@ -63,6 +65,8 @@ class EgcPhase(Enum):
 
 
 def resolve_egc_phase(ctx: EgcPhaseContext) -> EgcPhase:
+    LOG_CALL()
+    LOG.debug(f'ctx: {ctx}')
     if not ctx.indexed:
         return EgcPhase.NOT_INDEXED
     if ctx.onchain_phase is None:
@@ -96,6 +100,9 @@ def resolve_egc_phase(ctx: EgcPhaseContext) -> EgcPhase:
 
 def resolve_onchain_phase(egc_phase: EgcPhase) -> Optional[ElectionPhase]:
     "Used by `egc phase advance` to translate to internal (on-chain) type."
+    LOG_CALL()
+    LOG.debug(f'egc_phase: {egc_phase}')
+    assert isinstance(egc_phase, EgcPhase), f'wrong phase type: {type(egc_phase)}'
     # TODO is there a better/clever way?
     match egc_phase.value:
         case 0:  return None

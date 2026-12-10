@@ -45,11 +45,14 @@ async def records_drop(data: schemas.RecordsDrop, state=Depends(get_state)):
 @router.post("/post", status_code=201)
 def records_post(data: schemas.RecordsPost, state=Depends(get_state)):
     LOG_CALL()
+    LOG.debug(f'data: {data}')
+    new_egc_phase = None if data.new_phase is None else EgcPhase(data.new_phase.egc_phase_value)
+    LOG.debug(f'new_egc_phase: {new_egc_phase}')
     tx = state.node.batch_post(
         indexes   = data.indexes_to_post,
         min_size  = data.min_size,
         max_size  = data.max_size,
-        new_phase = data.new_phase,
+        new_egc_phase = new_egc_phase,
     )
     try:
         state.node.await_tx_confirmed(tx)
