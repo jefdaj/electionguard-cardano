@@ -497,8 +497,7 @@ class AdminNode(VerifierNode):
         return self.batch_post(new_egc_phase=new_egc_phase)
 
 
-    # TODO rename config_finalize? build_election?
-    def publish_election_constants(self):
+    def start_election(self):
         "Publish final election settings and advance to voting phase."
         LOG_CALL()
 

@@ -73,6 +73,10 @@ class Client:
         resp = await self._c.post('/election/create', json = data.model_dump())
         handle_http_errors(resp)
 
+    async def election_start(self):
+        resp = await self._c.post('/election/start')
+        handle_http_errors(resp)
+
     async def election_events(self, filter: str|None = None):
         async with self._c.stream("GET", "/election/events") as resp:
             handle_http_errors(resp)

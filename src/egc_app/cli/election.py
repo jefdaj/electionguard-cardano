@@ -93,6 +93,15 @@ def create(funder: Wallet, admin_ada: int):
         admin_ada = admin_ada,
     ))
 
+
+# TODO rename?
+@election.command(roles=['admin'])
+def start():
+    "Post final election constants and advance to voting phase."
+    # TODO should the two be separate?
+    asyncio.run(Client().election_start())
+
+
 @election.command(roles=['admin'])
 def end():
     "End the election by burning the admin channel token."

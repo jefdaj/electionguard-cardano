@@ -82,6 +82,14 @@ def create_election(data: schemas.ElectionCreate, state=Depends(get_state)):
     return Response(status_code=201)
 
 
+@router.post("/start")
+async def start_election(state=Depends(get_state)):
+    tx = state.node.start_election()
+    # TODO same block to handle this as above? maybe just a util fn for that
+    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
+    return Response(status_code=201)
+
+
 @router.post("/burntesttokens")
 def burn_test_tokens(state=Depends(get_state)):
     # The wait here is necessary because whoever burns the tokens needs to get
