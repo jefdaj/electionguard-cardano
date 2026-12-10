@@ -652,12 +652,12 @@ class RecordStore:
         n_guardians = self.n_guardians()
         fmtargs_list = []
         for n in range(1, n_guardians+1):
-            guardian_id = f'guardian_{n}'
+            # guardian_id = f'guardian_{n}'
             for backup_order in range(1, n_guardians+1):
                 if backup_order == n:
                     continue # no backup to of a guardian to itself
                 fmtargs_list.append({
-                    'guardian_id': guardian_id,
+                    'guardian_number': n,
                     'backup_order': backup_order,
                 })
         LOG.debug(f'fmtargs_list: {fmtargs_list}')
