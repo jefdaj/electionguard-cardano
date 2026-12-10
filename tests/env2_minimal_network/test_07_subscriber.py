@@ -25,7 +25,7 @@ def subscriber(
         env2_verifier: Verifier
     ):
     sub = ElectionSubscriber(
-        election_ctx, env2_record_store, env2_verifier
+        election_ctx, env2_record_store, env2_verifier,
         on_event = _make_debug_callback('on_event'),
         on_error = _make_debug_callback('on_error'),
         on_channel_event = _make_debug_callback('on_channel_event'),
