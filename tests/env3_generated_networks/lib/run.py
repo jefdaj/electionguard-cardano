@@ -84,7 +84,7 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
         log_path = cfg.private_path(node_name) / 'egc' / 'script.log'
         log_path.parent.mkdir(parents=True, exist_ok=True)
         log_handle = log_path.open('w')
-        log_handle.write(f'=== {node_name} run_egc_scripts: start script ===\n\n')
+        log_handle.write(f'=== run_egc_scripts: {node_name} start ===\n\n')
         log_handle.flush()
         # stdbuf here is to force the log to flush line by line
         service_name = f'{node_name}-egc'
@@ -111,6 +111,6 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
             p.communicate()
         finally:
             elapsed = time.monotonic() - start
-            log_handle.write(f'\n=== {node_name} run_egc_scripts: {status} rc={p.returncode} '
+            log_handle.write(f'\n=== run_egc_scripts: {node_name} finish status={status} rc={p.returncode} '
                              f'elapsed={elapsed:.0f}s ===\n')
             log_handle.close()
