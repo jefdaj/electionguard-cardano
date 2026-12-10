@@ -13,7 +13,6 @@ def oneshot_utxo(env2_ogmios: OgmiosV6ChainContext, funder_address: Address) -> 
     '''Pick a oneshot UTxO from the election wallet.'''
     utxo = pick_oneshot_utxo(env2_ogmios, funder_address)
     LOG.debug(f'oneshot_utxo: {utxo}')
-    print(f'oneshot_utxo: {utxo}')
     return utxo
  
 @pytest.fixture(scope='module')
