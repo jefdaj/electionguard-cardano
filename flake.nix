@@ -303,6 +303,7 @@
               UV_PYTHON = "${venv}/bin/python";
               UV_PYTHON_DOWNLOADS = "never";
               PYTHONDONTWRITEBYTECODE = true;
+              PYTHONUNBUFFERED = true; # TODO remove? not sure if helpful
               EGC_PLUTUS_DIR   = "${plutusBlueprints}";
               EGC_CARDANO_DIR  = "./cardano"; # config but not data version controlled
               EGC_NETWORK_MODE = "preview";
