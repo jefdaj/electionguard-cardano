@@ -114,7 +114,7 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
             p.communicate()
         finally:
             elapsed = time.monotonic() - start
-            log_handle.write(f'\n=== harness: {status} rc={p.returncode} '
+            log_handle.write(f'\n=== run_egc_scripts: {status} rc={p.returncode} '
                              f'elapsed={elapsed:.0f}s ===\n')
             log_handle.close()
 

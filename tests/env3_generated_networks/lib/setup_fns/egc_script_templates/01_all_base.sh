@@ -73,7 +73,6 @@ on_exit() {
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
   report
-  echo "script exit rc=${return_code} $(date)"
   exit $return_code
 }
 trap on_exit EXIT INT TERM
