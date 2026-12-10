@@ -1,13 +1,19 @@
 from dataclasses import replace, is_dataclass
 from deepdiff import DeepDiff
 import inspect
+# from .plutus.types import *
 import logging
 
-from electionguard.constants import ElectionConstants, get_constants
-from electionguard.election import CiphertextElectionContext
-from electionguard.manifest import Manifest, InternalManifest, Language
-from electionguard.utils import get_optional
+import electionguard as eg
+# from electionguard.constants import ElectionConstants, get_constants
+# from electionguard import constants as egcs
+# from electionguard.election import CiphertextElectionContext
+# from electionguard.manifest import Manifest, InternalManifest, Language
+# from electionguard import manifest as egm
+# from electionguard.utils import get_optional
 from electionguard_tools.helpers.election_builder import ElectionBuilder
+# from electionguard.key_ceremony import (CeremonyDetails, ElectionJointKey,ElectionKeyPair,ElectionPublicKey,ElectionPartialKeyBackup,ElectionPartialKeyVerification,combine_election_public_keys, generate_election_key_pair,generate_election_partial_key_backup,verify_election_partial_key_backup)
+# from electionguard import key_ceremony as egkc
 
 
 def make_log_call(log_fn):
@@ -55,13 +61,13 @@ def deep_replace(obj, path, value):
 
 
 def build_election(
-    details: CeremonyDetails,
-    manifest: Manifest,
-    joint_key: ElectionJointKey
+    details: eg.CeremonyDetails,
+    manifest: eg.Manifest,
+    joint_key: eg.ElectionJointKey
 ) -> tuple[
-    ElectionConstants,
-    InternalManifest,
-    CiphertextElectionContext
+    eg.ElectionConstants,
+    eg.InternalManifest,
+    eg.CiphertextElectionContext
 ]:
     LOG_CALL()
 
@@ -88,10 +94,10 @@ def build_election(
     )
     LOG.debug(f'election_builder: {election_builder}')
 
-    internal_manifest: InternalManifest
-    context:           CiphertextElectionContext
-    constants:         ElectionConstants
-    internal_manifest, context = get_optional(election_builder.build())
-    constants = get_constants()
+    internal_manifest: eg.InternalManifest
+    context:           eg.CiphertextElectionContext
+    constants:         eg.ElectionConstants
+    internal_manifest, context = eg.get_optional(election_builder.build())
+    constants = eg.get_constants()
 
     return (constants, internal_manifest, context)

@@ -9,7 +9,7 @@ from ..utils import make_log_call
 
 # TODO rewrite to remove these
 from ..old_utils import (
-    build_election,
+    # build_election,
     list_submitted_ballot_fmtargs,
     list_cast_ballot_fmtargs,
     list_spoiled_ballot_fmtargs,
