@@ -82,7 +82,10 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
     # Start all processes and keep a dict of them by name.
     for node_name in node_names:
         log_path = cfg.private_path(node_name) / 'egc' / 'script.log'
-        log_handle = log_path.open('w', buffering=0)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_handle = log_path.open('w')
+        log_handle.write(f'=== run_egc_scripts: start script ===\n\n')
+        log_handle.flush()
         # stdbuf here is to force the log to flush line by line
         service_name = f'{node_name}-egc'
         cmd = ['arion', 'exec', '-T', service_name, '--', 'stdbuf', '-oL', '-eL', '/script.sh']
