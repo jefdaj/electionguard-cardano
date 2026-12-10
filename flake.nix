@@ -258,6 +258,7 @@
                   "EGC_PLUTUS_MODE=burntesttokens-compact"
                   "EGC_WALLET_MODE=scripted"
                   "EGC_WALLET_DIR=/data/private" # TODO /data/private/keys?
+                  "PYTHONUNBUFFERED=1" # TODO remove? not sure if helpful
                 ];
                 Labels = {};
                 # ExposedPorts = { "8000/tcp" = {}; }; # TODO does this do anything?
