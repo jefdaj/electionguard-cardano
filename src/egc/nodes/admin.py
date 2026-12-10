@@ -495,3 +495,26 @@ class AdminNode(VerifierNode):
         new_egc_phase = EgcPhase.CONFIG_FINALIZE
         LOG.debug(f'new_egc_phase: {new_egc_phase}')
         return self.batch_post(new_egc_phase=new_egc_phase)
+
+
+    # TODO rename config_finalize? build_election?
+    def publish_election_constants(self):
+        "Publish final election settings and advance to voting phase."
+        LOG_CALL()
+
+        manifest  = self.store.load_verified_record_by_metadata( record.Manifest() )
+        details   = self.store.load_verified_record_by_metadata( record.CeremonyDetails() )
+        joint_key = self.store.load_verified_record_by_metadata( record.JointKey() )
+
+        (constants, internal_manifest, context) = build_election(details, manifest, joint_key)
+        LOG.debug(f'constants: {constants}')
+        LOG.debug(f'internal_manifest: {internal_manifest}')
+        LOG.debug(f'context: {context}')
+
+        self.store.save_record_posting(record.Constants(), constants)
+        self.store.save_record_posting(record.Context(), context)
+
+        new_egc_phase = EgcPhase.VOTING
+        LOG.debug(f'new_egc_phase: {new_egc_phase}')
+
+        return self.batch_post(new_egc_phase=new_egc_phase)

@@ -214,47 +214,6 @@ def load_spoiled_shares(public_dir, guardian_count, spoiled_id):
 
 ### build electionguard objects ###
 
-# TODO rewrite, and make it uniform for building + verifying
-def build_election(
-            details: CeremonyDetails,
-            manifest: Manifest,
-            joint_key: ElectionJointKey
-        ) -> Tuple[
-            ElectionConstants,
-            InternalManifest,
-            CiphertextElectionContext
-        ]:
-
-    election_builder = ElectionBuilder(
-        details.number_of_guardians,
-        details.quorum,
-        manifest,
-    )
-
-    # TODO add this using IPFS later
-    # if verification_url is not None:
-    #     election_builder.add_extended_data_field(
-    #         self.VERIFICATION_URL_NAME, verification_url
-    #     )
-
-    # click.echo("Creating context and internal manifest")
-
-    # from electionguard_tools/factories/election_factory
-    election_builder.set_public_key(
-        get_optional(joint_key).joint_public_key
-    )
-    election_builder.set_commitment_hash(
-        get_optional(joint_key).commitment_hash
-    )
-
-    internal_manifest: InternalManifest
-    context:           CiphertextElectionContext
-    constants:         ElectionConstants
-    internal_manifest, context = get_optional(election_builder.build())
-    constants = get_constants()
-
-    return (constants, internal_manifest, context)
-
 
 # TODO rewrite if needed for below
 # TODO name something clearer in the context of referendum questions?
