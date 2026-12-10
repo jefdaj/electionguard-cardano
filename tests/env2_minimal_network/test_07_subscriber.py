@@ -10,13 +10,26 @@ LOG = logging.getLogger(__name__)
 # testing a 3rd. Most of the more detailed tests do have to be interleaved with
 # their election steps in other test modules though.
 
+
+def _make_debug_callback(callback_name: str):
+    "Make a simple debug callback for use in tests."
+    def fn(event) -> None:
+        LOG.debug(f'\n{callback_name} called with:\n{pformat(event)}')
+    return fn
+
+
 @pytest.fixture(scope='module')
 def subscriber(
         election_ctx: ElectionContext,
         env2_record_store: RecordStore,
         env2_verifier: Verifier
     ):
-    sub = ElectionSubscriber(election_ctx, env2_record_store, env2_verifier)
+    sub = ElectionSubscriber(
+        election_ctx, env2_record_store, env2_verifier
+        on_event = _make_debug_callback('on_event'),
+        on_error = _make_debug_callback('on_error'),
+        on_channel_event = _make_debug_callback('on_channel_event'),
+    )
     sub.start()
     yield sub
     sub.stop()
