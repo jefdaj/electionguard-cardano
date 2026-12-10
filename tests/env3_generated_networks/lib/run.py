@@ -65,6 +65,7 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
     """Exec /script.sh in each container and log to logfiles. This can be much
     simpler than the old run_many_in_containers, because it only needs to
     manage one long-running script per node."""
+
     LOG_CALL()
 
     start = time.monotonic()
@@ -78,9 +79,10 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
     kwargs = arion_subprocess_kwargs(cfg, arion_dir)
     LOG.debug(f'kwargs: {kwargs}')
 
+    # Start all processes and keep a dict of them by name.
     for node_name in node_names:
         log_path = cfg.private_path(node_name) / 'egc' / 'script.log'
-        log_handle = log_path.open('w', buffering=1) # TODO 'a' mode?
+        log_handle = log_path.open('w', buffering=0)
         # stdbuf here is to force the log to flush line by line
         service_name = f'{node_name}-egc'
         cmd = ['arion', 'exec', '-T', service_name, '--', 'stdbuf', '-oL', '-eL', '/script.sh']
@@ -94,16 +96,8 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
         )
         procs[node_name] = (p, log_handle)
 
-    # works most of the time, but truncates logs mysteriously on timeout:
-    # for node_name, (p, log_handle) in procs.items():
-    #     try:
-    #         p.communicate(timeout=timeout)
-    #     except subprocess.TimeoutExpired:
-    #         p.kill()
-    #         p.communicate()
-    #     finally:
-    #         log_handle.close()
-
+    # Communicate with all processes, write to their log files, and kill them
+    # if needed after the timeout.
     for node_name, (p, log_handle) in procs.items():
         status = 'ok'
         try:
@@ -117,11 +111,3 @@ def run_egc_scripts(cfg: ResolvedTestConfig, arion_dir: Path, timeout=60*60):
             log_handle.write(f'\n=== run_egc_scripts: {status} rc={p.returncode} '
                              f'elapsed={elapsed:.0f}s ===\n')
             log_handle.close()
-
-    # results = {}
-        # results[node_name] = p.returncode
-    # TODO ignore error codes? not sure if helpful
-    # error_codes = {k:v for k,v in results.items() if v != 0}
-    # assert len(error_codes) == 0, f'Script error codes: {error_codes}'
-
-    return
