@@ -5,7 +5,7 @@ from ..lib import *
 from .lib  import *
 
 # from .test_04_subscribe     import assert_election_events
-# from .test_07_post_manifest import cfg_post_manifest_base
+from .test_07_post_manifest import cfg_post_manifest_base
 # from .test_08_post_batch    import assert_advance_phase
 
 
@@ -21,6 +21,7 @@ def cfg_start_election(draw):
                 ('device', '15_device_start.sh'),
                 ('guardian', '15_guardian_start.sh'),
                 ('default', '15_sub_start.sh'),
+                ('pause_for_dev_work', True), # TODO remove
             ),
         ),
     ])
