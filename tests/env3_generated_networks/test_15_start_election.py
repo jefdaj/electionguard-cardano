@@ -21,7 +21,7 @@ def cfg_start_election(draw):
                 ('device', '15_device_start.sh'),
                 ('guardian', '15_guardian_start.sh'),
                 ('default', '15_sub_start.sh'),
-                ('pause_for_dev_work', True), # TODO remove
+                # ('pause_for_dev_work', True), # TODO remove
             ),
         ),
     ])

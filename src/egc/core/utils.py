@@ -87,10 +87,10 @@ def build_election(
 
     # from electionguard_tools/factories/election_factory
     election_builder.set_public_key(
-        get_optional(joint_key).joint_public_key
+        eg.get_optional(joint_key).joint_public_key
     )
     election_builder.set_commitment_hash(
-        get_optional(joint_key).commitment_hash
+        eg.get_optional(joint_key).commitment_hash
     )
     LOG.debug(f'election_builder: {election_builder}')
 
