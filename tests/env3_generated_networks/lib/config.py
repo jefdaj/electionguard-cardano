@@ -416,7 +416,7 @@ class ResolvedTestConfig:
     def node_names(self):
         names  = ['admin']
         names += [f'guardian{n}' for n in range(1, self.config.nodes.guardians.number_of_guardians+1)]
-        names += [  f'device{n}' for n in range(1,   self.config.nodes.devices.count+1)]
+        names += [  f'device{n}' for n in range(1, self.config.nodes.devices.count+1)]
         names += [f'verifier{n}' for n in range(1, self.config.nodes.verifiers.count+1)]
         return names
 

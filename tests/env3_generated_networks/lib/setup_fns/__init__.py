@@ -9,6 +9,7 @@ from .install_qrcode     import install_qr_txt, install_qr_png
 from .install_funder_sk  import install_funder_sk
 from .install_node_cfgs  import install_node_cfgs
 from .install_n_subs     import install_n_subs
+from .install_vote_cfgs  import install_vote_cfgs
 
 def run_setup_fns(cfg: ResolvedTestConfig):
     "Pull fn names + args from cfg and run them."
