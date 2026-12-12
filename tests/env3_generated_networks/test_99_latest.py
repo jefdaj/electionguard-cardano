@@ -24,8 +24,12 @@ def cfg_latest(draw):
                 ('guardian', '99_guardian_latest.sh'),
                 ('device'  , '99_device_latest.sh'  ),
                 ('default' , '99_sub_latest.sh'     ),
-                # Uncomment to pause and give time for running new things manually:
+
+                # Uncomment to pause and give time for running new things
+                # manually. Note that it will eventually cause the scripts to
+                # time out and fail if you don't resume them.
                 ('pause_for_dev_work', True),
+
             ),
         ),
     ])
