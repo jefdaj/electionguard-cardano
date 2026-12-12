@@ -32,9 +32,10 @@ def pytest_configure(config):
     logging.getLogger('egc.nodes.ipfs').setLevel(logging.INFO)
 
     # Turn up the logging on sections we're actively debugging though.
+    logging.getLogger('egc.core.node').setLevel(logging.DEBUG)
     logging.getLogger('egc.core.records').setLevel(logging.DEBUG)
     logging.getLogger('egc.core.verifier').setLevel(logging.DEBUG)
-
+    logging.getLogger('egc_app.server').setLevel(logging.DEBUG) # TODO remove? not sure it applies
 
 pytest_plugins = [
 
