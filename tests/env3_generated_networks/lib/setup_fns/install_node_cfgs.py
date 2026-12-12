@@ -21,17 +21,19 @@ def install_node_cfgs(cfg: ResolvedTestConfig):
         for node_index in range(1, n_nodes+1):
             node_name = 'admin' if node_role == 'admin' else f'{node_role}{node_index}'
             egc_dir = cfg.private_path(node_name) / 'egc'
+            config_dir = egc_dir / 'config'
+            config_dir.mkdir(parents=True, exist_ok=True)
             if node_role == 'admin':
 
                 # ceremony
-                out1 = egc_dir / 'config' / 'ceremony.json'
+                out1 = config_dir / 'ceremony.json'
                 str1 = fancy_dumps(cfg.config.nodes.guardians)
                 LOG.debug(f'str1: {str1}')
                 LOG.debug(f'write {out1}')
                 out1.write_text(str1)
 
                 # manifest
-                out2 = egc_dir / 'config' / 'manifest.json'
+                out2 = config_dir / 'manifest.json'
                 contests = fancy_raw(cfg.config.votes.contests)
                 for contest in contests:
                     contest['answers'] = list(contest['answers'].keys()) 
