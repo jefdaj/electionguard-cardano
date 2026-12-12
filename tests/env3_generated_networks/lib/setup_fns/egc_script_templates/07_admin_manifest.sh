@@ -3,7 +3,7 @@
 {{ super() }}
 # post first public record as a batch of one
 # extra checks to make sure records list works
-egc manifest create --manifest-load-json private/manifest.json
+egc manifest create --manifest-load-json private/config/manifest.json
 egc records list
 egc records post
 egc records await # should be immediate from the same ipfs node

@@ -19,7 +19,7 @@ def install_n_subs(cfg: ResolvedTestConfig):
     }
     n_expected = sum(node_counts.values())
     LOG.debug(f'install_n_subs n_expected: {n_expected}')
-    out = cfg.private_path('admin') / 'egc' / 'n_subs.txt'
+    out = cfg.private_path('admin') / 'egc' / 'config' / 'n_subs.txt'
     egc_dir = out.parent
     LOG.debug(f'install_n_subs mkdir {egc_dir}')
     egc_dir.mkdir(parents=True, exist_ok=True)

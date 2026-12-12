@@ -3,8 +3,8 @@
 {% block body %}
 {{ super() }}
 # first proper batch: post 2 records and advance phase
-egc manifest create --manifest-load-json private/manifest.json
-egc ceremony create --ceremony-load-json private/ceremony.json
+egc manifest create --manifest-load-json private/config/manifest.json
+egc ceremony create --ceremony-load-json private/config/ceremony.json
 egc records list
 egc records post --advance-phase config_onboarding
 egc records await # should be immediate
