@@ -23,7 +23,7 @@ def install_vote_cfg(
     # TODO handle multiple contests
     vote = {
         'answer': answer, # TODO any escaping needed?
-        'spoil': spoil,
+        # 'spoil': spoil,
     }
     LOG.debug(f'vote: {vote}')
     name = f'spoil_{vote_number}' if spoil else f'cast_{vote_number}'
