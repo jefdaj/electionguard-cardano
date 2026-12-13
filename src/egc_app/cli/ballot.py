@@ -10,6 +10,7 @@ def ballot() -> None:
     # raise NotImplementedError
 
 @ballot.command(roles=['device'])
+@multi_load('vote', CeremonyDetails, ['json'])
 def submit():
     "Note that this only saves the file. You need to `egc records post` to post a batch."
     raise NotImplementedError

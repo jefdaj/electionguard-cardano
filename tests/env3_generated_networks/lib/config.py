@@ -41,10 +41,10 @@ class ContestConfig:
 
     # TODO type, starting with office and referendum
     type: EgcContestType
-    question: str              # office/question
+    question: str        # office/question
     answers: tuple[
         tuple[
-            str,               # candidate/answer
+            str,         # candidate/answer
             VotesConfig, # vote counts for candidate/answer
         ],
         ...
