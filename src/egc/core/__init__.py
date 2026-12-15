@@ -12,6 +12,7 @@ from .ipfs       import *
 from .qrcodes    import *
 from .manifest   import *
 from .verifier   import *
+from .auth       import *
 
 # TODO how to handle the two CastNotice types?
 from .plutus     import *
