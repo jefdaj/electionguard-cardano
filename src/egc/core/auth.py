@@ -33,7 +33,7 @@ for now the minimal version is just vote-in-progress tokens local to each device
 """
 
 
-class TokenKind(IntEnum):
+class AuthKind(IntEnum):
     # OK_TO_VOTE = 0 # issued by check-in station
     VOTE_IN_PROGRESS = 0 # issued on submit
     # I_VOTED = 2  # optional: issued at challenge station as the end receipt
@@ -59,7 +59,7 @@ class HexReprMixin:
 
 @dataclass(repr=False)
 class AuthToken(HexReprMixin):
-    kind: TokenKind
+    kind: AuthKind
     jti: bytes                 # 16 random bytes, the nullifier id
     exp: int                   # unix seconds
     issuer: bytes              # issuer Ed25519 pubkey (32 bytes)
@@ -108,7 +108,7 @@ class AuthToken(HexReprMixin):
         blob = words[2]
         kind, jti, exp, issuer, cid, sig = cbor2.loads(
             base64.urlsafe_b64decode(blob.encode()))
-        return cls(TokenKind(kind), jti, exp, issuer, cid, sig)
+        return cls(AuthKind(kind), jti, exp, issuer, cid, sig)
 
 
 def token_prefix(tok: AuthToken) -> str:
@@ -133,7 +133,7 @@ class HexByteSet(set):
     def copy(self):       return HexByteSet(self)
 
 
-class NullifierStore:
+class AuthNullifiers:
     """Atomic insert-if-absent. In-memory for now."""
 
     def __init__(self) -> None:
@@ -148,7 +148,7 @@ class NullifierStore:
 
 # ---- trust registry -----
 
-class TrustRegistry:
+class AuthSources:
     """Wraps the on-chain set of authorized issuer hashes."""
 
     def __init__(self, hashes: set[VerificationKeyHash]):
@@ -162,7 +162,7 @@ class TrustRegistry:
         self._hashes = hashes
 
 
-def verify_token(tok: AuthToken, registry: TrustRegistry) -> None:
+def verify_token(tok: AuthToken, registry: AuthSources) -> None:
     # 1. authorization: issuer hash on chain
     if not registry.is_trusted(tok.issuer):
         raise PermissionError("issuer not in trust set")
@@ -174,3 +174,41 @@ def verify_token(tok: AuthToken, registry: TrustRegistry) -> None:
     # 3. freshness
     if tok.exp < int(time.time()):
         raise PermissionError("expired")
+
+
+# ---- stations ------------------------------------------------------------------
+DEFAULT_TTL = 15 * 60  # seconds
+
+
+class AuthStation:
+    def __init__(self, sk: PaymentSigningKey, registry: AuthSources,
+                 nullifiers: AuthNullifiers):
+        self.sk = sk
+        self.pk = PaymentVerificationKey.from_signing_key(sk).payload  # 32 bytes
+        self.registry = registry
+        self.nullifiers = nullifiers
+
+    def _issue(self, kind: AuthKind, cid: bytes = b"",
+               ttl: int = DEFAULT_TTL) -> AuthToken:
+        return AuthToken(
+            kind=kind, jti=os.urandom(16), exp=int(time.time()) + ttl,
+            issuer=self.pk, cid=cid,
+        ).sign(self.sk)
+
+    def _accept(self, tok: AuthToken, expected: AuthKind) -> AuthToken:
+        verify_token(tok, self.registry)
+        if tok.kind != expected:
+            raise PermissionError(f"expected {expected}, got {tok.kind}")
+        if not self.nullifiers.spend(tok.jti):   # atomic single-use
+            raise PermissionError("token already spent")
+        if not tok.verify():
+            raise ValueError("bad signature")
+        if tok.expired():
+            raise ValueError("expired")
+        return tok
+
+
+class SubmitStation(AuthStation):
+    # vote-in-progress
+    def submit(self, ballot_cid: bytes) -> AuthToken:
+        return self._issue(AuthKind.VOTE_IN_PROGRESS, cid=ballot_cid)

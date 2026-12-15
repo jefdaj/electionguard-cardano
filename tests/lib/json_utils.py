@@ -2,6 +2,10 @@ import json
 import cattrs
 import dataclasses
 from deepdiff import DeepDiff
+import logging
+
+
+LOG = logging.getLogger(__name__)
 
 
 def raw_fancy_dumps(obj, indent=2, width=70, _level=0) -> str:
@@ -23,9 +27,9 @@ def raw_fancy_dumps(obj, indent=2, width=70, _level=0) -> str:
     if isinstance(obj, list):
         if not obj:
             return "[]"
-        # print(f'list obj: {obj}')
+        # LOG.debug(f'list obj: {obj}')
         compact = json.dumps(obj, separators=(", ", ": ")) # TODO fails to fancy dump within this?
-        # print(f'compact: {compact}')
+        # LOG.debug(f'compact: {compact}')
         # raise Exception
         if len(compact) + len(pad) <= width:
             return compact
@@ -79,14 +83,15 @@ def fancy_loads(obj_type, obj_json_str):
     return JSON_CONVERTER.structure(raw, obj_type)
 
 
+# TODO pick either the simpler standard pattern or this to use everywhere
 def assert_json_roundtrip(cfg):
     tmp_str = fancy_dumps(cfg)
     # tmp_str = json.dumps(dataclasses.asdict(cfg))
     cfg2 = fancy_loads(type(cfg), tmp_str)
     if cfg != cfg2:
-        print(f'cfg: {cfg}')
-        print(f'tmp_str: {tmp_str}')
-        print(f'cfg2: {cfg2}')
+        LOG.debug(f'cfg: {cfg}')
+        LOG.debug(f'tmp_str: {tmp_str}')
+        LOG.debug(f'cfg2: {cfg2}')
         diff = DeepDiff(cfg, cfg2)
-        print(f'diff: {diff}')
+        LOG.debug(f'diff: {diff}')
     assert cfg == cfg2
