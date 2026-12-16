@@ -27,8 +27,8 @@ for now the minimal version is just vote-in-progress tokens local to each device
 class AuthKind(IntEnum):
     # OK_TO_VOTE = 0 # issued by check-in station
     VOTE_IN_PROGRESS = 0 # issued on submit
-    I_VOTED = 1 # issued at challenge station as the end receipt
-    # I_AUDITED = 3 # also optional
+    VOTE_FINALIZED = 1 # issued at challenge station as the end receipt
+    # TODO extra optional auth for "I voted" NFT? or just issue that directly at checkin?
 
 
 # ---- canonical signing payload -------------------------------------------------
@@ -213,7 +213,7 @@ class DeviceStation(AuthStation):
             final_bid: bytes, final_cid: bytes) -> AuthToken:
         self._accept(vip_token, AuthKind.VOTE_IN_PROGRESS)    # consumes in-progress
         # ...record cast/spoil decision in ElectionGuard...
-        ivoted = self._issue(AuthKind.I_VOTED, bid=final_bid, cid=final_cid)
+        ivoted = self._issue(AuthKind.VOTE_FINALIZED, bid=final_bid, cid=final_cid)
         # reissue = self._issue(AuthKind.OK_TO_VOTE) if spoiled else None
         # return ivoted, reissue
         return ivoted

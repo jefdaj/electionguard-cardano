@@ -35,15 +35,15 @@ def test_spoil(auth_device_station: DeviceStation):
     LOG.debug(f'vip1: {vip1}')
     bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...spoil1"
-    iv1 = auth_device_station.challenge(
+    vf1 = auth_device_station.challenge(
         vip_token = vip1,
         spoiled = True,
         final_bid = bid2,
         final_cid = cid2,
     )
-    LOG.debug(f'iv1: {iv1}')
-    assert isinstance(iv1, AuthToken)
-    assert iv1.kind == AuthKind.I_VOTED
+    LOG.debug(f'vf1: {vf1}')
+    assert isinstance(vf1, AuthToken)
+    assert vf1.kind == AuthKind.VOTE_FINALIZED
 
 
 def test_cast(auth_device_station: DeviceStation):
@@ -53,15 +53,15 @@ def test_cast(auth_device_station: DeviceStation):
     LOG.debug(f'vip1: {vip1}')
     bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...cast1"
-    iv1 = auth_device_station.challenge(
+    vf1 = auth_device_station.challenge(
         vip_token = vip1,
         spoiled = False,
         final_bid = bid2,
         final_cid = cid2,
     )
-    LOG.debug(f'iv1: {iv1}')
-    assert isinstance(iv1, AuthToken)
-    assert iv1.kind == AuthKind.I_VOTED
+    LOG.debug(f'vf1: {vf1}')
+    assert isinstance(vf1, AuthToken)
+    assert vf1.kind == AuthKind.VOTE_FINALIZED
 
 
 def test_duplicate_challenge(auth_device_station: DeviceStation):
@@ -71,14 +71,14 @@ def test_duplicate_challenge(auth_device_station: DeviceStation):
     LOG.debug(f'vip1: {vip1}')
     bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...spoil1"
-    iv1 = auth_device_station.challenge(
+    vf1 = auth_device_station.challenge(
         vip_token = vip1,
         spoiled = True,
         final_bid = bid2,
         final_cid = cid2,
     )
     with pytest.raises(PermissionError, match=r"token already spent"):
-        iv2 = auth_device_station.challenge(
+        vf2 = auth_device_station.challenge(
             vip_token = vip1,
             spoiled = True,
             final_bid = bid2,
@@ -97,7 +97,7 @@ def test_wrong_issuer(auth_device_station: DeviceStation):
     bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...spoil1"
     with pytest.raises(PermissionError, match=r"issuer not in trust set"):
-        iv1 = auth_device_station.challenge(
+        vf1 = auth_device_station.challenge(
             vip_token = vip1,
             spoiled = True,
             final_bid = bid2,
