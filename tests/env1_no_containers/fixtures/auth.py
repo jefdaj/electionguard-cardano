@@ -16,41 +16,34 @@ pk  = lambda sk: PaymentVerificationKey.from_signing_key(sk).payload
 vkh = lambda sk: PaymentVerificationKey.from_primitive(pk(sk)).hash()
 
 
-@pytest.fixture(scope='function')
-def auth_nullifiers() -> AuthNullifiers:
-    store = AuthNullifiers()
-    LOG.debug(f'nullifier store: {store}\n')
-    return store
-
-
 # TODO replace with a wallet?
 @pytest.fixture(scope='function')
-def auth_submit_sk() -> PaymentSigningKey:
-    submit_sk = PaymentSigningKey.generate()
-    LOG.debug(f'submit_sk: {submit_sk}\n')
-    return submit_sk
+def auth_device_sk() -> PaymentSigningKey:
+    device_sk = PaymentSigningKey.generate()
+    LOG.debug(f'device_sk: {device_sk}\n')
+    return device_sk
 
 
 @pytest.fixture(scope='function')
-def auth_submit_sources(auth_submit_sk: PaymentSigningKey) -> AuthSources:
+def auth_device_sources(auth_device_sk: PaymentSigningKey) -> AuthSources:
     # who each station trusts as an issuer of its *input* token:
     # TODO these should be assembled from onchain channel publishers
-    submit_vkh_set  = {vkh(auth_submit_sk)} # vote-in-progress source
-    submit_sources = AuthSources(submit_vkh_set)
-    LOG.debug(f'submit_sources: {submit_sources.__dict__}\n')
-    return submit_sources
+    device_vkh_set = {vkh(auth_device_sk)} # vote-in-progress source
+    device_sources = AuthSources(device_vkh_set)
+    LOG.debug(f'device_sources: {device_sources.__dict__}\n')
+    return device_sources
     
 
 @pytest.fixture(scope='function')
-def auth_submit_station(
-        auth_submit_sk: PaymentSigningKey,
-        auth_nullifiers: AuthNullifiers, # TODO separate per station? or fn scope ok?
-        auth_submit_sources: AuthSources,
-    ) -> SubmitStation:
-    submit_station = SubmitStation(
-        auth_submit_sk,
-        auth_submit_sources,
-        auth_nullifiers
+def auth_device_station(
+        auth_device_sk: PaymentSigningKey,
+        auth_device_sources: AuthSources,
+    ) -> DeviceStation:
+    store = AuthNullifiers()
+    device_station = DeviceStation(
+        auth_device_sk,
+        auth_device_sources,
+        store,
     )
-    LOG.debug(f'submit_station: {submit_station.__dict__}\n')
-    return submit_station
+    LOG.debug(f'device_station: {device_station.__dict__}\n')
+    return device_station
