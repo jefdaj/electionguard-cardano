@@ -20,21 +20,25 @@ def test_device_station(auth_device_station: DeviceStation):
 
 
 def test_submit(auth_device_station: DeviceStation):
+    bid1 = b"ballot-xxxx1"
     cid1 = b"bafk...submit1"
-    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    vip1 = auth_device_station.submit(ballot_id=bid1, ballot_cid=cid1)
     LOG.debug(f'vip1: {vip1}')
     assert isinstance(vip1, AuthToken)
     assert vip1.kind == AuthKind.VOTE_IN_PROGRESS
 
 
 def test_spoil(auth_device_station: DeviceStation):
+    bid1 = b"ballot-xxxx1"
     cid1 = b"bafk...submit1"
-    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    vip1 = auth_device_station.submit(ballot_id=bid1, ballot_cid=cid1)
     LOG.debug(f'vip1: {vip1}')
+    bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...spoil1"
     iv1 = auth_device_station.challenge(
         vip_token = vip1,
         spoiled = True,
+        final_bid = bid2,
         final_cid = cid2,
     )
     LOG.debug(f'iv1: {iv1}')
@@ -43,13 +47,16 @@ def test_spoil(auth_device_station: DeviceStation):
 
 
 def test_cast(auth_device_station: DeviceStation):
+    bid1 = b"ballot-xxxx1"
     cid1 = b"bafk...submit1"
-    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    vip1 = auth_device_station.submit(ballot_id=bid1, ballot_cid=cid1)
     LOG.debug(f'vip1: {vip1}')
+    bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...cast1"
     iv1 = auth_device_station.challenge(
         vip_token = vip1,
         spoiled = False,
+        final_bid = bid2,
         final_cid = cid2,
     )
     LOG.debug(f'iv1: {iv1}')
@@ -58,19 +65,23 @@ def test_cast(auth_device_station: DeviceStation):
 
 
 def test_duplicate_challenge(auth_device_station: DeviceStation):
+    bid1 = b"ballot-xxxx1"
     cid1 = b"bafk...submit1"
-    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    vip1 = auth_device_station.submit(ballot_id=bid1, ballot_cid=cid1)
     LOG.debug(f'vip1: {vip1}')
+    bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...spoil1"
     iv1 = auth_device_station.challenge(
         vip_token = vip1,
         spoiled = True,
+        final_bid = bid2,
         final_cid = cid2,
     )
     with pytest.raises(PermissionError, match=r"token already spent"):
         iv2 = auth_device_station.challenge(
             vip_token = vip1,
             spoiled = True,
+            final_bid = bid2,
             final_cid = cid2,
         )
 
@@ -79,21 +90,25 @@ def test_wrong_issuer(auth_device_station: DeviceStation):
     other_sk = PaymentSigningKey.generate()
     other_sources = AuthSources(set())
     other_station = DeviceStation(other_sk, other_sources, AuthNullifiers())
+    bid1 = b"ballot-xxxx1"
     cid1 = b"bafk...submit1"
-    vip1 = other_station.submit(ballot_cid=cid1) # issued by unknown station
+    vip1 = other_station.submit(ballot_id=bid1, ballot_cid=cid1) # issued by unknown station
     LOG.debug(f'vip1: {vip1}')
+    bid2 = b"ballot-xxxx2"
     cid2 = b"bafk...spoil1"
     with pytest.raises(PermissionError, match=r"issuer not in trust set"):
         iv1 = auth_device_station.challenge(
             vip_token = vip1,
             spoiled = True,
+            final_bid = bid2,
             final_cid = cid2,
         )
 
 
 def test_roundtrip_vip_to_qr_str(auth_device_station: DeviceStation):
     cid1 = b"bafk...submit1"
-    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    bid1 = b"ballot-xxxx1"
+    vip1 = auth_device_station.submit(ballot_id=bid1, ballot_cid=cid1)
     LOG.debug(f'vip1: {vip1}')
     vip1_str = vip1.to_qr_str()
     LOG.debug(f'vip1_str: {vip1_str}')

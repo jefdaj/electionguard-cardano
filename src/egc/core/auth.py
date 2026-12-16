@@ -33,9 +33,9 @@ class AuthKind(IntEnum):
 
 # ---- canonical signing payload -------------------------------------------------
 def _signing_bytes(kind: int, jti: bytes, exp: int,
-                   issuer: bytes, cid: bytes) -> bytes:
+                   issuer: bytes, bid: bytes, cid: bytes) -> bytes:
     # deterministic CBOR array; excludes sig. Order matters.
-    return cbor2.dumps([int(kind), jti, int(exp), issuer, cid])
+    return cbor2.dumps([int(kind), jti, int(exp), issuer, bid, cid])
 
 
 class HexReprMixin:
@@ -54,13 +54,14 @@ class AuthToken(HexReprMixin):
     jti: bytes                 # 16 random bytes, the nullifier id
     exp: int                   # unix seconds
     issuer: bytes              # issuer Ed25519 pubkey (32 bytes)
+    bid: bytes = b""           # Ballot ID (raw bytes) when relevant, else empty
     cid: bytes = b""           # IPFS CID (raw bytes) when relevant, else empty
     sig: bytes = b""           # 64-byte Ed25519 signature
     # TODO one specific authorized device so they don't need a shared on chain nullifier set
 
     # ---- signing / verification ----
     def _payload(self) -> bytes:
-        return _signing_bytes(self.kind, self.jti, self.exp, self.issuer, self.cid)
+        return _signing_bytes(self.kind, self.jti, self.exp, self.issuer, self.bid, self.cid)
 
     def sign(self, sk: PaymentSigningKey) -> "AuthToken":
         self.sig = sk.sign(self._payload())
@@ -79,7 +80,7 @@ class AuthToken(HexReprMixin):
     # ---- QR (matches your existing pattern) ----
     def to_qr_str(self) -> str:
         blob = cbor2.dumps([
-            int(self.kind), self.jti, self.exp, self.issuer, self.cid, self.sig
+            int(self.kind), self.jti, self.exp, self.issuer, self.bid, self.cid, self.sig
         ])
         blob = base64.urlsafe_b64encode(blob).decode()
         qr_str = ':'.join([
@@ -97,9 +98,9 @@ class AuthToken(HexReprMixin):
         assert prefix[0] == 'egc'
         assert prefix[1] in ['oktovote', 'voteinprogress', 'ivoted']
         blob = words[2]
-        kind, jti, exp, issuer, cid, sig = cbor2.loads(
+        kind, jti, exp, issuer, bid, cid, sig = cbor2.loads(
             base64.urlsafe_b64decode(blob.encode()))
-        return cls(AuthKind(kind), jti, exp, issuer, cid, sig)
+        return cls(AuthKind(kind), jti, exp, issuer, bid, cid, sig)
 
 
 def token_prefix(tok: AuthToken) -> str:
@@ -179,11 +180,11 @@ class AuthStation:
         self.registry = registry
         self.nullifiers = nullifiers
 
-    def _issue(self, kind: AuthKind, cid: bytes = b"",
+    def _issue(self, kind: AuthKind, bid: bytes = b"", cid: bytes = b"",
                ttl: int = DEFAULT_TTL) -> AuthToken:
         return AuthToken(
             kind=kind, jti=os.urandom(16), exp=int(time.time()) + ttl,
-            issuer=self.pk, cid=cid,
+            issuer=self.pk, bid=bid, cid=cid,
         ).sign(self.sk)
 
     def _accept(self, tok: AuthToken, expected: AuthKind) -> AuthToken:
@@ -203,16 +204,16 @@ class DeviceStation(AuthStation):
     # TODO split into SubmitStation, ChallengeStation?
 
     # vote-in-progress
-    def submit(self, ballot_cid: bytes) -> AuthToken:
-        return self._issue(AuthKind.VOTE_IN_PROGRESS, cid=ballot_cid)
+    def submit(self, ballot_id: bytes, ballot_cid: bytes) -> AuthToken:
+        return self._issue(AuthKind.VOTE_IN_PROGRESS, bid=ballot_id, cid=ballot_cid)
 
     # vote-in-progress -> i-voted
     # TODO add optional ok-to-vote if spoiled
     def challenge(self, vip_token: AuthToken, spoiled: bool,
-            final_cid: bytes) -> AuthToken:
+            final_bid: bytes, final_cid: bytes) -> AuthToken:
         self._accept(vip_token, AuthKind.VOTE_IN_PROGRESS)    # consumes in-progress
         # ...record cast/spoil decision in ElectionGuard...
-        ivoted = self._issue(AuthKind.I_VOTED, cid=final_cid)
+        ivoted = self._issue(AuthKind.I_VOTED, bid=final_bid, cid=final_cid)
         # reissue = self._issue(AuthKind.OK_TO_VOTE) if spoiled else None
         # return ivoted, reissue
         return ivoted
