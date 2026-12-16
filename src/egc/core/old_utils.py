@@ -13,7 +13,6 @@ from electionguard.decryption_share import DecryptionShare
 from electionguard.election import CiphertextElectionContext
 from electionguard.encrypt import EncryptionDevice, EncryptionMediator, contest_from, generate_device_uuid
 from electionguard.key_ceremony import (CeremonyDetails, ElectionJointKey,ElectionKeyPair,ElectionPublicKey,ElectionPartialKeyBackup,ElectionPartialKeyVerification,combine_election_public_keys, generate_election_key_pair,generate_election_partial_key_backup,verify_election_partial_key_backup)
-from electionguard.manifest import Manifest, InternalManifest, Language
 from electionguard.tally import (CiphertextTally,PublishedCiphertextTally,PlaintextTally)
 from electionguard.type import GuardianId, BallotId
 from electionguard.utils import get_optional
@@ -210,52 +209,3 @@ def load_spoiled_shares(public_dir, guardian_count, spoiled_id):
         'spoiled_share', public_dir, guardian_count,
         spoiled_id=spoiled_id
     )
-
-
-### build electionguard objects ###
-
-
-# TODO rewrite if needed for below
-# TODO name something clearer in the context of referendum questions?
-def find_candidate_id(manifest: Manifest, candidate_name: str) -> Optional[str]:
-    candidate_name_en = Language(language='en', value=candidate_name)
-    for candidate in manifest.candidates:
-        for name_variant in candidate.name.text:
-            if name_variant == candidate_name_en:
-                return candidate.object_id
-    return None
-
-
-# TODO rewrite
-# TODO might as well make it uniform for building + verifying too, right?
-def build_ballot(
-        manifest: Manifest,
-        candidate_name: str,
-    ) -> PlaintextBallot:
-
-    ballot_id = f"ballot-{uuid.uuid1()}"
-    style_id  = 'ballot-style-01'
-
-    candidate_id = find_candidate_id(manifest, candidate_name)
-    selection_id = f'{candidate_id}-selection' # TODO clean this up!
-
-    # TODO any reason to include the non-chosen selections too here?
-    #      the example data sometimes does
-    selections = [
-        PlaintextBallotSelection(
-            vote=1,
-            is_placeholder_selection=False,
-            object_id=selection_id
-        )
-    ]
-
-    contests = [
-        PlaintextBallotContest(
-            object_id="referendum-pineapple",
-            ballot_selections=selections
-        )
-    ]
-
-    ballot = PlaintextBallot(ballot_id, style_id, contests)
-
-    return ballot

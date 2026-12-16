@@ -1,8 +1,4 @@
 import json
-import logging
-
-LOG = logging.getLogger(__name__)
-
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from functools import cached_property
