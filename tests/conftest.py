@@ -46,6 +46,7 @@ pytest_plugins = [
     "tests.env1_no_containers.fixtures.funder",
     "tests.env1_no_containers.fixtures.subchannels",
     "tests.env1_no_containers.fixtures.wallet",
+    "tests.env1_no_containers.fixtures.auth",
 
     # stage 2 fixtures
     "tests.env2_minimal_network.fixtures.tmp_root",
