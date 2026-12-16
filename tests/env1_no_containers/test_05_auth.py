@@ -19,11 +19,6 @@ def test_device_station(auth_device_station: DeviceStation):
     assert isinstance(auth_device_station, DeviceStation)
 
 
-# TODO to/from dict
-# TODO to/from qr str
-# TODO test nullifier store, trust registry
-
-
 def test_submit(auth_device_station: DeviceStation):
     cid1 = b"bafk...submit1"
     vip1 = auth_device_station.submit(ballot_cid=cid1)
@@ -60,3 +55,39 @@ def test_cast(auth_device_station: DeviceStation):
     LOG.debug(f'iv1: {iv1}')
     assert isinstance(iv1, AuthToken)
     assert iv1.kind == AuthKind.I_VOTED
+
+
+def test_duplicate_challenge(auth_device_station: DeviceStation):
+    cid1 = b"bafk...submit1"
+    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    LOG.debug(f'vip1: {vip1}')
+    cid2 = b"bafk...spoil1"
+    iv1 = auth_device_station.challenge(
+        vip_token = vip1,
+        spoiled = True,
+        final_cid = cid2,
+    )
+    with pytest.raises(PermissionError, match=r"token already spent"):
+        iv2 = auth_device_station.challenge(
+            vip_token = vip1,
+            spoiled = True,
+            final_cid = cid2,
+        )
+
+
+def test_wrong_issuer(auth_device_station: DeviceStation):
+    other_sk = PaymentSigningKey.generate()
+    other_sources = AuthSources(set())
+    other_station = DeviceStation(other_sk, other_sources, AuthNullifiers())
+    cid1 = b"bafk...submit1"
+    vip1 = other_station.submit(ballot_cid=cid1) # issued by unknown station
+    LOG.debug(f'vip1: {vip1}')
+    cid2 = b"bafk...spoil1"
+    with pytest.raises(PermissionError, match=r"issuer not in trust set"):
+        iv1 = auth_device_station.challenge(
+            vip_token = vip1,
+            spoiled = True,
+            final_cid = cid2,
+        )
+
+# TODO to/from qr str (one each type)
