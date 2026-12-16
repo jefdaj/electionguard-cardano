@@ -1,5 +1,5 @@
 import click
-from egc_app.cli.utils import RoleAwareGroup
+from egc_app.cli.utils import *
 from egc.core.utils import make_log_call
 import logging
 

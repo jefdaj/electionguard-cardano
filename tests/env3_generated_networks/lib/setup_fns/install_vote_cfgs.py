@@ -9,6 +9,7 @@ from ....lib.json_utils import fancy_dumps, fancy_raw
 LOG = logging.getLogger(__name__)
 
 
+# TODO rename ballot config?
 def install_vote_cfg(
         cfg: ResolvedTestConfig,
         device_number: int,
@@ -34,6 +35,7 @@ def install_vote_cfg(
     out.write_text(txt)
 
 
+# TODO rename ballot configs?
 def install_vote_cfgs(cfg: ResolvedTestConfig):
     """Install a JSON file per scripted vote, splitting them amongst encryption devices.
     Based on old election.py vote_commit_all."""

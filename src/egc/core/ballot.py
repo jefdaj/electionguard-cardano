@@ -1,5 +1,8 @@
+from dataclasses import dataclass, asdict
 import electionguard as eg
 from .utils import make_log_call, reverse_lookup
+import json
+from typing import Self
 import logging
 
 
@@ -9,6 +12,9 @@ import logging
 
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
+
+
+### util functions ###
 
 
 def _question_strs_by_id(manifest: eg.Manifest) -> dict[str, str]:
@@ -69,25 +75,40 @@ def _answer_strs_by_question_str(manifest: eg.Manifest) -> dict[str, list[str]]:
     }
 
 
-def build_ballot(
-        manifest: eg.Manifest,
-        # question_str: str,
-        # answer_str: str,
-        answer_strs_by_question_str: dict[str, str],
-    ) -> eg.PlaintextBallot:
+### simplified ballot types with to_eg conversion methods ###
 
-    LOG_CALL()
 
-    q_strs = _question_strs_by_id(manifest)       ; LOG.debug(f'q_strs: {q_strs}')
-    a_strs = _answer_strs_by_id(manifest)         ; LOG.debug(f'a_strs: {a_strs}')
-    q_to_a = _answer_ids_by_question_id(manifest) ; LOG.debug(f'q_to_a: {q_to_a}')
+@dataclass(frozen=True, slots=True)
+class EgcVote:
+    "Simple vote in human readable + serializable form."
 
-    contests = []
-    for (question_str, answer_str) in answer_strs_by_question_str.items():
-        LOG.debug(f'question_str: {question_str}')
-        LOG.debug(f'answer_str: {answer_str}')
+    question: str
+    answer: str
 
-        candidate_id = reverse_lookup(a_strs, answer_str)
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Self:
+        assert isinstance(data, dict)
+        return cls(
+            question = data['question'],
+            answer = data['answer'],
+        )
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), indent=2) # TODO fancy it up?
+
+    @classmethod
+    def from_json(cls, data: str) -> Self:
+        assert isinstance(data, str)
+        return cls.from_dict(
+            json.loads(data)
+        )
+
+    def to_eg(self, manifest: eg.Manifest) -> eg.PlaintextBallotContest:
+
+        candidate_id = reverse_lookup(a_strs, self.answer)
         LOG.debug(f'candidate_id: {candidate_id}')
 
         selection_id = f'{candidate_id}-selection'
@@ -102,9 +123,9 @@ def build_ballot(
                 object_id=selection_id
             )
         ]
-        LOG.debug(f'selections: {selections}') # TODO don't print in production
+        LOG.debug(f'selections: {selections}')
 
-        contest_id = reverse_lookup(q_strs, question_str)
+        contest_id = reverse_lookup(q_strs, self.question)
         LOG.debug(f'contest_id: {contest_id}')
 
         contest = eg.PlaintextBallotContest(
@@ -113,17 +134,62 @@ def build_ballot(
         )
         LOG.debug(f'contest: {contest}')
 
-        contests.append(contest)
+        return contest
 
-    LOG.debug(f'contests: {contests}') # TODO don't print in production
 
-    ballot_id = f"ballot-{uuid.uuid1()}"
-    LOG.debug(f'ballot_id: {ballot_id}')
+# TODO rename EgcVotes?
+@dataclass(frozen=True, slots=True)
+class EgcBallot:
+    "Simple ballot in human readable + serializable form."
+    # TODO should it have a built-in UUID?
 
-    style_id  = 'ballot-style-01'
-    LOG.debug(f'style_id: {style_id}')
+    votes: tuple[EgcVote, ...]
 
-    ballot = eg.PlaintextBallot(ballot_id, style_id, contests)
-    LOG.debug(f'ballot: {ballot}') # TODO don't print in production
+    def to_dict(self) -> dict:
+        return asdict(self)
 
-    return ballot
+    @classmethod
+    def from_dict(cls, data: dict) -> Self:
+        assert isinstance(data, dict)
+        assert isinstance(data['votes'], tuple) or isinstance(data['votes'], list)
+        votes = []
+        for v in data['votes']:
+            votes.append(EgcVote.from_dict(v))
+        return cls(
+            votes = tuple(votes)
+        )
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict()) # TODO fancy it up
+
+    @classmethod
+    def from_json(cls, data: str) -> Self:
+        assert isinstance(data, str)
+        return cls.from_dict(cls, json.loads(data)) # TODO fancy it up
+
+    def to_eg(self, manifest: eg.Manifest) -> eg.PlaintextBallot:
+        LOG_CALL()
+
+        q_strs = _question_strs_by_id(manifest)       ; LOG.debug(f'q_strs: {q_strs}')
+        a_strs = _answer_strs_by_id(manifest)         ; LOG.debug(f'a_strs: {a_strs}')
+        q_to_a = _answer_ids_by_question_id(manifest) ; LOG.debug(f'q_to_a: {q_to_a}')
+
+        contests = []
+        for v in self.votes:
+            c = v.to_eg(manifest)
+            LOG.debug(f'contest: {c}')
+            contests.append(c)
+
+        LOG.debug(f'contests: {contests}')
+
+        ballot_id = f"ballot-{uuid.uuid1()}" # TODO how should this work? unique each time?
+        LOG.debug(f'ballot_id: {ballot_id}')
+
+        style_id  = 'ballot-style-01'
+        LOG.debug(f'style_id: {style_id}')
+
+        ballot = eg.PlaintextBallot(ballot_id, style_id, contests)
+        LOG.debug(f'ballot: {ballot}')
+
+        # TODO validate ballot here?
+        return ballot
