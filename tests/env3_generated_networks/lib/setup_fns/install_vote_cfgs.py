@@ -26,7 +26,7 @@ def install_vote_cfg(
         # 'spoil': spoil,
     }
     LOG.debug(f'vote: {vote}')
-    name = f'spoil_{vote_number}' if spoil else f'cast_{vote_number}'
+    name = f'spoil-{vote_number}' if spoil else f'cast-{vote_number}'
     out = (config_dir / name).with_suffix('.json')
     LOG.debug(f'out: {out}')
     txt = fancy_dumps(vote)
