@@ -2,8 +2,10 @@ from fastapi import APIRouter
 from . import config, node, election, wallet, phase, collateral, channel, ceremony, records, manifest, ipfs
 from . import device
 from . import summary
+from . import ballot
 
 router = APIRouter(prefix="/api")
+router.include_router(ballot.router)
 router.include_router(config.router)
 router.include_router(device.router)
 router.include_router(node.router)

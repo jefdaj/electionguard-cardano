@@ -269,3 +269,9 @@ class Client:
     async def summary_post(self):
         resp = await self._c.post('/summary')
         handle_http_errors(resp)
+
+    async def ballot_list(self) -> list[str]:
+        resp = await self._c.get("/ballot") # TODO /list?
+        resp = handle_http_errors(resp)
+        recs = schemas.BallotListOut.model_validate(resp.json())
+        return recs
