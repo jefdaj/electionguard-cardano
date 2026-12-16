@@ -23,3 +23,13 @@ def test_submit_station(auth_submit_station: SubmitStation):
     assert isinstance(auth_submit_station, SubmitStation)
 
 
+# TODO to/from dict
+# TODO to/from qr str
+# TODO test nullifier store, trust registry
+
+def test_issue_vote_in_progress(auth_submit_station: SubmitStation):
+    cid1 = b"bafk...submit1"
+    vip1 = auth_submit_station.submit(ballot_cid=cid1)
+    LOG.debug(f'vip1: {vip1}')
+    assert isinstance(vip1, AuthToken)
+    assert vip1.kind == AuthKind.VOTE_IN_PROGRESS

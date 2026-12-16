@@ -11,11 +11,6 @@ import logging
 LOG = logging.getLogger(__name__)
 
 
-# TODO to/from dict
-# TODO to/from qr str
-# TODO test nullifier store, trust registry
-
-
 # TODO where should these live?
 pk  = lambda sk: PaymentVerificationKey.from_signing_key(sk).payload
 vkh = lambda sk: PaymentVerificationKey.from_primitive(pk(sk)).hash()
