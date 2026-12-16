@@ -33,6 +33,13 @@ LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
+def reverse_lookup(dct: dict, val: str):
+    for (k, v) in dct.items():
+        if v == val:
+            return k
+    raise KeyError(f'no key found with val "{str}"') # TODO ValueError? Something else?
+
+
 # monkeypatch to work around:
 # https://github.com/qlustered/deepdiff/issues/472
 # TODO contribute upstream
