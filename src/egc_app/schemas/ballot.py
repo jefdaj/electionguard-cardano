@@ -9,6 +9,7 @@ class BallotListOut(BaseModel):
     question: str
     answers: list[str]
     # TODO handle multiple contests
+    # TODO handle no contests yet (manifest not published)
 
 
 class BallotSubmit(BaseModel):

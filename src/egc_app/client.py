@@ -273,5 +273,5 @@ class Client:
     async def ballot_list(self) -> list[str]:
         resp = await self._c.get("/ballot") # TODO /list?
         resp = handle_http_errors(resp)
-        recs = schemas.BallotListOut.model_validate(resp.json())
-        return recs
+        ballots = schemas.BallotListOut.model_validate(resp.json())
+        return ballots

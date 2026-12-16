@@ -3,8 +3,9 @@ from fastapi import APIRouter, Depends, Response
 from egc_app.server.state import get_state
 from egc_app import schemas
 # from egc import CeremonyDetails
-# from egc.core.plutus.types import record
+from egc.core.plutus.types import record
 # from electionguard import key_ceremony as eg_ceremony
+from fastapi import HTTPException
 
 
 import logging
@@ -16,15 +17,22 @@ router = APIRouter(prefix="/ballot")
 
 @router.get("")
 async def ballot_list(state=Depends(get_state)):
-    # TODO what to throw/return if no manifest yet?
-    s = state.node.store
-    metadata = record.CeremonyDetails()
-    obj = eg_ceremony.CeremonyDetails(
-        number_of_guardians = data.number_of_guardians,
-        quorum = data.quorum,
-    )
-    s.save_record_posting(metadata, obj)
-    return Response(status_code=201)
+    # s = state.node.store
+    # metadata = record.CeremonyDetails()
+    # obj = eg_ceremony.CeremonyDetails(
+        # number_of_guardians = data.number_of_guardians,
+        # quorum = data.quorum,
+    # )
+    # s.save_record_posting(metadata, obj)
+    # return Response(status_code=201)
+
+    try:
+        manifest = state.node.store.load_verified_record_by_metadata(
+            record.Manifest()
+        )
+        LOG.debug(f'manifest: {manifest}')
+    except TimeoutError:
+        raise HTTPException(404) # TODO 409? something else?
 
 
 @router.get("")
