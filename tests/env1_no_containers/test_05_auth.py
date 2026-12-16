@@ -90,4 +90,13 @@ def test_wrong_issuer(auth_device_station: DeviceStation):
             final_cid = cid2,
         )
 
-# TODO to/from qr str (one each type)
+
+def test_roundtrip_vip_to_qr_str(auth_device_station: DeviceStation):
+    cid1 = b"bafk...submit1"
+    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    LOG.debug(f'vip1: {vip1}')
+    vip1_str = vip1.to_qr_str()
+    LOG.debug(f'vip1_str: {vip1_str}')
+    vip1_rt = AuthToken.from_qr_str(vip1_str)
+    LOG.debug(f'vip1_rt: {vip1_rt}')
+    assert vip1 == vip1_rt
