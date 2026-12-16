@@ -33,9 +33,9 @@ class AuthKind(IntEnum):
 
 # ---- canonical signing payload -------------------------------------------------
 def _signing_bytes(kind: int, jti: bytes, exp: int,
-                   issuer: bytes, bid: bytes, cid: bytes) -> bytes:
+                   issuer: bytes, recipient: bytes, bid: bytes, cid: bytes) -> bytes:
     # deterministic CBOR array; excludes sig. Order matters.
-    return cbor2.dumps([int(kind), jti, int(exp), issuer, bid, cid])
+    return cbor2.dumps([int(kind), jti, int(exp), issuer, recipient, bid, cid])
 
 
 class HexReprMixin:
@@ -54,6 +54,10 @@ class AuthToken(HexReprMixin):
     jti: bytes                 # 16 random bytes, the nullifier id
     exp: int                   # unix seconds
     issuer: bytes              # issuer Ed25519 pubkey (32 bytes)
+
+    # TODO use pubkey here? not sure it matters since ids will come from on chain
+    recipient: bytes           # recipient ChannelId (raw bytes), to prevent double-spends
+
     bid: bytes = b""           # Ballot ID (raw bytes) when relevant, else empty
     cid: bytes = b""           # IPFS CID (raw bytes) when relevant, else empty
     sig: bytes = b""           # 64-byte Ed25519 signature
@@ -61,7 +65,15 @@ class AuthToken(HexReprMixin):
 
     # ---- signing / verification ----
     def _payload(self) -> bytes:
-        return _signing_bytes(self.kind, self.jti, self.exp, self.issuer, self.bid, self.cid)
+        return _signing_bytes(
+            self.kind,
+            self.jti,
+            self.exp,
+            self.issuer,
+            self.recipient,
+            self.bid,
+            self.cid
+        )
 
     def sign(self, sk: PaymentSigningKey) -> "AuthToken":
         self.sig = sk.sign(self._payload())
@@ -80,7 +92,14 @@ class AuthToken(HexReprMixin):
     # ---- QR (matches your existing pattern) ----
     def to_qr_str(self) -> str:
         blob = cbor2.dumps([
-            int(self.kind), self.jti, self.exp, self.issuer, self.bid, self.cid, self.sig
+            int(self.kind),
+            self.jti,
+            self.exp,
+            self.issuer,
+            self.recipient,
+            self.bid,
+            self.cid,
+            self.sig
         ])
         blob = base64.urlsafe_b64encode(blob).decode()
         qr_str = ':'.join([
@@ -98,9 +117,9 @@ class AuthToken(HexReprMixin):
         assert prefix[0] == 'egc'
         assert prefix[1] in ['oktovote', 'voteinprogress', 'ivoted']
         blob = words[2]
-        kind, jti, exp, issuer, bid, cid, sig = cbor2.loads(
+        kind, jti, exp, issuer, recipient, bid, cid, sig = cbor2.loads(
             base64.urlsafe_b64decode(blob.encode()))
-        return cls(AuthKind(kind), jti, exp, issuer, bid, cid, sig)
+        return cls(AuthKind(kind), jti, exp, issuer, recipient, bid, cid, sig)
 
 
 def token_prefix(tok: AuthToken) -> str:
@@ -173,18 +192,26 @@ DEFAULT_TTL = 15 * 60  # seconds
 
 
 class AuthStation:
-    def __init__(self, sk: PaymentSigningKey, registry: AuthSources,
-                 nullifiers: AuthNullifiers):
+    def __init__(
+            self,
+            sk: PaymentSigningKey,
+            registry: AuthSources,
+            nullifiers: AuthNullifiers,
+            own_channel_id: bytes,
+            recipient_channel_id: bytes
+        ):
         self.sk = sk
         self.pk = PaymentVerificationKey.from_signing_key(sk).payload  # 32 bytes
         self.registry = registry
         self.nullifiers = nullifiers
+        self.own_channel_id = own_channel_id
+        self.recipient_channel_id = recipient_channel_id # TODO only one set at creation, right?
 
     def _issue(self, kind: AuthKind, bid: bytes = b"", cid: bytes = b"",
                ttl: int = DEFAULT_TTL) -> AuthToken:
         return AuthToken(
             kind=kind, jti=os.urandom(16), exp=int(time.time()) + ttl,
-            issuer=self.pk, bid=bid, cid=cid,
+            issuer=self.pk, recipient=self.recipient_channel_id, bid=bid, cid=cid,
         ).sign(self.sk)
 
     def _accept(self, tok: AuthToken, expected: AuthKind) -> AuthToken:
@@ -193,6 +220,8 @@ class AuthStation:
             raise PermissionError(f"expected {expected}, got {tok.kind}")
         if not self.nullifiers.spend(tok.jti):   # atomic single-use
             raise PermissionError("token already spent")
+        if tok.recipient != self.own_channel_id:
+            raise PermissionError("token intended for another recipient")
         if not tok.verify():
             raise ValueError("bad signature")
         if tok.expired():
