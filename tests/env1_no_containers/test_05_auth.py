@@ -45,3 +45,18 @@ def test_spoil(auth_device_station: DeviceStation):
     LOG.debug(f'iv1: {iv1}')
     assert isinstance(iv1, AuthToken)
     assert iv1.kind == AuthKind.I_VOTED
+
+
+def test_cast(auth_device_station: DeviceStation):
+    cid1 = b"bafk...submit1"
+    vip1 = auth_device_station.submit(ballot_cid=cid1)
+    LOG.debug(f'vip1: {vip1}')
+    cid2 = b"bafk...cast1"
+    iv1 = auth_device_station.challenge(
+        vip_token = vip1,
+        spoiled = False,
+        final_cid = cid2,
+    )
+    LOG.debug(f'iv1: {iv1}')
+    assert isinstance(iv1, AuthToken)
+    assert iv1.kind == AuthKind.I_VOTED
