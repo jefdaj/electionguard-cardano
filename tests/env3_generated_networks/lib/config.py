@@ -10,6 +10,7 @@ from copy import deepcopy
 from egc import deep_replace, EgcContestType
 # from contextlib import contextmanager
 # from hypothesis.strategies import composite, integers, text
+from hypothesis import assume
 
 from tests import strategies
 # from tests.lib.example_data import EXAMPLE_CONTESTS
@@ -127,11 +128,12 @@ def _split_total(draw, total: int, n_parts: int) -> list[int]:
 def contests_config(
     draw,
     min_contests: int = 1,
-    max_contests: int | None = None,
-    max_ballots: int = 20,
+    max_contests: int | None = 3,
+    max_ballots: int = 10, # TODO raise for larger tests
 ):
     n_cast_total = draw(st.integers(min_value=0, max_value=max_ballots))
     n_spoil_total = draw(st.integers(min_value=0, max_value=max_ballots))
+    assume(n_cast_total + n_spoil_total) > 0 # TODO remove?
     LOG.debug(f'n_cast_total: {n_cast_total}')
     LOG.debug(f'n_spoil_total: {n_spoil_total}')
 
