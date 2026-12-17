@@ -1,6 +1,7 @@
 import click
 from egc_app.cli.utils import *
 from egc.core.utils import make_log_call
+from egc import *
 import logging
 
 
@@ -32,9 +33,9 @@ def list_():
 
 # TODO i guess this also needs a schema to transfer -> server?
 @ballot.command(roles=['device'])
-@multi_load('ballot', BallotConfig, ['json']) # TODO move to core I guess?
+@multi_load('ballot', EgcBallot, ['json'])
 @multi_save_arg("token", ["cam", "png", "txt", "json"])
-def submit(ballot: BallotConfig, token: MultiIOArg):
+def submit(ballot: EgcBallot, token: MultiIOArg):
     "Note that this only saves the file. You need to `egc records post` to post a batch."
     LOG_CALL()
     raise NotImplementedError
@@ -44,14 +45,14 @@ def submit(ballot: BallotConfig, token: MultiIOArg):
 # TODO i guess this also needs a schema to transfer -> server?
 # TODO and this one will need to/from qr str eventually; might as well be now
 @ballot.command(roles=['device'])
-@multi_load("token", Token, ["cam", "png", "txt", "json"]) # TODO core or cli app? elsewhere?
-def cast(token: Token):
+@multi_load("vip", AuthToken, ["cam", "png", "txt", "json"])
+def cast(vip: AuthToken):
     LOG_CALL()
     raise NotImplementedError
 
 
 @ballot.command(roles=['device'])
-@multi_load("token", Token, ["cam", "png", "txt", "json"]) # TODO core or cli app? elsewhere?
-def spoil(token: Token):
+@multi_load("vip", AuthToken, ["cam", "png", "txt", "json"])
+def spoil(vip: AuthToken):
     LOG_CALL()
     raise NotImplementedError
