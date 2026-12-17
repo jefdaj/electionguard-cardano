@@ -80,7 +80,7 @@ def _answer_strs_by_question_str(manifest: eg.Manifest) -> dict[str, list[str]]:
 
 @dataclass(frozen=True, slots=True)
 class EgcVote:
-    "Simple vote in human readable + serializable form."
+    "Single vote (one contest) in human readable + serializable form."
 
     question: str
     answer: str
@@ -140,7 +140,7 @@ class EgcVote:
 # TODO rename EgcVotes?
 @dataclass(frozen=True, slots=True)
 class EgcBallot:
-    "Simple ballot in human readable + serializable form."
+    "Simple ballot (multiple contests) in human readable + serializable form."
     # TODO should it have a built-in UUID?
 
     votes: tuple[EgcVote, ...]

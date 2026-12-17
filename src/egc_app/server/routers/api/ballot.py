@@ -31,6 +31,8 @@ async def ballot_list(state=Depends(get_state)):
             record.Manifest()
         )
         LOG.debug(f'manifest: {manifest}')
+        # TODO finish this
+        raise NotImplementedError
     except TimeoutError:
         raise HTTPException(404) # TODO 409? something else?
 
