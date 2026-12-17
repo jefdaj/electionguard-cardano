@@ -623,7 +623,12 @@ contest_size = lambda c: (len(c['answers']), len(c['question']))
 EXAMPLE_CONTESTS.sort(key=contest_size)
 
 
-def example_contest_dicts(*, min_size=0, max_size=None):
+def example_contest_dicts():
+    "A single contest dict from EXAMPLE_CONTESTS."
+    return st.sampled_from(EXAMPLE_CONTESTS).map(copy.deepcopy)
+
+
+def example_contest_dict_lists(*, min_size=0, max_size=None):
     "A list of distinct contest dicts drawn from EXAMPLE_CONTESTS."
     return st.lists(
         st.sampled_from(EXAMPLE_CONTESTS),
@@ -635,7 +640,7 @@ def example_contest_dicts(*, min_size=0, max_size=None):
 
 # TODO use this
 # TODO allow zero size?
-def synthetic_contest_dicts(*, min_size=1, max_size=5):
+def synthetic_contest_dict_lists(*, min_size=1, max_size=5):
     "Generated contest dicts to find edge cases."
     name = st.text(min_size=1, max_size=40)
     contest = st.fixed_dictionaries({

@@ -176,6 +176,7 @@ class EgcBallot:
 
         contests = []
         for v in self.votes:
+            LOG.debug(f'vote: {v}')
             c = v.to_eg(manifest)
             LOG.debug(f'contest: {c}')
             contests.append(c)

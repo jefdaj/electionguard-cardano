@@ -1,3 +1,3 @@
-from .contest_dicts import example_contest_dicts, synthetic_contest_dicts
+from .contest_dicts import example_contest_dicts, synthetic_contest_dict_lists
 from .manifests import manifests
-from .ballots import votes, ballots, manifest_ballot_pairs, manifest_ballot_list_pairs
+from .ballots import votes, ballots, ballot_lists, manifest_ballot_pairs, manifest_ballot_list_pairs

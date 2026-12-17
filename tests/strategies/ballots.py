@@ -1,6 +1,6 @@
 from hypothesis import strategies as st
 from egc import EgcBallot
-from .contest_dicts import example_contest_dicts
+from .contest_dicts import example_contest_dicts, example_contest_dict_lists
 from .manifests import manifest_from_contests
 
 
@@ -10,40 +10,55 @@ Interactive usage:
 >>> from pprint import pprint
 >>> pprint(s.manifest_ballot_list_pairs().example())
 (EgcManifest(contests=[EgcContest(type=<EgcContestType.office: 'office'>,
-                                  question='Kgotla Chief',
-                                  answers=['Khama III',
-                                           'Sechele I',
-                                           'Bathoen I',
-                                           'Seretse Khama']),
+                                  question='President of the United States',
+                                  answers=['Selina Meyer',
+                                           'Jonah Ryan',
+                                           "Bill O'Brien",
+                                           'Tom James']),
                        EgcContest(type=<EgcContestType.office: 'office'>,
-                                  question='President of the Continental '
-                                           'Congress',
-                                  answers=['John Hancock',
-                                           'Peyton Randolph',
-                                           'Henry Laurens',
-                                           'John Jay'])]),
- [EgcBallot(votes=[{'answer': 'Seretse Khama', 'question': 'Kgotla Chief'},
-                   {'answer': 'John Hancock',
-                    'question': 'President of the Continental Congress'}]),
-  EgcBallot(votes=[{'answer': 'Khama III', 'question': 'Kgotla Chief'},
-                   {'answer': 'Peyton Randolph',
-                    'question': 'President of the Continental Congress'}]),
-  EgcBallot(votes=[{'answer': 'Sechele I', 'question': 'Kgotla Chief'},
-                   {'answer': 'Henry Laurens',
-                    'question': 'President of the Continental Congress'}]),
-  EgcBallot(votes=[{'answer': 'Seretse Khama', 'question': 'Kgotla Chief'},
-                   {'answer': 'Peyton Randolph',
-                    'question': 'President of the Continental Congress'}])])
+                                  question='Soviet Deputy of the Petrograd '
+                                           'Council',
+                                  answers=['Leon Trotsky',
+                                           'Nikolai Chkheidze',
+                                           'Alexander Kerensky',
+                                           'Matvei Skobelev']),
+                       EgcContest(type=<EgcContestType.office: 'office'>,
+                                  question='President of the Twelve Colonies',
+                                  answers=['Laura Roslin',
+                                           'Gaius Baltar',
+                                           'Tom Zarek',
+                                           'Wallace Gray'])]),
+ [EgcBallot(votes=[{'answer': 'Jonah Ryan',
+                    'question': 'President of the United States'},
+                   {'answer': 'Matvei Skobelev',
+                    'question': 'Soviet Deputy of the Petrograd Council'},
+                   {'answer': 'Gaius Baltar',
+                    'question': 'President of the Twelve Colonies'}]),
+  EgcBallot(votes=[{'answer': 'Selina Meyer',
+                    'question': 'President of the United States'},
+                   {'answer': 'Nikolai Chkheidze',
+                    'question': 'Soviet Deputy of the Petrograd Council'},
+                   {'answer': 'Wallace Gray',
+                    'question': 'President of the Twelve Colonies'}]),
+  EgcBallot(votes=[{'answer': 'Selina Meyer',
+                    'question': 'President of the United States'},
+                   {'answer': 'Matvei Skobelev',
+                    'question': 'Soviet Deputy of the Petrograd Council'},
+                   {'answer': 'Tom Zarek',
+                    'question': 'President of the Twelve Colonies'}])])
 
 """
 
-# TODO should this be named votes?
-# TODO remove if unused
 @st.composite
-def votes(draw, contests: list[dict]):
-    "One random (question, answer) pair from a given non-empty list of contests."
-    contest = draw(st.sampled_from(contests))
-    answer = draw(st.sampled_from(contst['answers']))
+def votes(
+        draw,
+        *,
+        contest=None,
+    ):
+    "One random (question, answer) pair drawn from a particular contest."
+    if contest is None:
+        contest = draw(example_contest_dicts())
+    answer = draw(st.sampled_from(contest['answers']))
     return {
         'question': contest['question'],
         'answer': answer
@@ -52,46 +67,70 @@ def votes(draw, contests: list[dict]):
 
 # TODO allow_undervote
 @st.composite
-def ballots(draw, contests: list[dict], *, allow_undervote=False):
+def ballots(
+        draw,
+        *,
+        contests=None,
+        allow_undervote=False,
+    ):
     "One ballot with a random vote per contest. Contests correspond to a manifest."
+    if contests is None:
+        contests = draw(example_contest_dict_lists(min_size=1))
     ballot = []
     for c in contests:
         if allow_undervote and draw(st.booleans()):
             continue
-        ballot.append({
-            'question': c['question'],
-            'answer': draw(st.sampled_from(c['answers'])),
-        })
+        ballot.append(
+            draw(votes(contest=c))
+        )
     return EgcBallot(votes=ballot)
-
-
-def ballot_lists(contests, *, allow_undervote=False, min_size=1, max_size=5):
-    "Many ballots for the same contests."
-    return st.lists(
-        ballots(contests, allow_undervote=allow_undervote),
-        min_size=min_size, max_size=max_size,
-    )
 
 
 @st.composite
 def manifest_ballot_pairs(
     draw,
-    contests=example_contest_dicts(min_size=1),
     *,
+    contests=example_contest_dict_lists(min_size=1),
     allow_undervote=False
 ):
     "A random manifest and a single ballot consistent with it."
     cs = draw(contests)
     m = manifest_from_contests(cs)
-    b = draw(ballots(cs, allow_undervote=allow_undervote))
+    b = draw(ballots(
+        contests=cs,
+        allow_undervote=allow_undervote
+    ))
     return (m, b)
+
+
+@st.composite
+def ballot_lists(
+        draw,
+        *,
+        # contests=example_contest_dict_lists(min_size=1),
+        contests=None,
+        allow_undervote=False,
+        min_size=1,
+        max_size=5
+    ):
+    "Many ballots for the same contests."
+    if contests is None:
+        cs = draw(contests)
+    else:
+        cs = contests
+    bs = draw(st.lists(
+        ballots(contests=cs, allow_undervote=allow_undervote),
+        min_size=min_size,
+        max_size=max_size,
+    ))
+    return bs
 
 
 @st.composite
 def manifest_ballot_list_pairs(
     draw,
-    contests=example_contest_dicts(min_size=1),
     *,
+    contests=example_contest_dict_lists(min_size=1),
     allow_undervote=False,
     min_ballots=1,
     max_ballots=5,
@@ -100,7 +139,9 @@ def manifest_ballot_list_pairs(
     cs = draw(contests)
     m  = manifest_from_contests(cs)
     bs = draw(ballot_lists(
-        cs, allow_undervote=allow_undervote,
-        min_size=min_ballots, max_size=max_ballots,
+        contests=cs,
+        allow_undervote=allow_undervote,
+        min_size=min_ballots,
+        max_size=max_ballots,
     ))
     return (m, bs)

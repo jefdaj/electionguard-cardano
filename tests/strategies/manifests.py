@@ -1,6 +1,6 @@
 from hypothesis import strategies as st
 from egc import EgcContest, EgcManifest
-from .contest_dicts import example_contest_dicts
+from .contest_dicts import example_contest_dict_lists
 
 
 """
@@ -17,5 +17,5 @@ def manifest_from_contests(contests: list[dict]) -> EgcManifest:
 
 
 # TODO also from synthetic_contest_dicts
-def manifests(contests=example_contest_dicts()):
+def manifests(contests=example_contest_dict_lists()):
     return contests.map(manifest_from_contests)
