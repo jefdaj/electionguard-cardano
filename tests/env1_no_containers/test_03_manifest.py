@@ -22,7 +22,5 @@ def test_roundtrip_manifest_to_json(egc_manifest: EgcManifest):
 @settings(max_examples = 1_000)
 def test_validate_manifest_json(egc_manifest: EgcManifest):
     eg_manifest = egc_manifest.to_eg()
-    # eg_json_str = json.dumps( egc_manifest.to_eg_dict() )
-    # eg_manifest = eg.serialize.from_raw(eg.Manifest, eg_json_str)
     assert isinstance(eg_manifest, eg.Manifest)
     assert eg_manifest.is_valid()

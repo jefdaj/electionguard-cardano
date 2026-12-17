@@ -11,7 +11,7 @@ def cfg_submit_votes(draw):
     cfg = draw( cfg_post_manifest_base() )
     cfg = append_config_fn_name(cfg)
     cfg = append_setup_fns(cfg, [
-        FnCallConfig(name = 'install_vote_cfgs', args = ()),
+        FnCallConfig(name = 'install_ballot_cfgs', args = ()),
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (

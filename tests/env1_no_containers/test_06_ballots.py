@@ -1,30 +1,35 @@
 import pytest
 import json
 import electionguard as eg
-from egc import EgcManifest, EgcContest
+from egc import EgcManifest, EgcVote, EgcBallot
 from hypothesis import given, settings
 from hypothesis import strategies as st
-# from ..lib.example_data import EXAMPLE_CONTESTS
 from .. import strategies
 from ..lib.json_utils import assert_json_roundtrip
-
 import logging
+
+
 LOG = logging.getLogger(__name__)
 
 
-# @given(contests = st.lists(
-#     st.sampled_from(EXAMPLE_CONTESTS),
-#     unique_by = lambda c: c['question'])
-# )
-# @settings(max_examples = 1_000)
-# def test_roundtrip_manifest_to_json(contests: list[dict]):
-#     LOG.debug(f'contests: {contests}')
-#     # egc_manifest = EgcManifest(
-#         # contests = [EgcContest.from_dict(c) for c in contests]
-#     # )
-#     # assert_json_roundtrip(egc_manifest)
-#     raise NotImplementedError
-# 
+@given(vote=strategies.votes())
+@settings(max_examples = 1_000)
+def test_construct_vote(vote: EgcVote):
+    assert isinstance(vote, EgcVote)
 
-# TODO test creating EgcBallot from contests
-# TODO test build_ballot (create EG ballot from EGC ballot)
+
+@given(ballot=strategies.ballots())
+@settings(max_examples = 1_000)
+def test_construct_ballot(ballot: EgcBallot):
+    assert isinstance(ballot, EgcBallot)
+
+
+@given(pair=strategies.manifest_ballot_pairs())
+@settings(max_examples = 1_000)
+def test_ballot_to_eg(pair: tuple[EgcManifest, EgcBallot]):
+    (manifest, ballot) = pair
+    assert isinstance(manifest, EgcManifest)
+    assert isinstance(ballot, EgcBallot)
+    eg_manifest = manifest.to_eg()
+    eg_ballot = ballot.to_eg(manifest=eg_manifest)
+    assert isinstance(eg_ballot, eg.PlaintextBallot)
