@@ -1,6 +1,12 @@
 from hypothesis import strategies as st
 from egc import EgcContest, EgcManifest
-from .contest_dicts import manifest_from_contests
+from .contest_dicts import example_contest_dicts
+
+
+"""
+Interactive usage:
+    manifests().example()
+"""
 
 
 def manifest_from_contests(contests: list[dict]) -> EgcManifest:

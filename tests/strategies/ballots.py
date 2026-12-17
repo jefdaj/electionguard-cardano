@@ -3,6 +3,12 @@ from .contest_dicts import example_contest_dicts
 from .manifests import manifest_from_contests
 
 
+"""
+Interactive usage:
+    manifests_with_ballots().example()
+"""
+
+
 @st.composite
 def votes(draw, contests: list[dict]):
     "One random (question, answer) pair from a given non-empty list of contests."
@@ -25,7 +31,7 @@ def ballots(draw, contests: list[dict], *, allow_undervote=False):
             continue
         ballot.append({
             'question': c['question'],
-            'ansswer': draw(st.sampled_from(c['answers'])),
+            'answer': draw(st.sampled_from(c['answers'])),
         })
     return ballot
 

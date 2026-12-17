@@ -626,7 +626,7 @@ EXAMPLE_CONTESTS.sort(key=contest_size)
 def example_contest_dicts(*, min_size=0, max_size=None):
     "A list of distinct contest dicts drawn from EXAMPLE_CONTESTS."
     return st.lists(
-        st.sampled_from(EXAMPLE_DICTS),
+        st.sampled_from(EXAMPLE_CONTESTS),
         unique_by=lambda c: c['question'],
         min_size=min_size,
         max_size=max_size,
