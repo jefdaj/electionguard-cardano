@@ -11,7 +11,8 @@ from egc import deep_replace, EgcContestType
 # from contextlib import contextmanager
 # from hypothesis.strategies import composite, integers, text
 
-from tests.lib.example_data import EXAMPLE_CONTESTS
+from tests import strategies
+# from tests.lib.example_data import EXAMPLE_CONTESTS
 from tests.lib.json_utils import fancy_dumps, fancy_raw
 
 
@@ -99,20 +100,7 @@ class ContestsConfig:
 @st.composite
 def contests_config(draw) -> ContestsConfig:
     "A list of unique contests with scripted vote counts for each one."
-
-    contest_idxs = draw(st.lists(
-        st.integers(0, len(EXAMPLE_CONTESTS)-1),
-        unique=True,
-        # max_size=len(EXAMPLE_CONTESTS),
-        min_size=1,
-        max_size=1, # TODO draw for max
-    ))
-    # print(f'contest_idxs: {contest_idxs}')
-    contests = [
-        draw( contest_config(EXAMPLE_CONTESTS[i]) )
-        for i in contest_idxs
-    ]
-    # print(f'contests: {contests}')
+    contests = draw(strategies.example_contest_dicts())
     return ContestsConfig(contests=tuple(contests))
 
 
