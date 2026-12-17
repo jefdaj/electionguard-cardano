@@ -1,5 +1,5 @@
 from hypothesis import strategies as st
-from egc import EgcBallot
+from egc import EgcVote, EgcBallot
 from .contest_dicts import example_contest_dicts, example_contest_dict_lists
 from .manifests import manifest_from_contests
 
@@ -59,10 +59,7 @@ def votes(
     if contest is None:
         contest = draw(example_contest_dicts())
     answer = draw(st.sampled_from(contest['answers']))
-    return {
-        'question': contest['question'],
-        'answer': answer
-    }
+    return EgcVote(question=contest['question'], answer=answer)
 
 
 # TODO allow_undervote

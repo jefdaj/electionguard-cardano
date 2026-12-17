@@ -1,7 +1,9 @@
 from dataclasses import dataclass, asdict
 import electionguard as eg
 from .utils import make_log_call, reverse_lookup
+from .manifest import EgcManifest
 import json
+import uuid
 from typing import Self
 import logging
 
@@ -107,6 +109,14 @@ class EgcVote:
         )
 
     def to_eg(self, manifest: eg.Manifest) -> eg.PlaintextBallotContest:
+        LOG_CALL()
+
+        if isinstance(manifest, EgcManifest):
+            manifest = manifest.to_eg()
+
+        q_strs = _question_strs_by_id(manifest)       ; LOG.debug(f'q_strs: {q_strs}')
+        a_strs = _answer_strs_by_id(manifest)         ; LOG.debug(f'a_strs: {a_strs}')
+        q_to_a = _answer_ids_by_question_id(manifest) ; LOG.debug(f'q_to_a: {q_to_a}')
 
         candidate_id = reverse_lookup(a_strs, self.answer)
         LOG.debug(f'candidate_id: {candidate_id}')
@@ -170,9 +180,8 @@ class EgcBallot:
     def to_eg(self, manifest: eg.Manifest) -> eg.PlaintextBallot:
         LOG_CALL()
 
-        q_strs = _question_strs_by_id(manifest)       ; LOG.debug(f'q_strs: {q_strs}')
-        a_strs = _answer_strs_by_id(manifest)         ; LOG.debug(f'a_strs: {a_strs}')
-        q_to_a = _answer_ids_by_question_id(manifest) ; LOG.debug(f'q_to_a: {q_to_a}')
+        if isinstance(manifest, EgcManifest):
+            manifest = manifest.to_eg()
 
         contests = []
         for v in self.votes:
