@@ -5,7 +5,8 @@ from .contest_dicts import example_contest_dicts
 
 """
 Interactive usage:
-    manifests().example()
+    from pprint import pprint
+    pprint(manifests().example())
 """
 
 

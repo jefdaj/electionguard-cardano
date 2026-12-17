@@ -634,7 +634,8 @@ def example_contest_dicts(*, min_size=0, max_size=None):
 
 
 # TODO use this
-def synthetic_contest_dicts(*, min_size=0, max_size=5):
+# TODO allow zero size?
+def synthetic_contest_dicts(*, min_size=1, max_size=5):
     "Generated contest dicts to find edge cases."
     name = st.text(min_size=1, max_size=40)
     contest = st.fixed_dictionaries({
