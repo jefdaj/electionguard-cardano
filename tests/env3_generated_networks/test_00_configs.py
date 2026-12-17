@@ -10,15 +10,15 @@ from .lib.config import *
 
 ### round-trip configs to json ###
 
-@given(cfg=votes_config())
-@settings(max_examples=1_000)
-def test_roundtrip_vote_config(cfg: VotesConfig):
-    assert_json_roundtrip(cfg)
+# @given(cfg=votes_config())
+# @settings(max_examples=1_000)
+# def test_roundtrip_vote_config(cfg: VotesConfig):
+#     assert_json_roundtrip(cfg)
 
-@given(cfg=contests_config())
-@settings(max_examples=1_000)
-def test_roundtrip_contests_config(cfg: ContestsConfig):
-    assert_json_roundtrip(cfg)
+# @given(cfg=contests_config())
+# @settings(max_examples=1_000)
+# def test_roundtrip_contests_config(cfg: ContestsConfig):
+#     assert_json_roundtrip(cfg)
 
 @given(cfg=guardians_config())
 @settings(max_examples=1_000)

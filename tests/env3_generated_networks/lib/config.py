@@ -15,6 +15,10 @@ from tests import strategies
 # from tests.lib.example_data import EXAMPLE_CONTESTS
 from tests.lib.json_utils import fancy_dumps, fancy_raw
 
+import logging
+
+
+LOG = logging.getLogger(__name__)
 
 
 ### hashed test config ###
@@ -28,12 +32,12 @@ class VotesConfig:
     n_cast: int
     n_spoil: int
 
-@st.composite
-def votes_config(draw) -> VotesConfig:
-    return VotesConfig(
-        n_cast  = draw(st.integers(0, 3)), # TODO actual bounds?
-        n_spoil = draw(st.integers(0, 3)), # TODO actual bounds?
-    )
+# @st.composite
+# def votes_config(draw) -> VotesConfig:
+#     return VotesConfig(
+#         n_cast  = draw(st.integers(0, 3)), # TODO actual bounds?
+#         n_spoil = draw(st.integers(0, 3)), # TODO actual bounds?
+#     )
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,21 +74,21 @@ class ContestConfig:
                 "answers": {k: unstructure(v) for k, v in self.answers}}
 
 
-@st.composite
-def contest_config(draw, example) -> ContestConfig:
-    "A single contest with scripted vote counts for each candidate/answer."
-    n_answers = draw(st.integers(2, len(example['answers']))) # TODO allow one candidate?
-    example2 = deepcopy(example)
-    example2['answers'] = example2['answers'][:n_answers]
-    return ContestConfig(
-        type = EgcContestType(example['type']),
-        question = example['question'],
-        answers = tuple(
-            tuple([k, draw(votes_config())])
-            for k in example2['answers']
-        )
-    )
-    # TODO assume at least one vote here?
+# @st.composite
+# def contest_config(draw, example) -> ContestConfig:
+#     "A single contest with scripted vote counts for each candidate/answer."
+#     n_answers = draw(st.integers(2, len(example['answers']))) # TODO allow one candidate?
+#     example2 = deepcopy(example)
+#     example2['answers'] = example2['answers'][:n_answers]
+#     return ContestConfig(
+#         type = EgcContestType(example['type']),
+#         question = example['question'],
+#         answers = tuple(
+#             tuple([k, draw(votes_config())])
+#             for k in example2['answers']
+#         )
+#     )
+#     # TODO assume at least one vote here?
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,11 +101,67 @@ class ContestsConfig:
     #     return {"question": self.question,
     #             "answers": {k: asdict(v) for k, v in self.answers}}
 
+# @st.composite
+# def contests_config(draw) -> ContestsConfig:
+#     "A list of unique contests with scripted vote counts for each one."
+#     contests = draw(strategies.example_contest_dicts())
+#     return ContestsConfig(contests=tuple(contests))
+
+
+def _split_total(draw, total: int, n_parts: int) -> list[int]:
+    """Split `total` into `n_parts` non-negative ints that sum to `total`."""
+    cuts = sorted(
+        draw(
+            st.lists(
+                st.integers(min_value=0, max_value=total),
+                min_size=n_parts - 1,
+                max_size=n_parts - 1,
+            )
+        )
+    )
+    bounds = [0, *cuts, total]
+    return [hi - lo for lo, hi in zip(bounds, bounds[1:])]
+
+
 @st.composite
-def contests_config(draw) -> ContestsConfig:
-    "A list of unique contests with scripted vote counts for each one."
-    contests = draw(strategies.example_contest_dicts())
-    return ContestsConfig(contests=tuple(contests))
+def contests_config(
+    draw,
+    min_contests: int = 1,
+    max_contests: int | None = None,
+    max_ballots: int = 20,
+):
+    n_cast_total = draw(st.integers(min_value=0, max_value=max_ballots))
+    n_spoil_total = draw(st.integers(min_value=0, max_value=max_ballots))
+    LOG.debug(f'n_cast_total: {n_cast_total}')
+    LOG.debug(f'n_spoil_total: {n_spoil_total}')
+
+    contests = draw(
+        strategies.example_contest_dict_lists(min_size=min_contests, max_size=max_contests)
+    )
+    LOG.debug(f'contests: {contests}')
+
+    votes = []
+    for contest in contests:
+        answers = contest["answers"]
+        cast_counts = _split_total(draw, n_cast_total, len(answers))
+        spoil_counts = _split_total(draw, n_spoil_total, len(answers))
+        LOG.debug(f'cast_counts: {cast_counts}')
+        LOG.debug(f'spoil_counts: {spoil_counts}')
+        v = ContestConfig(
+            type = contest["type"],
+            question = contest["question"],
+            answers = tuple(
+                (answer, VotesConfig(n_cast=c, n_spoil=s))
+                for answer, c, s in zip(answers, cast_counts, spoil_counts)
+            ),
+        )
+        LOG.debug(f'v: {v}')
+        votes.append(v)
+
+    # return {"votes": votes}
+    return ContestsConfig(
+        contests=tuple(c for c in votes),
+    )
 
 
 # @dataclass(frozen=True, slots=True)
