@@ -1,10 +1,8 @@
-### contests ###
-
-# For sorting the example contests small -> large,
-# which is useful because pytest shrinks toward smaller list indices.
-contest_size = lambda c: (len(c['answers']), len(c['question']))
+import copy
+from hypothesis import strategies as st
 
 # TODO add referendum examples too
+
 
 EXAMPLE_CONTESTS = [
   {
@@ -617,4 +615,37 @@ EXAMPLE_CONTESTS = [
 
 ]
 
+
+# Sort the example contests small -> large,
+# which is useful because pytest shrinks toward smaller list indices.
+contest_size = lambda c: (len(c['answers']), len(c['question']))
+
 EXAMPLE_CONTESTS.sort(key=contest_size)
+
+
+def example_contest_dicts(*, min_size=0, max_size=None):
+    "A list of distinct contest dicts drawn from EXAMPLE_CONTESTS."
+    return st.lists(
+        st.sampled_from(EXAMPLE_DICTS),
+        unique_by=lambda c: c['question'],
+        min_size=min_size,
+        max_size=max_size,
+    ).map(copy.deepcopy) # prevent accidentally mutating examples
+
+
+# TODO use this
+def synthetic_contest_dicts(*, min_size=0, max_size=5):
+    "Generated contest dicts to find edge cases."
+    name = st.text(min_size=1, max_size=40)
+    contest = st.fixed_dictionaries({
+        'type': st.just('office'),
+        'question': name,
+        'context': st.text(max_size=100),
+        'answers': st.lists(name, min_size=1, max_size=6, unique=True)
+    })
+    return st.lists(
+        contest,
+        unique_by=lambda c: c['question'],
+        min_size=min_size,
+        max_size=max_size,
+    )

@@ -10,7 +10,6 @@ from collections import Counter
 import logging
 LOG = logging.getLogger(__name__)
 
-from . import example_data
 from . import json_utils
 from . import py_utils
 

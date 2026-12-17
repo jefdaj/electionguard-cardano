@@ -4,7 +4,8 @@ import electionguard as eg
 from egc import EgcManifest, EgcContest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from ..lib.example_data import EXAMPLE_CONTESTS
+# from ..lib.example_data import EXAMPLE_CONTESTS
+from ..strategies import EXAMPLE_CONTESTS
 from ..lib.json_utils import assert_json_roundtrip
 
 import logging
