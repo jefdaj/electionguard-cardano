@@ -148,7 +148,7 @@ def contests_config(
         LOG.debug(f'cast_counts: {cast_counts}')
         LOG.debug(f'spoil_counts: {spoil_counts}')
         v = ContestConfig(
-            type = contest["type"],
+            type = EgcContestType(contest['type']),
             question = contest["question"],
             answers = tuple(
                 (answer, VotesConfig(n_cast=c, n_spoil=s))
