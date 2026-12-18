@@ -79,8 +79,6 @@ def install_ballot_cfg(
         cfg: ResolvedTestConfig,
         device_number: int,
         ballot_number: int,
-        # question: str,
-        # answer: str,
         ballot: EgcBallot,
         spoil: bool,
     ):
@@ -97,16 +95,20 @@ def install_ballot_cfg(
     name = f'spoil-{ballot_number}' if spoil else f'cast-{ballot_number}'
     out = (config_dir / name).with_suffix('.json')
     LOG.debug(f'out: {out}')
-    txt = fancy_dumps(ballot) # TODO ballot.to_json() instead?
+    # txt = fancy_dumps(ballot) # TODO ballot.to_json() instead?
+    txt = ballot.to_json()
     LOG.debug(f'txt: {txt}')
     out.write_text(txt)
 
 
-# TODO generate these with hypothesis, either keeping totals or re-deriving them
 def install_ballot_cfgs(cfg: ResolvedTestConfig):
     """Install a JSON file per scripted ballot, splitting them amongst encryption devices.
     Based on old election.py vote_commit_all."""
+
     LOG.debug('install_ballot_cfgs')
+ 
+    n_devices = cfg.config.nodes.devices.count
+    LOG.debug(f'n_devices: {n_devices}')
 
     votes = cfg.config.votes
     LOG.debug(f'votes: {votes}')
@@ -114,29 +116,22 @@ def install_ballot_cfgs(cfg: ResolvedTestConfig):
     LOG.debug(f'cast: {cast}')
     LOG.debug(f'spoiled: {spoiled}')
 
-#     ballots_so_far = 0 # for splitting ballots amongst devices
-# 
-#     n_devices = cfg.config.nodes.devices.count
-#     LOG.debug(f'n_devices: {n_devices}')
-# 
-#     # TODO handle more than one contest
-#     contest = cfg.config.votes.contests[0]
-#     LOG.debug(f'contest: {contest}')
-# 
-#     for (answer, expected_totals) in contest.answers:
-#         LOG.debug(f'answer: {answer}')
-#         LOG.debug(f'expected_totals: {expected_totals}')
-# 
-#         for spoil_number in range(expected_totals.n_spoil):
-#             device_number = ballots_so_far % n_devices + 1
-#             install_ballot_cfg(cfg, device_number, spoil_number, ballot, spoil=True)
-#             ballots_so_far += 1
-# 
-#         for cast_number in range(expected_totals.n_cast):
-#             device_number = ballots_so_far % n_devices + 1
-#             install_ballot_cfg(cfg, device_number, cast_number, ballot, spoil=False)
-#             ballots_so_far += 1
-# 
-#         LOG.debug(f'ballots_so_far: {ballots_so_far}')
+    ballots_so_far = 0 # for splitting ballots amongst devices
 
-    # raise NotImplementedError
+    for (spoil_number, ballot) in enumerate(spoiled, start=1):
+        LOG.debug(f'ballots_so_far: {ballots_so_far}')
+        LOG.debug(f'spoil_number: {spoil_number}')
+        LOG.debug(f'ballot: {ballot}')
+        device_number = ballots_so_far % n_devices + 1
+        LOG.debug(f'device_number: {device_number}')
+        install_ballot_cfg(cfg, device_number, spoil_number, ballot, spoil=True)
+        ballots_so_far += 1
+
+    for (cast_number, ballot) in enumerate(cast, start=1):
+        LOG.debug(f'ballots_so_far: {ballots_so_far}')
+        LOG.debug(f'cast_number: {cast_number}')
+        LOG.debug(f'ballot: {ballot}')
+        device_number = ballots_so_far % n_devices + 1
+        LOG.debug(f'device_number: {device_number}')
+        install_ballot_cfg(cfg, device_number, cast_number, ballot, spoil=False)
+        ballots_so_far += 1
