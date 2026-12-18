@@ -8,3 +8,4 @@ from .records import *
 from .ipfs import *
 from .phase import *
 from .summary import *
+from .manifest import *

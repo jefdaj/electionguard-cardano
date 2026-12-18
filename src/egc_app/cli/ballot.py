@@ -14,23 +14,6 @@ def ballot() -> None:
     "List, submit, and finalize (cast/spoil) ballots."
 
 
-@ballot.command(name='list')
-def list_():
-    """Enumerate valid questions and answers for the current election. This
-    gives indexes for use in the submit REPL (mainly as a backup in case the
-    strings are long or hard to type).
-    """
-    LOG_CALL()
-    # TODO handle multiple contests
-    data = asyncio.run(Client().ballot_list())
-    LOG.debug(f'data: {data}')
-    print(data.question)
-    # print()
-    # print('index\tanswer')
-    for (index, answer) in enumerate(data.answers, start=1):
-        print(f'{index}\t{answer}')
-
-
 @ballot.command(roles=['device'])
 @multi_load('ballot', EgcBallot, ['json'])
 @multi_save_arg("vip", ["cam", "png", "txt", "json"])

@@ -1,15 +1,9 @@
 from pydantic import BaseModel
+from egc import EgcManifest
 import logging
 
 
 LOG = logging.getLogger(__name__)
-
-
-class BallotListOut(BaseModel):
-    question: str
-    answers: list[str]
-    # TODO handle multiple contests
-    # TODO handle no contests yet (manifest not published)
 
 
 class BallotSubmit(BaseModel):

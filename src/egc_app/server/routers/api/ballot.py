@@ -16,28 +16,6 @@ router = APIRouter(prefix="/ballot")
 
 
 @router.get("")
-async def ballot_list(state=Depends(get_state)):
-    # s = state.node.store
-    # metadata = record.CeremonyDetails()
-    # obj = eg_ceremony.CeremonyDetails(
-        # number_of_guardians = data.number_of_guardians,
-        # quorum = data.quorum,
-    # )
-    # s.save_record_posting(metadata, obj)
-    # return Response(status_code=201)
-
-    try:
-        manifest = state.node.store.load_verified_record_by_metadata(
-            record.Manifest()
-        )
-        LOG.debug(f'manifest: {manifest}')
-        # TODO finish this
-        raise NotImplementedError
-    except TimeoutError:
-        raise HTTPException(404) # TODO 409? something else?
-
-
-@router.get("")
 async def ceremony_show(state=Depends(get_state)):
     s = state.node.store
     rec = s.load_verified_record_by_metadata(CeremonyDetails())

@@ -236,6 +236,12 @@ class Client:
         resp = await self._c.get('/records/await', params=data.model_dump(mode='json', exclude_none=True))
         handle_http_errors(resp)
 
+    async def manifest_show(self):
+        resp = await self._c.get("/manifest")
+        resp = handle_http_errors(resp)
+        out = schemas.BallotListOut.model_validate(resp.json())
+        return out
+
     async def manifest_create(self, manifest: EgcManifest):
         manifest_dict = manifest.to_dict()
         LOG.debug(f'manifest dict: {manifest_dict}')
@@ -269,9 +275,3 @@ class Client:
     async def summary_post(self):
         resp = await self._c.post('/summary')
         handle_http_errors(resp)
-
-    async def ballot_list(self) -> list[str]:
-        resp = await self._c.get("/ballot") # TODO /list?
-        resp = handle_http_errors(resp)
-        ballots = schemas.BallotListOut.model_validate(resp.json())
-        return ballots
