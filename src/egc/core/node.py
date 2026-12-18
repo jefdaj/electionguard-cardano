@@ -307,27 +307,34 @@ class ElectionNode:
         LOG_CALL()
         return self.store.drop_record_posting(relpath)
 
-    def batch_assemble(
+    def _batch_assemble(
             self,
             indexes: list[int],
             min_size: int,
             max_size: int
-        ) -> list[tuple[dict, PublicRecordMetadata]]:
+        ) -> tuple[
+                list[tuple[dict, PublicRecordMetadata]], # current batch
+                int # n records remaining to post after current batch
+            ]:
         """This is where the min privacy and max TX size logic will go.
         For now it just needs to load json dicts (untyped) and pair them with
         their metadata.
         """
-        LOG.info(f'batch_assemble locals: {locals()}')
+        LOG.info(f'_batch_assemble locals: {locals()}')
         # paths = [p for (p, m) in self.batch_list()]
         pm_pairs = self.batch_list()
         LOG.info(f'pm_pairs: {pm_pairs}')
         if indexes:
             pm_pairs = [pm_pairs[i] for i in indexes]
             LOG.info(f'pm_pairs matching indexes: {pm_pairs}')
-        if len(pm_pairs) < min_size:
-            raise Exception(f'Failed to assemble batch. Have {len(pm_pairs)} records but min_size is {min_size}.')
+        n_total = len(pm_pairs)
+        LOG.debug(f'n_total: {n_total}')
+        if n_total < min_size:
+            raise Exception(f'Failed to assemble batch. Have {n_total} records but min_size is {min_size}.')
         pm_pairs = pm_pairs[:max_size] # TODO off by one?
-        assert len(pm_pairs) <= max_size
+        n_to_post = len(pm_pairs)
+        LOG.debug(f'n_to_post: {n_to_post}')
+        assert n_to_post <= max_size
         LOG.info(f'pm_pairs after size cutoff: {pm_pairs}')
         dm_pairs = []
         for (relpath, meta) in pm_pairs:
@@ -339,7 +346,11 @@ class ElectionNode:
             dm_pair = (data, meta)
             LOG.info(f'dm_pair: {dm_pair}')
             dm_pairs.append(dm_pair)
-        return dm_pairs
+
+        n_remaining = n_total - n_to_post
+        LOG.debug(f'n_remaining: {n_remaining}')
+
+        return (dm_pairs, n_remaining)
 
 
     def batch_post(
@@ -347,6 +358,7 @@ class ElectionNode:
             indexes: list[int] = [],
             min_size: int = 1,
             max_size: int = 10,
+            all_: bool = False,
             # new_phase: Optional[Phase] = None,
             new_egc_phase: EgcPhase = None, # only available to admin
         ):
@@ -357,11 +369,17 @@ class ElectionNode:
 
         LOG_CALL()
 
-        pairs = self.batch_assemble(indexes, min_size, max_size)
+        assert len(indexes) == 0 or not all_, 'Picking indexes incompatible with posting --all records.'
+
+        (pairs, n_remaining) = self._batch_assemble(indexes, min_size, max_size)
         LOG.debug(f'pairs: {pairs}')
+        LOG.debug(f'n_remaining: {n_remaining}')
+
+        is_last_tx = not all_ or n_remaining < 1
+        LOG.debug(f'is_last_tx: {is_last_tx}')
 
         LOG.debug(f'new_egc_phase: {new_egc_phase}')
-        if new_egc_phase is not None:
+        if new_egc_phase is not None and is_last_tx:
             old_egc_phase = self.current_phase()
             LOG.debug(f'old_egc_phase: {old_egc_phase}')
             old_onchain_phase = resolve_onchain_phase(old_egc_phase)
@@ -374,10 +392,26 @@ class ElectionNode:
         LOG.debug(f'new_onchain_phase: {new_onchain_phase}')
 
         LOG.debug('posting records')
-        return self.post_public_records(
+        tx = self.post_public_records(
             new_record_pairs = pairs,
             new_phase = new_onchain_phase,
         )
+
+        if is_last_tx:
+            LOG.debug('returning final tx, which should be awaited by caller')
+            return tx
+
+        else:
+            LOG.debug('waiting for batch post tx to confirm')
+            self.await_tx_confirmed(tx, subscriber_too=False) # TODO true?
+            LOG.debug('posting the next batch of --all records')
+            return self.batch_post(
+                indexes       = [], # TODO can this ever be non empty?
+                min_size      = min_size,
+                max_size      = max_size,
+                all_          = all_,
+                new_egc_phase = new_egc_phase,
+            )
 
 
     def consolidate_if_needed(self, max_utxos=100):

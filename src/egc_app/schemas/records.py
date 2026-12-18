@@ -40,6 +40,7 @@ class RecordsPost(BaseModel):
     indexes_to_post: list[int] # auto-select if empty
     min_size:        int
     max_size:        int
+    all_:            bool # post batches until all records on chain
     new_phase:       Optional[Phase]
 
 

@@ -1,56 +1,36 @@
 import asyncio
 from fastapi import APIRouter, Depends, Response
+from egc.core.utils import make_log_call
 from egc_app.server.state import get_state
 from egc_app import schemas
 # from egc import CeremonyDetails
 from egc.core.plutus.types import record
 # from electionguard import key_ceremony as eg_ceremony
 from fastapi import HTTPException
-
-
 import logging
+
+
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 router = APIRouter(prefix="/ballot")
 
 
-@router.get("")
-async def ceremony_show(state=Depends(get_state)):
-    s = state.node.store
-    rec = s.load_verified_record_by_metadata(CeremonyDetails())
-    LOG.debug(f'rec: {rec}')
-    out = schemas.CeremonyDetails(
-        number_of_guardians = rec.number_of_guardians,
-        quorum = rec.quorum,
+# TODO add /ballot/status for people to check with verifiers
+
+
+@router.post("/submit")
+async def ballot_submit(data: schemas.BallotSubmit, state=Depends(get_state)):
+    LOG_CALL()
+    LOG.debug(f'data: {data}')
+    vip_token = state.node.submit_ballot(ballot=data.ballot)
+    LOG.debug(f'vip_token: {vip_token}')
+    data = schemas.BallotSubmitOut(
+        vip_token = vip_token
+        # TODO add status token
     )
-    LOG.debug(f'ceremony_show out: {out}')
-    return out
+    LOG.debug(f'data: {data}')
+    return data
 
 
-@router.post("/round1")
-async def ceremony_round1(state=Depends(get_state)):
-    tx = state.node.ceremony_round1()
-    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
-    return Response(status_code=201)
-
-
-@router.post("/round2")
-async def ceremony_round2(state=Depends(get_state)):
-    tx = state.node.ceremony_round2()
-    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
-    return Response(status_code=201)
-
-
-@router.post("/round3")
-async def ceremony_round3(state=Depends(get_state)):
-    tx = state.node.ceremony_round3()
-    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
-    return Response(status_code=201)
-
-
-@router.post("/finalize")
-async def ceremony_finalize(state=Depends(get_state)):
-    tx = state.node.publish_joint_key() # TODO rename ceremony_finalize?
-    state.node.await_tx_confirmed(tx) # TODO what to return if error here?
-    return Response(status_code=201)

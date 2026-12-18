@@ -218,6 +218,7 @@ class Client:
             indexes: list[int],
             min_size: int = 1,
             max_size: int = 10, # TODO tune for traced contract first
+            all_: bool = False,
             new_phase: Optional[EgcPhase] = None
         ):
         if new_phase:
@@ -226,6 +227,7 @@ class Client:
             indexes_to_post = indexes,
             min_size        = min_size,
             max_size        = max_size,
+            all_            = all_,
             new_phase       = new_phase,
         )
         resp = await self._c.post('/records/post', json=data.model_dump())
@@ -275,3 +277,13 @@ class Client:
     async def summary_post(self):
         resp = await self._c.post('/summary')
         handle_http_errors(resp)
+
+    async def ballot_submit(self, ballot: EgcBallot):
+        data = schemas.BallotSubmit(ballot=ballot)
+        LOG.debug(f'data to post: {data}')
+        data_json = data.model_dump(mode='json')
+        LOG.debug(f'data_json: {data_json}')
+        resp = await self._c.post('/ballot/submit', params=data_json)
+        LOG.debug(f'resp: {resp}')
+        resp = handle_http_errors(resp)
+        return resp.json()

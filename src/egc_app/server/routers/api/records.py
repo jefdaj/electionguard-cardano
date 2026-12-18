@@ -52,9 +52,11 @@ def records_post(data: schemas.RecordsPost, state=Depends(get_state)):
         indexes   = data.indexes_to_post,
         min_size  = data.min_size,
         max_size  = data.max_size,
+        all_      = data.all_, # node will confirm each tx except the last one internally
         new_egc_phase = new_egc_phase,
     )
     try:
+        # only wait for the last tx here in case of --all
         state.node.await_tx_confirmed(tx)
     except (asyncio.TimeoutError, TimeoutError):
         raise HTTPException(

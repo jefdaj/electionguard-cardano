@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from egc import EgcManifest
+from egc import *
 import logging
 
 
@@ -7,12 +7,12 @@ LOG = logging.getLogger(__name__)
 
 
 class BallotSubmit(BaseModel):
-    pass
-    # TODO what should this hold? whatever loading ballot json provides i guess
+    ballot: EgcBallot
 
 
 class BallotSubmitOut(BaseModel):
     vip_token: AuthToken
+    # TODO add status_token: AuthToken
 
 
 class BallotSpoil(BaseModel):

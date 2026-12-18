@@ -64,3 +64,16 @@ class DeviceNode(VerifierNode):
         # TODO post directly with no batch?
         self.store.save_record_posting(metadata, device)
         return self.batch_post()
+
+
+    def submit_ballot(self, ballot: EgcBallot):
+        LOG_CALL()
+        assert isinstance(ballot, EgcBallot), f'wrong ballot type: {type(ballot)}'
+        # TODO construct eg ballot
+        # TODO get ballot id
+        # TODO construct metadata
+        # TODO save record posting
+        # TODO construct vip token
+        # TODO construct status token
+        # TODO return both tokens
+        raise NotImplementedError
