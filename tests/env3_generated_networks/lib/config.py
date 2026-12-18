@@ -161,9 +161,11 @@ def contests_config(
         votes.append(v)
 
     # return {"votes": votes}
-    return ContestsConfig(
+    cs = ContestsConfig(
         contests=tuple(c for c in votes),
     )
+    LOG.debug(f'cs: {cs}')
+    return cs
 
 
 # @dataclass(frozen=True, slots=True)

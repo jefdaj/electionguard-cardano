@@ -19,7 +19,7 @@ def cfg_submit_votes(draw):
                 ('device',   '16_device_submit.sh'),
                 ('guardian', '16_guardian_submit.sh'),
                 ('verifier', '16_verifier_submit.sh'),
-                ('pause_for_dev_work', True), # TODO remove
+                # ('pause_for_dev_work', True), # TODO remove
             ),
         ),
     ])
