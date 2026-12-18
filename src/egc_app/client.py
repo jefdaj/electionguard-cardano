@@ -239,7 +239,7 @@ class Client:
     async def manifest_show(self):
         resp = await self._c.get("/manifest")
         resp = handle_http_errors(resp)
-        out = schemas.BallotListOut.model_validate(resp.json())
+        out = schemas.ManifestShowOut.model_validate(resp.json())
         return out
 
     async def manifest_create(self, manifest: EgcManifest):

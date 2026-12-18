@@ -2,7 +2,7 @@ import click
 import asyncio
 from egc_app.client import Client
 from egc_app.cli.utils import RoleAwareGroup, multi_load
-from egc import EgcManifest
+from egc import *
 from egc.core.utils import make_log_call
 import electionguard as eg
 import logging
@@ -35,9 +35,11 @@ def show():
         # TODO handle referendum questions too
         assert contest.type == EgcContestType('office'), \
                 f'unsupported contest type: {contest.type}'
+        print()
         print(contest.question)
         for (index, answer) in enumerate(contest.answers, start=1):
-            print(f'{index}\t{answer}\n')
+            print(f'{index}\t{answer}')
+    print()
 
 
 @manifest.command(roles=['admin'])
