@@ -1,6 +1,9 @@
 import asyncio
 from fastapi import APIRouter, Depends, Response
 from egc_app.server.state import get_state
+from egc_app import schemas
+from egc.core.plutus.types import record
+from fastapi import HTTPException
 import logging
 
 
@@ -17,7 +20,7 @@ async def manifest_show(state=Depends(get_state)):
             record.Manifest()
         )
         LOG.debug(f'manifest: {manifest}')
-        out = schemas.BallotShowOut(manifest)
+        out = schemas.ManifestShowOut(manifest)
         return out
     except TimeoutError:
         raise HTTPException(404) # TODO 409? something else?

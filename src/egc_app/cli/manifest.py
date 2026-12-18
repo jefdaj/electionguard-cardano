@@ -3,11 +3,13 @@ import asyncio
 from egc_app.client import Client
 from egc_app.cli.utils import RoleAwareGroup, multi_load
 from egc import EgcManifest
+from egc.core.utils import make_log_call
 import electionguard as eg
 import logging
 
 
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 @click.group(cls=RoleAwareGroup)
@@ -15,11 +17,11 @@ def manifest() -> None:
     "Build election manifest, or show the one for the current election."
 
 
+# TODO add to earlier test
 @manifest.command() # available to anyone
 def show():
     """Enumerate valid questions and answers for the current election. This
-    gives indexes for use in the submit REPL (mainly as a backup in case the
-    strings are long or hard to type).
+    gives indexes for use in the submit REPL.
     """
     LOG_CALL()
 
@@ -35,7 +37,7 @@ def show():
                 f'unsupported contest type: {contest.type}'
         print(contest.question)
         for (index, answer) in enumerate(contest.answers, start=1):
-            print(f'{index}\t{answer}')
+            print(f'{index}\t{answer}\n')
 
 
 @manifest.command(roles=['admin'])

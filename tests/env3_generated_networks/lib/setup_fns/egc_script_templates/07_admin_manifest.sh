@@ -13,4 +13,7 @@ egc records await # should be immediate from the same ipfs node
 egc election events
 find private -type f | sort
 egc records list
+
+# show contests from verified manifest
+egc manifest show
 {% endblock %}

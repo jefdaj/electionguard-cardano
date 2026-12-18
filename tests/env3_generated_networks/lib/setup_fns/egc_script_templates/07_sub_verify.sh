@@ -6,4 +6,7 @@ egc election events
 # check that records were fetched
 time timeout 300s egc records await
 find private -type f | sort
+
+# show contests from verified manifest
+egc manifest show
 {% endblock %}
