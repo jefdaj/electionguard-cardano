@@ -24,6 +24,12 @@ def test_construct_ballot(ballot: EgcBallot):
     assert isinstance(ballot, EgcBallot)
 
 
+@given(ballot=strategies.ballots())
+@settings(max_examples = 1_000)
+def test_roundtrip_ballot_to_json(ballot: EgcBallot):
+    assert_json_roundtrip(ballot)
+
+
 @given(pair=strategies.manifest_ballot_pairs())
 @settings(max_examples = 1_000)
 def test_ballot_to_eg(pair: tuple[EgcManifest, EgcBallot]):

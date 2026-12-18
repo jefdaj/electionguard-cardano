@@ -11,7 +11,8 @@ LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 @click.group(cls=RoleAwareGroup)
 def ballot() -> None:
-    "List, submit, and finalize (cast/spoil) ballots."
+    """Submit and finalize (cast/spoil) ballots. To list questions and answers,
+    use `manifest show` instead."""
 
 
 @ballot.command(roles=['device'])

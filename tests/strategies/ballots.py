@@ -74,6 +74,7 @@ def ballots(
         ballot.append(
             draw(votes(contest=c))
         )
+    ballot = tuple(ballot)
     return EgcBallot(votes=ballot)
 
 

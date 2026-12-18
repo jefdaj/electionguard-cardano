@@ -2,13 +2,14 @@ import json
 import cattrs
 import dataclasses
 from deepdiff import DeepDiff
+from typing import Any
 import logging
 
 
 LOG = logging.getLogger(__name__)
 
 
-def raw_fancy_dumps(obj, indent=2, width=70, _level=0) -> str:
+def _raw_fancy_dumps(obj, indent=2, width=70, _level=0) -> str:
     "Like json.dumps, but refrains from indenting things that fit on one line."
 
     pad = " " * (indent * (_level + 1))
@@ -20,7 +21,7 @@ def raw_fancy_dumps(obj, indent=2, width=70, _level=0) -> str:
         compact = json.dumps(obj, separators=(", ", ": "))
         if len(compact) + len(pad) <= width:
             return compact
-        items = [f'{pad}{json.dumps(k)}: {raw_fancy_dumps(v, indent, width, _level+1)}'
+        items = [f'{pad}{json.dumps(k)}: {_raw_fancy_dumps(v, indent, width, _level+1)}'
                  for k, v in obj.items()]
         return "{\n" + ",\n".join(items) + "\n" + close_pad + "}"
 
@@ -33,7 +34,7 @@ def raw_fancy_dumps(obj, indent=2, width=70, _level=0) -> str:
         # raise Exception
         if len(compact) + len(pad) <= width:
             return compact
-        items = [f'{pad}{raw_fancy_dumps(v, indent, width, _level+1)}' for v in obj]
+        items = [f'{pad}{_raw_fancy_dumps(v, indent, width, _level+1)}' for v in obj]
         return "[\n" + ",\n".join(items) + "\n" + close_pad + "]"
 
     return json.dumps(obj)
@@ -67,31 +68,56 @@ JSON_CONVERTER = make_converter()
 def fancy_raw(obj):
     return JSON_CONVERTER.unstructure(obj)
 
-# TODO rename to avoid confusion with raw_fancy_dumps (which doesn't need exporting)
 def fancy_dumps(obj):
-    "Encode a structured type as a str."
+    "Encode a structured type as a str, falling back to regular json if needed."
     # TODO unify with the to/from raw pattern in electionguard?
-    h = JSON_CONVERTER.get_unstructure_hook(type(obj))
-    raw = fancy_raw(obj)
-    # return json.dumps(raw)
-    return raw_fancy_dumps(raw)
+    try:
+        h = JSON_CONVERTER.get_unstructure_hook(type(obj))
+        raw = fancy_raw(obj)
+        # return json.dumps(raw)
+        txt = _raw_fancy_dumps(raw)
+        LOG.debug('dumped via fancy_raw')
+        return txt
+    except:
+        try:
+            txt = obj.to_json()
+            LOG.debug(f'dumped via {type(obj).__name__}.to_json')
+            return txt
+        except:
+            txt = json.dumps(obj)
+            LOG.debug('dumped via json.dumps')
+            return txt
 
 def fancy_loads(obj_type, obj_json_str):
-    "Decode a structured type from a str."
+    "Decode a structured type from a str, falling back to regular json if needed."
     # TODO unify with the to/from raw pattern in electionguard?
-    raw = json.loads(obj_json_str)
-    return JSON_CONVERTER.structure(raw, obj_type)
+    try:
+        raw = json.loads(obj_json_str)
+        obj = JSON_CONVERTER.structure(raw, obj_type)
+        LOG.debug('loaded via structured converter')
+        return obj
+    except:
+        try:
+            obj = obj_type.from_json(obj_json_str)
+            LOG.debug(f'loaded via {obj_type.__name__}.from_json')
+            return obj
+        except:
+            raw = json.loads(obj_json_str)
+            obj = obj_type.from_dict(raw)
+            LOG.debug(f'loaded via json.loads + {obj_type.__name__}.from_dict')
+            return obj
 
 
 # TODO pick either the simpler standard pattern or this to use everywhere
-def assert_json_roundtrip(cfg):
-    tmp_str = fancy_dumps(cfg)
-    # tmp_str = json.dumps(dataclasses.asdict(cfg))
-    cfg2 = fancy_loads(type(cfg), tmp_str)
-    if cfg != cfg2:
-        LOG.debug(f'cfg: {cfg}')
+def assert_json_roundtrip(obj: Any):
+    tmp_str = fancy_dumps(obj)
+    decode_cls = type(obj)
+    LOG.debug(f'decode_cls: {decode_cls}')
+    obj2 = fancy_loads(decode_cls, tmp_str)
+    if obj != obj2:
+        LOG.debug(f'obj: {obj}')
         LOG.debug(f'tmp_str: {tmp_str}')
-        LOG.debug(f'cfg2: {cfg2}')
-        diff = DeepDiff(cfg, cfg2)
+        LOG.debug(f'obj: {obj2}')
+        diff = DeepDiff(obj, obj2)
         LOG.debug(f'diff: {diff}')
-    assert cfg == cfg2
+    assert obj == obj2
