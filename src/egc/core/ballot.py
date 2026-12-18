@@ -1,7 +1,12 @@
 from dataclasses import dataclass, asdict
 import electionguard as eg
 from .utils import make_log_call, reverse_lookup
-from .manifest import *
+from .manifest import (
+    EgcManifest,
+    _question_strs_by_id,
+    _answer_strs_by_id,
+    _answer_ids_by_question_id,
+)
 import json
 import uuid
 from typing import Self
