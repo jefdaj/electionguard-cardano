@@ -3,9 +3,11 @@ import json
 import re
 from unidecode import unidecode
 from dataclasses import dataclass, asdict
-from typing import Optional
+from typing import Optional, Self
 import electionguard as eg
 from enum import Enum, unique
+import logging
+
 
 """Minimal manifest options to support use in demos. Deliberately unstructured
 for now in order to flexibly try things. Will be gradually codified and
@@ -14,8 +16,76 @@ from a JSON config and render it to a dict. The dict should be loadable as the
 corresponding ElectionGuard type.
 """
 
+
+LOG = logging.getLogger(__name__)
+
+
 # TODO include policy id somewhere
 # TODO later, use end date to determine when subscribers should time out
+
+
+### util functions ###
+
+
+def _question_strs_by_id(manifest: eg.Manifest) -> dict[str, str]:
+    """Map contest object ids : string names (questions).
+    For example:
+      {'office-juryforeman': 'Jury Foreman'}
+    """
+    questions = {}
+    for c in manifest.contests:
+        questions[c.object_id] = c.name
+    return questions
+
+
+def _answer_strs_by_id(manifest: eg.Manifest) -> dict[str, str]:
+    """Map candidate object id: string name across all contests.
+    For example:
+        {'candidate-juror1': 'Juror 1', 'candidate-juror8': 'Juror 8'}
+    """
+    answers = {}
+    for c in manifest.candidates:
+        names = [
+            t.value for t in c.name.text
+            if t.language == "en"
+        ]
+        assert len(names) == 1, f'failed to find english name for "{c}"'
+        answers[c.object_id] = names[0]
+    return answers
+
+
+def _answer_ids_by_question_id(manifest: eg.Manifest) -> dict[str, list[str]]:
+    """Map questions : lists of valid answers.
+    These are all object IDs, not strs.
+    For example:
+        {'office-juryforeman': ['candidate-juror1', 'candidate-juror8']}
+    """
+    answers = {}
+    for c in manifest.contests:
+        name = c.name
+        # LOG.debug(f'contest name: {name}')
+        answers[c.object_id] = [
+            b.object_id.replace('-selection', '')
+            for b in c.ballot_selections
+        ]
+    return answers
+
+
+def _answer_strs_by_question_str(manifest: eg.Manifest) -> dict[str, list[str]]:
+    """Map questions : lists of valid answers, all as strs.
+    For example:
+        {'Jury Foreman': ['Juror 1', 'Juror 8']}
+    """
+    q_strs = _question_strs_by_id(manifest)
+    a_strs = _answer_strs_by_id(manifest)
+    q_to_a = _answer_ids_by_question_id(manifest)
+    return {
+        q_strs[q] : [a_strs[a] for a in _as]
+        for (q, _as) in q_to_a.items()
+    }
+
+
+### simplified types ###
 
 
 @unique
@@ -60,6 +130,20 @@ class EgcContest:
     @classmethod
     def from_json(cls, data: str):
         return cls.from_dict(json.loads(data))
+
+#     @classmethod
+#     def from_eg(cls, data: eg.ContestDescription) -> Self:
+# 
+#         type_str = data.object_id.split('-')[0]
+#         LOG.debug(f'type_str: {type_str}')
+# 
+#         egc_type = EgcContestType(type_str)
+#         LOG.debug(f'egc_type: {egc_type}')
+# 
+#         question = data.name
+#         LOG.debug(f'question: {question}')
+# 
+#         raise NotImplementedError
 
     def contest_id(self) -> str:
         return f'{self.type.value}-{sanitize_key(self.question)}'
@@ -127,7 +211,7 @@ class EgcManifest:
     contests: list[EgcContest]
 
     @classmethod
-    def from_dict(cls, data: dict, _conv=None):
+    def from_dict(cls, data: dict, _conv=None) -> Self:
         # TODO name the one with conv something less confusing
         return cls(
             contests = [
@@ -137,8 +221,48 @@ class EgcManifest:
         )
 
     @classmethod
-    def from_json(cls, data: str):
+    def from_json(cls, data: str) -> Self:
         return cls.from_dict(json.loads(data))
+
+    @classmethod
+    def from_eg(cls, data: eg.Manifest) -> Self:
+
+        qs_by_id = _question_strs_by_id(data)
+        LOG.debug(f'qs_by_id: {qs_by_id}')
+
+        as_by_id = _answer_strs_by_id(data)
+        LOG.debug(f'as_by_id: {as_by_id}')
+
+        ids_by_id = _answer_ids_by_question_id(data)
+        LOG.debug(f'ids_by_id: {ids_by_id}')
+
+        contests = []
+
+        for (q_id, a_ids) in ids_by_id.items():
+            LOG.debug(f'q_id: {q_id}')
+            LOG.debug(f'a_ids: {a_ids}')
+
+            type_str = q_id.split('-')[0]
+            LOG.debug(f'type_str: {type_str}')
+
+            egc_type = EgcContestType(type_str)
+            LOG.debug(f'egc_type: {egc_type}')
+
+            q_str = qs_by_id[q_id]
+            LOG.debug(f'q_str: {q_str}')
+
+            a_strs = None if type_str == 'referendum' else [as_by_id[i] for i in a_ids]
+            LOG.debug(f'a_strs: {a_strs}')
+
+            c = EgcContest(
+                type = egc_type,
+                question = q_str,
+                answers = a_strs,
+            )
+            LOG.debug(f'c: {c}')
+            contests.append(c)
+
+        return cls(contests)
 
     def to_dict(self, _conv=None):
         # TODO name the one with conv something less confusing

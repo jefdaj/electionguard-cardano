@@ -1,7 +1,7 @@
 from dataclasses import dataclass, asdict
 import electionguard as eg
 from .utils import make_log_call, reverse_lookup
-from .manifest import EgcManifest
+from .manifest import *
 import json
 import uuid
 from typing import Self
@@ -14,67 +14,6 @@ import logging
 
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
-
-
-### util functions ###
-
-
-def _question_strs_by_id(manifest: eg.Manifest) -> dict[str, str]:
-    """Map contest object ids : string names (questions).
-    For example:
-      {'office-juryforeman': 'Jury Foreman'}
-    """
-    questions = {}
-    for c in manifest.contests:
-        questions[c.object_id] = c.name
-    return questions
-
-
-def _answer_strs_by_id(manifest: eg.Manifest) -> dict[str, str]:
-    """Map candidate object id: string name across all contests.
-    For example:
-        {'candidate-juror1': 'Juror 1', 'candidate-juror8': 'Juror 8'}
-    """
-    answers = {}
-    for c in manifest.candidates:
-        names = [
-            t.value for t in c.name.text
-            if t.language == "en"
-        ]
-        assert len(names) == 1, f'failed to find english name for "{c}"'
-        answers[c.object_id] = names[0]
-    return answers
-
-
-def _answer_ids_by_question_id(manifest: eg.Manifest) -> dict[str, list[str]]:
-    """Map questions : lists of valid answers.
-    These are all object IDs, not strs.
-    For example:
-        {'office-juryforeman': ['candidate-juror1', 'candidate-juror8']}
-    """
-    answers = {}
-    for c in manifest.contests:
-        name = c.name
-        # LOG.debug(f'contest name: {name}')
-        answers[c.object_id] = [
-            b.object_id.replace('-selection', '')
-            for b in c.ballot_selections
-        ]
-    return answers
-
-
-def _answer_strs_by_question_str(manifest: eg.Manifest) -> dict[str, list[str]]:
-    """Map questions : lists of valid answers, all as strs.
-    For example:
-        {'Jury Foreman': ['Juror 1', 'Juror 8']}
-    """
-    q_strs = _question_strs_by_id(manifest)
-    a_strs = _answer_strs_by_id(manifest)
-    q_to_a = _answer_ids_by_question_id(manifest)
-    return {
-        q_strs[q] : [a_strs[a] for a in _as]
-        for (q, _as) in q_to_a.items()
-    }
 
 
 ### simplified ballot types with to_eg conversion methods ###
