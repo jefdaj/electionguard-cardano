@@ -3,6 +3,7 @@ from egc_app.cli.utils import RoleAwareGroup
 from pathlib import Path
 from egc_app.cli.utils import *
 from electionguard import CeremonyDetails
+import electionguard as eg
 from egc_app.client import Client
 
 
@@ -13,9 +14,9 @@ def ceremony() -> None:
     "Perform the guardian key ceremony."
 
 @ceremony.command(roles=['admin'])
-@multi_load('ceremony', CeremonyDetails, ['json'])
+@multi_load('ceremony', eg.CeremonyDetails, ['json'])
 def create(
-    ceremony: CeremonyDetails,
+    ceremony: eg.CeremonyDetails,
 ):
     """Announce key ceremony details.
     This is provisional based on the electionguard_gui key_ceremony_service.py.

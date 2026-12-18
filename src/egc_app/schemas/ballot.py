@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from egc import *
+from egc import EgcBallot, AuthToken # not *!
 import logging
 
 

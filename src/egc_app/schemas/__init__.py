@@ -1,3 +1,5 @@
+# TODO import only the models, no other junk
+
 from .election import *
 from .node import *
 from .wallet import *

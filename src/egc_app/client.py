@@ -2,6 +2,7 @@ import click
 import httpx
 from dataclasses import asdict
 from pathlib import Path
+import electionguard as eg
 from egc import *
 from . import schemas
 
@@ -174,11 +175,14 @@ class Client:
         resp = handle_http_errors(resp)
         return resp.json()
 
-    async def ceremony_create(self, ceremony: CeremonyDetails):
+    async def ceremony_create(self, ceremony: eg.CeremonyDetails):
+        LOG.debug(f'ceremony: {ceremony}')
+        assert isinstance(ceremony, eg.CeremonyDetails) # not the plutus type!
         data = schemas.CeremonyDetails(
             number_of_guardians = ceremony.number_of_guardians,
             quorum = ceremony.quorum,
         )
+        LOG.debug(f'data: {data}')
         resp = await self._c.post('/ceremony/create', json=data.model_dump())
         handle_http_errors(resp)
 
