@@ -77,8 +77,12 @@ async def ogmios_wait_until_synced(timeout=OGMIOS_TIMEOUT_SEC, interval=OGMIOS_P
         try:
             health = await ogmios_health()
             if health['connectionStatus'] == 'connected':
+                LOG.debug(f'health: {health}')
                 sync = health['networkSynchronization']  # float, 0.0 to 1.0
+                LOG.debug(f'sync: {sync}')
+                # TODO is this a bit too strict? shows 99.99 when webui says 100%
                 shown = math.floor(sync * 10000) / 100
+                LOG.debug(f'shown: {shown}')
                 LOG.info(f'cardano node is {shown:.2f}% synced')
                 if sync >= 1 - tolerance:
                     return
