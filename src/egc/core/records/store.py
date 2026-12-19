@@ -22,7 +22,7 @@ LOG_CALL = make_log_call(LOG.debug)
 
 # How long to wait for a record to be fetched + verified before raising an error.
 # TODO tune for real network delays
-RECORDS_TIMEOUT_SEC = 600
+RECORDS_TIMEOUT_SEC = 900
 
 # How often to check whether a record has been fetched + verified yet.
 RECORDS_INTERVAL_SEC = 3

@@ -70,7 +70,7 @@ def ogmios_health_sync() -> dict:
     return asyncio.run(ogmios_health())
 
 
-async def ogmios_wait_until_synced(timeout=600, interval=10, tolerance=1e-9):
+async def ogmios_wait_until_synced(timeout=OGMIOS_TIMEOUT_SEC, interval=OGMIOS_POLL_SEC, tolerance=1e-9):
     loop = asyncio.get_running_loop()
     end = loop.time() + timeout
     while True:

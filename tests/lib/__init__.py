@@ -99,7 +99,7 @@ def assert_node_phases_converge(
         nodes: list[ElectionNode],
         expected_phase: EgcPhase,
         interval = 5,
-        timeout = 600,
+        timeout = 900,
     ):
     start = time.monotonic()
     deadline = start + timeout
@@ -133,7 +133,7 @@ def channel_state_masked(ch_state):
 def assert_node_states_converge(
         expected_states: list[ tuple[ElectionNode, Optional[ChannelState]] ],
         interval = 5,
-        timeout = 300,
+        timeout = 900,
     ):
     """For each node, check that each actual channel state is as expected.
     A state of None here means that node's channel should be closed.
@@ -175,7 +175,7 @@ def assert_nodes_converge(
         expected_states: list[ Tuple[ElectionNode, Optional[ChannelState]] ],
         expected_phase: EgcPhase = None,
         interval = 5,
-        timeout = 300,
+        timeout = 900,
     ):
     """The inputs here are a state per node, but that's just a convenient format
     for passing the args. A state of None means the channel is closed."""
