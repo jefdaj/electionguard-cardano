@@ -118,8 +118,11 @@ class EgcBallot:
 
     @classmethod
     def from_json(cls, data: str) -> Self:
-        assert isinstance(data, str)
-        return cls.from_dict(cls, json.loads(data)) # TODO fancy it up
+        LOG_CALL()
+        assert isinstance(data, str); LOG.debug(f'data: {data}')
+        raw = json.loads(data); LOG.debug(f'raw: {raw}')
+        obj = cls.from_dict(raw); LOG.debug(f'obj: {obj}')
+        return obj
 
     def to_eg(self, manifest: eg.Manifest) -> eg.PlaintextBallot:
         LOG_CALL()
