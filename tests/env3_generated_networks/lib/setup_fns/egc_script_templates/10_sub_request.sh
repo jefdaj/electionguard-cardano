@@ -4,7 +4,7 @@
 {{ super() }}
 # Request a channel from admin via qrcode.
 egc channel request \
-  --request-save-png qrcodes/channel-${EGC_NODE_NAME}.png \
+  --request-save-png qrcodes/request-${EGC_NODE_NAME}.png \
   --role $EGC_NODE_ROLE
 
 # Wait to be authorized to post. Normally you wouldn't expect a particular

@@ -34,7 +34,7 @@ create_channels() {
 while (( n_posted < N_SUBS )); do
   # sleep 10
   batch=()
-  for path in qrcodes/channel-*.png; do
+  for path in qrcodes/request-*.png; do
     [[ -e "$path" ]] || continue
     [[ -v paths_posted["$path"] ]] && continue
     batch+=("$path")
