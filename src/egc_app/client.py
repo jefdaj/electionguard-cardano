@@ -287,7 +287,7 @@ class Client:
         LOG.debug(f'data to post: {data}')
         data_json = data.model_dump(mode='json')
         LOG.debug(f'data_json: {data_json}')
-        resp = await self._c.post('/ballot/submit', params=data_json)
+        resp = await self._c.post('/ballot/submit', json=data_json)
         LOG.debug(f'resp: {resp}')
         resp = handle_http_errors(resp)
         return resp.json()
