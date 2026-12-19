@@ -1,7 +1,10 @@
-{% extends "15_device_start.sh" %}
+{% extends "11_sub_ipfspost.sh" %}
+# {% extends "15_guardian_start.sh" %}
 
 {% block body %}
 {{ super() }}
+egc device announce
+
 # submit all ballots and save the info that would be returned to the voter
 ls private/config | grep -E '^(cast|spoil)-' | while read name; do
   egc ballot submit \
