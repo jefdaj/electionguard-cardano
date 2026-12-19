@@ -51,10 +51,10 @@ class DeviceNode(VerifierNode):
         # Set up for issuing and accepting auth tokens
         # For now, only accept self-signed tokens
         # TODO full auth workflow
-        self._auth_sources = AuthSources({self.wallet.vkh})
+        self._auth_sources = AuthSources({self.publisher.wallet.vkh})
         LOG.debug(f'_auth_sources: {self._auth_sources.__dict__}')
         self._auth_station = DeviceStation(
-            self.wallet.sk,
+            self.publisher.wallet.sk,
             self._auth_sources,
             AuthNullifiers(),
             own_channel_id = self.channel_id(),
@@ -91,7 +91,7 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'egc ballot: {ballot}')
 
         # construct eg ballot
-        manifest = load_verified_record_by_metadata(Manifest())
+        manifest = self.store.load_verified_record_by_metadata(Manifest())
         LOG.debug(f'manifest: {manifest}')
         eg_ballot = ballot.to_eg(manifest=manifest)
         LOG.debug(f'eg ballot: {eg_ballot}')
