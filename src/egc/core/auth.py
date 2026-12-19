@@ -33,9 +33,9 @@ class AuthKind(IntEnum):
 
 # ---- canonical signing payload -------------------------------------------------
 def _signing_bytes(kind: int, jti: bytes, exp: int,
-                   issuer: bytes, recipient: bytes, bid: bytes, cid: bytes) -> bytes:
+                   issuer: bytes, recipient: bytes, bid: bytes) -> bytes:
     # deterministic CBOR array; excludes sig. Order matters.
-    return cbor2.dumps([int(kind), jti, int(exp), issuer, recipient, bid, cid])
+    return cbor2.dumps([int(kind), jti, int(exp), issuer, recipient, bid])
 
 
 class HexReprMixin:
@@ -59,7 +59,10 @@ class AuthToken(HexReprMixin):
     recipient: bytes           # recipient ChannelId (raw bytes), to prevent double-spends
 
     bid: bytes = b""           # Ballot ID (raw bytes) when relevant, else empty
-    cid: bytes = b""           # IPFS CID (raw bytes) when relevant, else empty
+
+    # TODO is cid important here? if so, need to add the file to ipfs early to get it
+    # cid: bytes = b""           # IPFS CID (raw bytes) when relevant, else empty
+
     sig: bytes = b""           # 64-byte Ed25519 signature
     # TODO one specific authorized device so they don't need a shared on chain nullifier set
 
@@ -72,7 +75,7 @@ class AuthToken(HexReprMixin):
             self.issuer,
             self.recipient,
             self.bid,
-            self.cid
+            # self.cid
         )
 
     def sign(self, sk: PaymentSigningKey) -> "AuthToken":
@@ -98,7 +101,7 @@ class AuthToken(HexReprMixin):
             self.issuer,
             self.recipient,
             self.bid,
-            self.cid,
+            # self.cid,
             self.sig
         ])
         blob = base64.urlsafe_b64encode(blob).decode()
@@ -117,9 +120,9 @@ class AuthToken(HexReprMixin):
         assert prefix[0] == 'egc'
         assert prefix[1] in ['oktovote', 'voteinprogress', 'ivoted']
         blob = words[2]
-        kind, jti, exp, issuer, recipient, bid, cid, sig = cbor2.loads(
+        kind, jti, exp, issuer, recipient, bid, sig = cbor2.loads(
             base64.urlsafe_b64decode(blob.encode()))
-        return cls(AuthKind(kind), jti, exp, issuer, recipient, bid, cid, sig)
+        return cls(AuthKind(kind), jti, exp, issuer, recipient, bid, sig)
 
 
 def token_prefix(tok: AuthToken) -> str:
@@ -207,11 +210,11 @@ class AuthStation:
         self.own_channel_id = own_channel_id
         self.recipient_channel_id = recipient_channel_id # TODO only one set at creation, right?
 
-    def _issue(self, kind: AuthKind, bid: bytes = b"", cid: bytes = b"",
+    def _issue(self, kind: AuthKind, bid: bytes = b"",
                ttl: int = DEFAULT_TTL) -> AuthToken:
         return AuthToken(
             kind=kind, jti=os.urandom(16), exp=int(time.time()) + ttl,
-            issuer=self.pk, recipient=self.recipient_channel_id, bid=bid, cid=cid,
+            issuer=self.pk, recipient=self.recipient_channel_id, bid=bid,
         ).sign(self.sk)
 
     def _accept(self, tok: AuthToken, expected: AuthKind) -> AuthToken:
@@ -233,16 +236,16 @@ class DeviceStation(AuthStation):
     # TODO split into SubmitStation, ChallengeStation?
 
     # vote-in-progress
-    def submit(self, ballot_id: bytes, ballot_cid: bytes) -> AuthToken:
-        return self._issue(AuthKind.VOTE_IN_PROGRESS, bid=ballot_id, cid=ballot_cid)
+    def submit(self, ballot_id: bytes) -> AuthToken:
+        return self._issue(AuthKind.VOTE_IN_PROGRESS, bid=ballot_id)
 
     # vote-in-progress -> i-voted
     # TODO add optional ok-to-vote if spoiled
     def challenge(self, vip_token: AuthToken, spoiled: bool,
-            final_bid: bytes, final_cid: bytes) -> AuthToken:
+            final_bid: bytes) -> AuthToken:
         self._accept(vip_token, AuthKind.VOTE_IN_PROGRESS)    # consumes in-progress
         # ...record cast/spoil decision in ElectionGuard...
-        ivoted = self._issue(AuthKind.VOTE_FINALIZED, bid=final_bid, cid=final_cid)
+        ivoted = self._issue(AuthKind.VOTE_FINALIZED, bid=final_bid)
         # reissue = self._issue(AuthKind.OK_TO_VOTE) if spoiled else None
         # return ivoted, reissue
         return ivoted
