@@ -1,5 +1,4 @@
 {% extends "11_sub_ipfspost.sh" %}
-# {% extends "15_guardian_start.sh" %}
 
 {% block body %}
 {{ super() }}
