@@ -66,10 +66,12 @@ class DeviceNode(VerifierNode):
         # after the relevant information is on chain + fetched.
         # TODO is there a cleaner pattern for this? maybe another class
         self._init_encryption_done: bool = False
-        self.manifest:     Optional[eg.Manifest]           = None
-        self.mediator:     Optional[eg.EncryptionMediator] = None
-        self.ballot_store: Optional[eg.DataStore]          = None
-        self.ballot_box:   Optional[eg.BallotBox]          = None
+        self.manifest:          Optional[eg.Manifest]                  = None
+        self.mediator:          Optional[eg.EncryptionMediator]        = None
+        self.internal_manifest: Optional[eg.InternalManifest]          = None # TODO remove?
+        self.context:           Optional[eg.CiphertextElectionContext] = None # TODO remove?
+        self.ballots_cipher:    Optional[eg.DataStore]                 = None
+        self.ballots_final:     Optional[eg.DataStore]                 = None
 
 
     def _init_encryption(self):
@@ -78,8 +80,11 @@ class DeviceNode(VerifierNode):
         if self._init_encryption_done:
             return
 
-        self.ballot_store = eg.DataStore()
-        LOG.debug(f'ballot_store: {self.ballot_store}')
+        self.ballots_cipher = eg.DataStore()
+        LOG.debug(f'ballots_cipher: {self.ballots_cipher}')
+
+        self.ballots_final = eg.DataStore()
+        LOG.debug(f'ballots_final: {self.ballots_final}')
 
         # pull verified records (won't work until after ceremony)
         self.manifest = self.store.load_verified_record_by_metadata( Manifest() )
@@ -95,21 +100,21 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'joint_key: {joint_key}')
 
         # TODO constants needed?
-        (_, internal_manifest, context) = build_election(
+        (_, self.internal_manifest, self.context) = build_election(
             details, self.manifest, joint_key
         )
-        LOG.debug(f'internal_manifest: {internal_manifest}')
-        LOG.debug(f'context: {context}')
+        LOG.debug(f'internal_manifest: {self.internal_manifest}')
+        LOG.debug(f'context: {self.context}')
 
         self.mediator = eg.EncryptionMediator(
-            internal_manifest, context, device
+            self.internal_manifest, self.context, device
         )
         LOG.debug(f'mediator: {self.mediator}')
 
-        self.ballot_box = eg.BallotBox(
-            internal_manifest, context, self.ballot_store
-        )
-        LOG.debug(f'ballot_box: {self.ballot_box}')
+        # self.ballot_box = eg.BallotBox(
+        #     internal_manifest, context, self.ballot_store
+        # )
+        # LOG.debug(f'ballot_box: {self.ballot_box}')
 
         self._init_encryption_done = True
         LOG.debug('_init_encryption done')
@@ -158,58 +163,104 @@ class DeviceNode(VerifierNode):
 
         # encrypt ballot
         ciphertext: eg.CiphertextBallot = self.mediator.encrypt(plaintext)
-        assert isinstance(ciphertext, eg.CiphertextBallot)
         LOG.debug(f'ciphertext: {ciphertext}')
+        assert isinstance(ciphertext, eg.CiphertextBallot)
+
+        assert not ciphertext.object_id in self.ballots_cipher, f'{ciphertext.object_id} already submitted'
+        assert not ciphertext.object_id in self.ballots_final , f'{ciphertext.object_id} already finalized'
+
+        # save the ciphertext version (with nonces) locally for use in spoil later
+        self.ballots_cipher.set(ciphertext.object_id, ciphertext)
+        LOG.debug(f'ballots_cipher: {self.ballots_cipher.__dict__}')
 
         # "submit" it (in EG terms, not on chain yet)
+        # note we use our own edited submit_ballot_to_box fn here
         # TODO is this right? there's no corresponding reference implementation
-        submitted: eg.SubmittedBallot = eg.submit_ballot_to_box(
-            ciphertext,
-            eg.BallotBoxState.UNKNOWN,
-            self.ballot_box._internal_manifest,
-            self.ballot_box._encryption, # context
-            self.ballot_store,
-        )
+        # submitted: eg.SubmittedBallot = submit_ballot_to_box(
+        #     ciphertext,
+        #     eg.BallotBoxState.UNKNOWN,
+        #     self.internal_manifest,
+        #     self.context,
+        #     self.ballots_submitted,
+        # )
+
+        # remove nonces for posting on chain but don't mark cast or spoiled yet
+        submitted = eg.submit_ballot(ciphertext, state = eg.BallotBoxState.UNKNOWN)
+
         LOG.debug(f'submitted: {submitted}')
         if submitted is None:
             # EG returns None here
             raise Exception(f'Ballot {submitted.object_id} failed validity check!')
         assert isinstance(submitted, eg.SubmittedBallot)
         assert submitted.nonce is None # TODO other nonces to check too?
-        assert submitted.object_id == plaintext.object_id # no reason it wouldn't match
+        assert submitted.object_id == plaintext.object_id
+        assert submitted.object_id == ciphertext.object_id
 
-        # TODO use this to look up spoiled ballots rather than reconstructing them?
-        LOG.debug(f'ballot_store: {self.ballot_store.__dict__}')
-
-        # construct metadata
+        # save submitted version (nonces removed) as a record for posting
         bid = submitted.object_id
         LOG.debug(f'bid: {bid}')
         meta = BallotSubmitted(ballot_id=bid)
         LOG.debug(f'meta: {meta}')
-
-        vip_token = self.auth_station.submit(ballot_id=bid)
-        LOG.debug(f'vip_token: {vip_token}')
-
-        # save record posting
         # TODO before or after creating vip token?
         self.store.save_record_posting(meta, submitted)
 
-        # TODO construct + return a status token too
-
+        # return vip token
+        vip_token = self.auth_station.submit(ballot_id=bid) # str/bytes ok here?
+        LOG.debug(f'vip_token: {vip_token}')
         return vip_token
+
+
+    def challenge_ballot(self, vip_token: AuthToken, spoil: bool) -> AuthToken:
+        LOG_CALL()
+
+        # check that this vip token has a corresponding valid vote in progress,
+        # and fetch its ballot id
+        LOG.debug(f'vip_token: {vip_token}')
+        bid: BallotId = self.auth_station.challenge(vip_token=vip_token)
+        LOG.debug(f'bid: {bid}')
+        bid_str = ballot_id_to_string(bid)
+        LOG.debug(f'bid str: {bid_str}')
+
+        # create metadata
+        LOG.debug(f'spoil: {spoil}')
+        if spoil:
+            meta = BallotSpoiled(ballot_id=bid)
+        else:
+            # In this case we don't bother posting the actual ballot again.
+            # We just post a notice that it was cast.
+            # TODO anything wrong with that?
+            meta = CastNotice(ballot_id=bid)
+        LOG.debug(f'meta: {meta}')
+
+        # create the cast/spoil record and save it for posting soon
+        ciphertext = self.ballots_cipher.get(bid_str)
+        LOG.debug(f'ciphertext: {ciphertext}')
+
+        if spoil:
+            final: eg.SubmittedBallot = eg.spoil_ballot(ballot=ciphertext)
+        else:
+            final: eg.SubmittedBallot = eg.cast_ballot(ballot=ciphertext)
+        LOG.debug(f'final: {final}')
+
+        self.ballots_final.set(final.object_id, final)
+        LOG.debug(f'ballots_final: {self.ballots_final.__dict__}')
+
+        # spend the vip token and issue a new final token
+        final_token: AuthToken = self.auth_station.challenge(
+            vip_token = vip_token,
+            spoiled = spoil, # TODO does it actually need to know which?
+        )
+        assert isinstance(final_token, AuthToken)
+        LOG.debug(f'final_token: {final_token}')
+
+        return final_token
+
+
+    def cast_ballot(self, vip_token: AuthToken) -> AuthToken:
+        LOG_CALL()
+        return self.challenge_ballot(vip_token, spoil=False)
 
 
     def spoil_ballot(self, vip_token: AuthToken) -> AuthToken:
         LOG_CALL()
-        LOG.debug(f'vip_token: {vip_token}')
-        final_token: AuthToken = self.auth_station.challenge(
-            vip_token = vip_token,
-            spoiled = True,
-            final_bid = vip_token.bid, # TODO would this ever be different?
-        )
-
-
-    # TODO return final token
-    def cast_ballot(self, vip_token: AuthToken) -> AuthToken:
-        LOG_CALL()
-        raise NotImplementedError
+        return self.challenge_ballot(vip_token, spoil=True)

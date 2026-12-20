@@ -3,6 +3,7 @@ from deepdiff import DeepDiff
 import inspect
 # from .plutus.types import *
 import logging
+# from typing import Optional
 
 import electionguard as eg
 # from electionguard.constants import ElectionConstants, get_constants
@@ -108,3 +109,45 @@ def build_election(
     constants = eg.get_constants()
 
     return (constants, internal_manifest, context)
+
+
+# def submit_ballot_to_box(
+#     ballot: eg.CiphertextBallot,
+#     state: eg.BallotBoxState,
+#     internal_manifest: eg.InternalManifest,
+#     context: eg.CiphertextElectionContext,
+#     store: eg.DataStore,
+# ) -> Optional[eg.SubmittedBallot]:
+#     """Copied from electionguard ballot_box.py, and check for existing ballots
+#     altered to accept if the previous state was 999 UNKNOWN.
+# 
+#     Submit a ballot within the context of a specified election and against an existing data store
+#     Verified that the ballot is valid for the election `internal_manifest` and `context` and
+#     that the ballot has not already been cast or spoiled.
+#     :return: a `SubmittedBallot` or `None` if there was an error
+#     """
+#     LOG_CALL()
+# 
+#     if not eg.ballot_is_valid_for_election(ballot, internal_manifest, context, True):
+#         LOG.warning(f"ballot: {ballot.object_id} failed validity check")
+#         return None
+# 
+#     existing_ballot = store.get(ballot.object_id)
+#     if existing_ballot is not None:
+#         assert ballot.state is not eg.BallotBoxState.UNKNOWN, f'Ballot added twice in UNKNOWN state: {ballot}'
+#         if existing_ballot.state is not eg.BallotBoxState.UNKNOWN:
+#             LOG.warning(
+#                 f"error accepting ballot, {ballot.object_id} already exists with state: {existing_ballot.state}"
+#             )
+#             # TODO raise error here?
+#             return None
+#         else:
+#             LOG.debug(f'Updating {ballot.object_id} state to {ballot.state}')
+# 
+#     # TODO: ISSUE #56: check if the ballot includes the nonce, and regenerate the proofs
+#     # TODO: ISSUE #56: check if the ballot includes the proofs, if it does not include the nonce
+# 
+#     ballot_box_ballot = eg.submit_ballot(ballot, state)
+# 
+#     store.set(ballot_box_ballot.object_id, ballot_box_ballot)
+#     return store.get(ballot_box_ballot.object_id)

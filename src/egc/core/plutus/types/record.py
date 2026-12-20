@@ -58,6 +58,7 @@ class BallotSubmitted(BallotIdMixin, PlutusData):
     CONSTR_ID = 9
     ballot_id: bytes
 
+# TODO BallotCast?
 @dataclass
 class CastNotice(BallotIdMixin, PlutusData):
     CONSTR_ID = 10
