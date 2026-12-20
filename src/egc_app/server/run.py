@@ -19,7 +19,7 @@ def run(dev_mode: bool, private_dir: str, **uvicorn_kwargs):
     node_cfg = deepcopy(uvicorn_kwargs)
     node_cfg['dev_mode'] = dev_mode
     node_cfg['private_dir'] = Path(private_dir).absolute()
-    setup_logging(log_file=node_cfg['private_dir'] / 'node.log')
+    setup_logging(log_file=node_cfg['private_dir'] / 'server.log')
     app_cfg['node'] = node_cfg
     app = create_app(app_cfg)
     # None prevents uvicorn from overriding my log settings

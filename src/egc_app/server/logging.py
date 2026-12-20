@@ -4,7 +4,7 @@ import logging.config
 def setup_logging(log_file=None):
 
     if log_file is None:
-        log_file = 'node.log'
+        log_file = 'server.log'
 
     logging.config.dictConfig({
         "version": 1,

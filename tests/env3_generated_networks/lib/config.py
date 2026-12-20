@@ -457,10 +457,12 @@ class ResolvedTestConfig:
         return self.tmpdir_path() / 'data' / 'private' / node_name
 
     def node_log_path(self, node_name: str) -> Path:
-        return self.private_path(node_name) / 'egc' / 'node.log'
+        return self.private_path(node_name) / 'egc' / 'server.log'
 
     def script_log_path(self, node_name: str) -> Path:
         return self.private_path(node_name) / 'egc' / 'script.log'
+
+    # TODO cli log path?
 
     def qrcodes_path(self) -> Path:
         return self.tmpdir_path() / 'data' / 'qrcodes'
