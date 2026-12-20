@@ -2,7 +2,7 @@ import time
 from pathlib import Path
 from typing import List, Optional
 from ..core import *
-from ..core.utils import make_log_call
+from ..core.utils import make_log_call, build_election
 from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
@@ -48,7 +48,7 @@ class DeviceNode(VerifierNode):
             key_name   = key_name,
         )
 
-        # Set up for issuing and accepting auth tokens
+        # Set up for issuing and accepting auth tokens.
         # For now, only accept self-signed tokens
         # TODO full auth workflow
         self._auth_sources = AuthSources({self.publisher.wallet.vkh})
@@ -61,6 +61,11 @@ class DeviceNode(VerifierNode):
             recipient_channel_id = self.channel_id(),
         )
         LOG.debug(f'_auth_station: {self._auth_station.__dict__}') # TODO don't print sk
+
+        # Set up for encrypting and storing ballots.
+        # TODO are the saved ballots ever needed? maybe just for the nonces?
+        self._ballot_store = eg.DataStore()
+        # self._encryption_info: Optional[dict] = {} # filled in on first use
 
 
     def device_number(self):
@@ -85,29 +90,75 @@ class DeviceNode(VerifierNode):
         return self.batch_post()
 
 
+    # def _init_encryption_info(self):
+    # TODO remove? or write
+
+
     def submit_ballot(self, ballot: EgcBallot) -> AuthToken:
         LOG_CALL()
+
         assert isinstance(ballot, EgcBallot), f'wrong ballot type: {type(ballot)}'
         LOG.debug(f'egc ballot: {ballot}')
 
-        # construct eg ballot
-        manifest = self.store.load_verified_record_by_metadata(Manifest())
+        # pull verified records
+        # TODO cache these? or is it not necessary?
+        manifest  = self.store.load_verified_record_by_metadata( Manifest() )
+        details   = self.store.load_verified_record_by_metadata( CeremonyDetails() )
+        joint_key = self.store.load_verified_record_by_metadata( JointKey() )
+        device    = self.store.load_verified_record_by_metadata(
+            Device( device_number=self.device_number() )
+        )
+
         LOG.debug(f'manifest: {manifest}')
-        eg_ballot = ballot.to_eg(manifest=manifest)
-        LOG.debug(f'eg ballot: {eg_ballot}')
-        assert isinstance(eg_ballot, eg.PlaintextBallot)
+        LOG.debug(f'details: {details}')
+        LOG.debug(f'joint_key: {joint_key}')
+        LOG.debug(f'device: {device}')
+
+        # construct plaintext eg ballot
+        plaintext = ballot.to_eg(manifest=manifest)
+        LOG.debug(f'plaintext: {plaintext}')
+        assert isinstance(plaintext, eg.PlaintextBallot)
+        # TODO save plaintext ballot somewhere for debugging?
+
+        # set up encryptor
+        # TODO cache encryptor? or not necessary?
+        (_, internal_manifest, context) = build_election(
+            details, manifest, joint_key
+        )
+        encryptor = eg.EncryptionMediator(
+            internal_manifest, context, device
+        )
+
+        # encrypt ballot
+        ciphertext: eg.CiphertextBallot = encryptor.encrypt(plaintext)
+        assert isinstance(ciphertext, eg.CiphertextBallot)
+        LOG.debug(f'ciphertext: {ciphertext}')
+
+        # "submit" it (in EG terms, not on chain yet)
+        submitted: eg.SubmittedBallot = eg.submit_ballot_to_box(
+            ciphertext,
+            eg.BallotBoxState.UNKNOWN,
+            internal_manifest,
+            context,
+            self._ballot_store,
+        )
+        LOG.debug(f'submitted: {submitted}')
+        assert isinstance(submitted, eg.SubmittedBallot)
+        assert submitted.nonce is None
+        assert submitted.object_id == plaintext.object_id # no reason it wouldn't match
 
         # construct metadata
-        bid = eg_ballot.object_id
+        bid = submitted.object_id
         LOG.debug(f'bid: {bid}')
-        meta = BallotSubmitted(ballot_id=bid) # TODO any str -> bytes conversion needed?
+        meta = BallotSubmitted(ballot_id=bid)
         LOG.debug(f'meta: {meta}')
 
         vip_token = self._auth_station.submit(ballot_id=bid)
+        LOG.debug(f'vip_token: {vip_token}')
 
         # save record posting
         # TODO before or after creating vip token?
-        self.store.save_record_posting(meta, eg_ballot)
+        self.store.save_record_posting(meta, submitted)
 
         # TODO construct + return a status token too
 
