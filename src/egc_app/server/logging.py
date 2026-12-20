@@ -40,15 +40,12 @@ def setup_logging(log_file=None):
     logging.getLogger('pycardano').setLevel(logging.INFO)
 
     # Same with some of our code.
-    logging.getLogger('egc.core.ogmios').setLevel(logging.INFO)
-    logging.getLogger('egc.core.plutus').setLevel(logging.INFO)
-    logging.getLogger('egc.core.publisher').setLevel(logging.INFO)
-    logging.getLogger('egc.core.subscriber').setLevel(logging.INFO)
-    logging.getLogger('egc.nodes.admin').setLevel(logging.INFO)
-    logging.getLogger('egc.nodes.ipfs').setLevel(logging.INFO)
+    logging.getLogger('egc.core').setLevel(logging.INFO)
+    logging.getLogger('egc.nodes').setLevel(logging.INFO)
+    logging.getLogger('egc_app.server').setLevel(logging.INFO)
 
     # Turn up the logging on sections we're actively debugging though.
-    logging.getLogger('egc.core.node').setLevel(logging.DEBUG)
-    logging.getLogger('egc.core.records').setLevel(logging.DEBUG)
-    logging.getLogger('egc.core.verifier').setLevel(logging.DEBUG)
-    logging.getLogger('egc_app.server').setLevel(logging.DEBUG)
+    logging.getLogger('egc.core.records.paths').setLevel(logging.DEBUG)
+    logging.getLogger('egc.nodes.device').setLevel(logging.DEBUG)
+    logging.getLogger('egc_app.server.routers.api.ballot').setLevel(logging.DEBUG)
+    logging.getLogger('egc_app.server.routers.api.ballot').setLevel(logging.DEBUG)

@@ -7,6 +7,7 @@ from egc_app.cli.utils import *
 
 ### main CLI ###
 
+from egc_app.cli import logging_ # TODO better name?
 from egc_app.cli import ballot
 from egc_app.cli import records
 from egc_app.cli import ceremony
@@ -86,4 +87,15 @@ def list_commands(ctx):
 
 
 if __name__ == '__main__':
+
+    # TODO where should this live? needs --log-file option?
+    logging_.setup_logging(
+        log_file = 'cli.log',
+        debug_modules = [
+            'egc_app.cli',
+            'egc_app.cli.ballot',
+            'egc_app.schemas.ballot',
+        ],
+    )
+
     cli()
