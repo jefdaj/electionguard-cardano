@@ -1,7 +1,6 @@
 import click
 import click
 import json
-
 from egc_app.cli.utils import *
 
 
@@ -26,6 +25,7 @@ from egc_app.cli import tally
 from egc_app.cli import verification
 from egc_app.cli import wallet
 
+
 @click.group(cls=RoleAwareGroup, invoke_without_command=True)
 @click.option(
     "--config",
@@ -41,8 +41,19 @@ from egc_app.cli import wallet
 )
 @click.pass_context
 def cli(ctx, config, cli_role):
+    # TODO make logging responsve to ctx, config?
+    logging_.setup_logging(
+        log_file = 'cli.log',
+        verbose = True, # TODO False
+        debug_modules = (
+            'egc_app.cli',
+            'egc_app.cli.ballot',
+            'egc_app.schemas.ballot',
+        ),
+    )
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
+
 
 cli.add_command(ballot.ballot)
 cli.add_command(records.records)
@@ -65,7 +76,6 @@ cli.add_command(wallet.wallet)
 
 ### list commands ###
 
-# TODO remove? not sure if useful except for development
 
 def iter_commands(cmd, ctx, prefix=""):
     yield prefix.strip()
@@ -75,6 +85,7 @@ def iter_commands(cmd, ctx, prefix=""):
             if sub is None:
                 continue
             yield from iter_commands(sub, ctx, f"{prefix} {name}")
+
 
 @cli.command()
 @click.pass_context
@@ -87,15 +98,4 @@ def list_commands(ctx):
 
 
 if __name__ == '__main__':
-
-    # TODO where should this live? needs --log-file option?
-    logging_.setup_logging(
-        log_file = 'cli.log',
-        debug_modules = [
-            'egc_app.cli',
-            'egc_app.cli.ballot',
-            'egc_app.schemas.ballot',
-        ],
-    )
-
     cli()
