@@ -16,6 +16,7 @@ from .action import (
 
 from .ballot_id import (
     BallotId,
+    ballot_id_to_string,
 )
 
 from .channel import (

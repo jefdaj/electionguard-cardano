@@ -199,13 +199,17 @@ class DeviceNode(VerifierNode):
         return vip_token
 
 
-    # TODO return final token
-    def spoil_ballot(self, vip: AuthToken) -> None:
+    def spoil_ballot(self, vip_token: AuthToken) -> AuthToken:
         LOG_CALL()
-        raise NotImplementedError
+        LOG.debug(f'vip_token: {vip_token}')
+        final_token: AuthToken = self.auth_station.challenge(
+            vip_token = vip_token,
+            spoiled = True,
+            final_bid = vip_token.bid, # TODO would this ever be different?
+        )
 
 
     # TODO return final token
-    def cast_ballot(self, vip: AuthToken) -> None:
+    def cast_ballot(self, vip_token: AuthToken) -> AuthToken:
         LOG_CALL()
         raise NotImplementedError
