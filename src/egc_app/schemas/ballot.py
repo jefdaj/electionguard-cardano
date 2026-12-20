@@ -12,21 +12,21 @@ class BallotSubmit(BaseModel):
 
 
 class BallotSubmitOut(BaseModel):
-    vip_token: AuthTokenOut
-    # TODO add status_token: AuthToken
+    vip_token: AuthTokenQR
+    # TODO add status_token?
 
 
 class BallotSpoil(BaseModel):
-    pass
+    vip_token: AuthTokenQR
 
 
 class BallotSpoilOut(BaseModel):
-    vf_token: AuthToken
+    vf_token: AuthTokenQR
 
 
 class BallotCast(BaseModel):
-    pass
+    vip_token: AuthTokenQR
 
 
 class BallotCastOut(BaseModel):
-    vf_token: AuthToken
+    vf_token: AuthTokenQR

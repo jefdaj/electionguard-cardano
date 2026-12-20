@@ -293,3 +293,27 @@ class Client:
         out = schemas.BallotSubmitOut.model_validate(resp.json())
         LOG.debug(f'out: {out}')
         return out
+
+    async def ballot_spoil(self, vip_token: AuthToken):
+        data = schemas.BallotSpoil(vip_token=vip_token)
+        LOG.debug(f'data to post: {data}')
+        data_json = data.model_dump(mode='json')
+        LOG.debug(f'data_json: {data_json}')
+        resp = await self._c.post('/ballot/spoil', json=data_json)
+        LOG.debug(f'resp: {resp}')
+        resp = handle_http_errors(resp)
+        out = schemas.BallotSpoilOut.model_validate(resp.json())
+        LOG.debug(f'out: {out}')
+        return out
+
+    async def ballot_cast(self, vip_token: AuthToken):
+        data = schemas.BallotCast(vip_token=vip_token)
+        LOG.debug(f'data to post: {data}')
+        data_json = data.model_dump(mode='json')
+        LOG.debug(f'data_json: {data_json}')
+        resp = await self._c.post('/ballot/cast', json=data_json)
+        LOG.debug(f'resp: {resp}')
+        resp = handle_http_errors(resp)
+        out = schemas.BallotCastOut.model_validate(resp.json())
+        LOG.debug(f'out: {out}')
+        return out

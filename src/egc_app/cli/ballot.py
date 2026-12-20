@@ -42,13 +42,35 @@ def submit(ballot: EgcBallot, vip: MultiIOArg):
 
 @ballot.command(roles=['device'])
 @multi_load("vip", AuthToken, ["cam", "png", "txt", "json"])
-def cast(vip: AuthToken):
+@multi_save_arg("vf", ["cam", "png", "txt", "json"])
+def spoil(vip: AuthToken, vf: MultiIOArg):
     LOG_CALL()
-    raise NotImplementedError
+    LOG.debug(f'vip: {vip}')
+
+    resp_data = asyncio.run(Client().ballot_spoil(vip_token=vip))
+    LOG.debug(f'resp_data: {resp_data}')
+
+    vf_qr_str = resp_data.vf_token.qr_str
+    LOG.debug(f'vf_qr_str: {vf_qr_str}')
+    vf_token = AuthToken.from_qr_str(vf_qr_str)
+    LOG.debug(f'vf_token: {vf_token}')
+
+    multi_save(vf, vf_token, exist_ok=False)
 
 
 @ballot.command(roles=['device'])
 @multi_load("vip", AuthToken, ["cam", "png", "txt", "json"])
-def spoil(vip: AuthToken):
+@multi_save_arg("vf", ["cam", "png", "txt", "json"])
+def cast(vip: AuthToken, vf: MultiIOArg):
     LOG_CALL()
-    raise NotImplementedError
+    LOG.debug(f'vip: {vip}')
+
+    resp_data = asyncio.run(Client().ballot_cast(vip_token=vip))
+    LOG.debug(f'resp_data: {resp_data}')
+
+    vf_qr_str = resp_data.vf_token.qr_str
+    LOG.debug(f'vf_qr_str: {vf_qr_str}')
+    vf_token = AuthToken.from_qr_str(vf_qr_str)
+    LOG.debug(f'vf_token: {vf_token}')
+
+    multi_save(vf, vf_token, exist_ok=False)
