@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from egc import EgcBallot, AuthToken # not *!
-from .auth import AuthTokenOut
+from .auth import AuthTokenQR
 import logging
 
 

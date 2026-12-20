@@ -28,10 +28,36 @@ async def ballot_submit(data: schemas.BallotSubmit, state=Depends(get_state)):
     LOG.debug(f'vip_token: {vip_token}')
     qr_str = vip_token.to_qr_str()
     data = schemas.BallotSubmitOut(
-        vip_token = schemas.AuthTokenOut(qr_str=qr_str)
+        vip_token = schemas.AuthTokenQR(qr_str=qr_str)
         # TODO add status token
     )
     LOG.debug(f'data: {data}')
     return data
 
 
+@router.post("/spoil")
+async def ballot_spoil(data: schemas.BallotSpoil, state=Depends(get_state)):
+    LOG_CALL()
+    LOG.debug(f'data: {data}')
+    vf_token = state.node.spoil_ballot(vip_token=data.vip_token)
+    LOG.debug(f'vf_token: {vf_token}')
+    qr_str = vf_token.to_qr_str()
+    data = schemas.BallotSpoilOut(
+        vf_token = schemas.AuthTokenQR(qr_str=qr_str)
+    )
+    LOG.debug(f'data: {data}')
+    return data
+
+
+@router.post("/cast")
+async def ballot_cast(data: schemas.BallotCast, state=Depends(get_state)):
+    LOG_CALL()
+    LOG.debug(f'data: {data}')
+    vf_token = state.node.cast_ballot(vip_token=data.vip_token)
+    LOG.debug(f'vf_token: {vf_token}')
+    qr_str = vf_token.to_qr_str()
+    data = schemas.BallotCastOut(
+        vf_token = schemas.AuthTokenQR(qr_str=qr_str)
+    )
+    LOG.debug(f'data: {data}')
+    return data
