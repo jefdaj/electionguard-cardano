@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import logging.config
 
 def setup_logging(
@@ -15,7 +16,7 @@ def setup_logging(
         "uvicorn":        {"handlers": ["file"], "level": "INFO", "propagate": False},
         "uvicorn.error":  {"handlers": ["file"], "level": "INFO", "propagate": False},
         "uvicorn.access": {"handlers": ["file"], "level": "INFO", "propagate": False},
-    },
+    }
 
     # dotted module names, e.g. "egc.core.node"
     module_loggers.update({

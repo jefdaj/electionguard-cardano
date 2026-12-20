@@ -62,18 +62,57 @@ class DeviceNode(VerifierNode):
         )
         LOG.debug(f'auth_station: {self.auth_station.__dict__}') # TODO don't print sk
 
-        # Will be filled in before first use with _init_ballot_encryption.
+        # Will be filled in before first use with _init_encryption,
+        # after the relevant information is on chain + fetched.
         # TODO is there a cleaner pattern for this? maybe another class
-        self.init_encryption_done: bool = False
-        self.ballot_store:      Optional[eg.DataStore]                 = None
-        self.manifest:          Optional[eg.Manifest]                  = None
-        self.details:           Optional[eg.CeremonyDetails]           = None
-        self.device:            Optional[eg.EncryptionDevice]          = None
-        self.joint_key:         Optional[eg.ElectionJointKey]          = None
-        self.internal_manifest: Optional[eg.InternalManifest]          = None
-        self.context:           Optional[eg.CiphertextElectionContext] = None
-        # self.constants:       Optional[eg.ElectionConstants]         = None
-        self.mediator:          Optional[eg.EncryptionMediator]        = None
+        self._init_encryption_done: bool = False
+        self.manifest:     Optional[eg.Manifest]           = None
+        self.mediator:     Optional[eg.EncryptionMediator] = None
+        self.ballot_store: Optional[eg.DataStore]          = None
+        self.ballot_box:   Optional[eg.BallotBox]          = None
+
+
+    def _init_encryption(self):
+        LOG_CALL()
+
+        if self._init_encryption_done:
+            return
+
+        self.ballot_store = eg.DataStore()
+        LOG.debug(f'ballot_store: {self.ballot_store}')
+
+        # pull verified records (won't work until after ceremony)
+        self.manifest = self.store.load_verified_record_by_metadata( Manifest() )
+        details   = self.store.load_verified_record_by_metadata( CeremonyDetails() )
+        joint_key = self.store.load_verified_record_by_metadata( JointKey() )
+        device    = self.store.load_verified_record_by_metadata(
+            Device( device_number=self.device_number() )
+        )
+
+        LOG.debug(f'manifest: {self.manifest}')
+        LOG.debug(f'details: {details}')
+        LOG.debug(f'device: {device}')
+        LOG.debug(f'joint_key: {joint_key}')
+
+        # TODO constants needed?
+        (_, internal_manifest, context) = build_election(
+            details, self.manifest, joint_key
+        )
+        LOG.debug(f'internal_manifest: {internal_manifest}')
+        LOG.debug(f'context: {context}')
+
+        self.mediator = eg.EncryptionMediator(
+            internal_manifest, context, device
+        )
+        LOG.debug(f'mediator: {self.mediator}')
+
+        self.ballot_box = eg.BallotBox(
+            internal_manifest, context, self.ballot_store
+        )
+        LOG.debug(f'ballot_box: {self.ballot_box}')
+
+        self._init_encryption_done = True
+        LOG.debug('_init_encryption done')
 
 
     def device_number(self):
@@ -98,44 +137,12 @@ class DeviceNode(VerifierNode):
         return self.batch_post()
 
 
-    def _init_encryption(self):
-        LOG_CALL()
-
-        if self.init_encryption_done:
-            return
-
-        self.ballot_store = eg.DataStore()
-        LOG.debug(f'ballot_store: {self.ballot_store}')
-
-        # pull verified records (won't work until after ceremony)
-        self.manifest  = self.store.load_verified_record_by_metadata( Manifest() )
-        self.details   = self.store.load_verified_record_by_metadata( CeremonyDetails() )
-        self.device    = self.store.load_verified_record_by_metadata(
-            Device( device_number=self.device_number() )
-        )
-        self.joint_key = self.store.load_verified_record_by_metadata( JointKey() )
-
-        LOG.debug(f'manifest: {self.manifest}')
-        LOG.debug(f'details: {self.details}')
-        LOG.debug(f'device: {self.device}')
-        LOG.debug(f'joint_key: {self.joint_key}')
-
-        # TODO constants needed?
-        (_, self.internal_manifest, self.context) = build_election(
-            self.details, self.manifest, self.joint_key
-        )
-        LOG.debug(f'internal_manifest: {self.internal_manifest}')
-        LOG.debug(f'context: {self.context}')
-
-        self.mediator = eg.EncryptionMediator(
-            self.internal_manifest, self.context, self.device
-        )
-        LOG.debug(f'mediator: {self.mediator}')
-
-        self.init_encryption_done = True
-
-
     def submit_ballot(self, ballot: EgcBallot) -> AuthToken:
+        """There isn't a direct EG equivalent to this because they don't seem
+        to publish the pre-cast/spoil ballot anywhere by default. I *think* the
+        proper thing is to submit with ballot box state UNKNOWN, but need to
+        double check that."""
+
         LOG_CALL()
 
         assert isinstance(ballot, EgcBallot), f'wrong ballot type: {type(ballot)}'
@@ -155,16 +162,20 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'ciphertext: {ciphertext}')
 
         # "submit" it (in EG terms, not on chain yet)
+        # TODO is this right? there's no corresponding reference implementation
         submitted: eg.SubmittedBallot = eg.submit_ballot_to_box(
             ciphertext,
             eg.BallotBoxState.UNKNOWN,
-            self.internal_manifest,
-            self.context,
+            self.ballot_box._internal_manifest,
+            self.ballot_box._encryption, # context
             self.ballot_store,
         )
         LOG.debug(f'submitted: {submitted}')
+        if submitted is None:
+            # EG returns None here
+            raise Exception(f'Ballot {submitted.object_id} failed validity check!')
         assert isinstance(submitted, eg.SubmittedBallot)
-        assert submitted.nonce is None
+        assert submitted.nonce is None # TODO other nonces to check too?
         assert submitted.object_id == plaintext.object_id # no reason it wouldn't match
 
         # TODO use this to look up spoiled ballots rather than reconstructing them?
@@ -186,3 +197,15 @@ class DeviceNode(VerifierNode):
         # TODO construct + return a status token too
 
         return vip_token
+
+
+    # TODO return final token
+    def spoil_ballot(self, vip: AuthToken) -> None:
+        LOG_CALL()
+        raise NotImplementedError
+
+
+    # TODO return final token
+    def cast_ballot(self, vip: AuthToken) -> None:
+        LOG_CALL()
+        raise NotImplementedError

@@ -34,8 +34,8 @@ def run(dev_mode: bool, private_dir: str, **uvicorn_kwargs):
             'pycardano',
 
             # Same with some of our code.
-            'egc.core',
-            'egc.nodes',
+            # 'egc.core',
+            # 'egc.nodes',
             'egc_app.server',
 
         ),
@@ -43,7 +43,7 @@ def run(dev_mode: bool, private_dir: str, **uvicorn_kwargs):
 
             # Turn up the logging on sections we're actively debugging though.
             'egc.core.records.paths',
-            'egc.nodes.device',
+            # 'egc.nodes.device',
             'egc_app.server.routers.api.ballot',
             'egc_app.server.routers.api.ballot',
 
