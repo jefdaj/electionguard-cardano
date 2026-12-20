@@ -15,12 +15,15 @@ egc records post --all
 egc records list
 
 # finalize (cast or spoil) all ballots using saved info
-# TODO vip needs to include the ballot id too, right?
 ls private/config | grep -E '^spoil-' | while read name; do
-  egc ballot spoil --vip-load-png "qrcodes/vip-${name/.json/.png}"
+  egc ballot spoil \
+    --vip-load-png "qrcodes/vip-${name/.json/.png}" \
+    --vf-save-png   "qrcodes/vf-${name/.json/.png}"
 done
 ls private/config | grep -E '^cast-' | while read name; do
-  egc ballot cast --vip-load-png "qrcodes/vip-${name/.json/.png}"
+  egc ballot cast \
+    --vip-load-png "qrcodes/vip-${name/.json/.png}" \
+    --vf-save-png   "qrcodes/vf-${name/.json/.png}"
 done
 
 # post finalized ballots
