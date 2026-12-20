@@ -17,7 +17,7 @@ def ballot() -> None:
     use `manifest show` instead."""
 
 
-# TODO @multi_save_arg("status", ["cam", "png", "txt", "json"]) # TODO status-token?
+# TODO @multi_save_arg("status", ["cam", "png", "txt", "json"]) # TODO status-token too?
 @ballot.command(roles=['device'])
 @multi_load('ballot', EgcBallot, ['json']) # TODO repl option here
 @multi_save_arg("vip", ["cam", "png", "txt", "json"]) # TODO vip-token?
@@ -26,19 +26,18 @@ def submit(ballot: EgcBallot, vip: MultiIOArg):
     isn't on chain until the device does an `egc records post`."""
 
     LOG_CALL()
-    LOG.debug(f'ballot: {ballot}')
-    LOG.debug(f'vip: {vip}')
+    print(f'ballot: {ballot}')
+    print(f'vip: {vip}')
 
     resp_data = asyncio.run(Client().ballot_submit(ballot=ballot))
-    LOG.debug(f'resp_data: {resp_data}')
+    print(f'resp_data: {resp_data}')
 
-    # TODO how to decode? if not automatic, try sending qr_str
-    vip_data = resp_data.vip_token
-    LOG.debug(f'vip_data: {vip_data}')
-    # TODO status_data
+    vip_qr_str = resp_data.vip_token.qr_str
+    print(f'vip_qr_str: {vip_qr_str}')
+    vip_token = AuthToken.from_qr_str(vip_qr_str)
+    print(f'vip_token: {vip_token}')
 
-    multi_save(vip, vip_data, exist_ok=False)
-    # TODO multi_save(status, status_data, exist_ok=False)
+    multi_save(vip, vip_token, exist_ok=False)
 
 
 @ballot.command(roles=['device'])

@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from egc import EgcBallot, AuthToken # not *!
+from .auth import AuthTokenOut
 import logging
 
 
@@ -11,7 +12,7 @@ class BallotSubmit(BaseModel):
 
 
 class BallotSubmitOut(BaseModel):
-    vip_token: AuthToken
+    vip_token: AuthTokenOut
     # TODO add status_token: AuthToken
 
 

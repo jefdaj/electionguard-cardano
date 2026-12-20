@@ -5,6 +5,6 @@ import logging
 LOG = logging.getLogger(__name__)
 
 
-class AuthToken(BaseModel):
+class AuthTokenOut(BaseModel):
     qr_str: str
     # TODO schema version?

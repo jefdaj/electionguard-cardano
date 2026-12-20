@@ -26,8 +26,9 @@ async def ballot_submit(data: schemas.BallotSubmit, state=Depends(get_state)):
     LOG.debug(f'data: {data}')
     vip_token = state.node.submit_ballot(ballot=data.ballot)
     LOG.debug(f'vip_token: {vip_token}')
+    qr_str = vip_token.to_qr_str()
     data = schemas.BallotSubmitOut(
-        vip_token = vip_token
+        vip_token = schemas.AuthTokenOut(qr_str=qr_str)
         # TODO add status token
     )
     LOG.debug(f'data: {data}')

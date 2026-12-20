@@ -284,10 +284,12 @@ class Client:
 
     async def ballot_submit(self, ballot: EgcBallot):
         data = schemas.BallotSubmit(ballot=ballot)
-        LOG.debug(f'data to post: {data}')
+        print(f'data to post: {data}')
         data_json = data.model_dump(mode='json')
-        LOG.debug(f'data_json: {data_json}')
+        print(f'data_json: {data_json}')
         resp = await self._c.post('/ballot/submit', json=data_json)
-        LOG.debug(f'resp: {resp}')
+        print(f'resp: {resp}')
         resp = handle_http_errors(resp)
-        return resp.json()
+        out = schemas.BallotSubmitOut.model_validate(resp.json())
+        print(f'out: {out}')
+        return out
