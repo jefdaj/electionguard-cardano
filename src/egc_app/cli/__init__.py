@@ -43,8 +43,6 @@ from egc_app.cli import wallet
 def cli(ctx, config, cli_role):
     # TODO make logging responsve to ctx, config?
     logging_.setup_logging(
-        log_file = 'cli.log',
-        verbose = True, # TODO False
         debug_modules = (
             'egc_app.cli',
             'egc_app.cli.ballot',

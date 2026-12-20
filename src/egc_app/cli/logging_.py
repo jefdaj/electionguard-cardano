@@ -2,8 +2,17 @@ import logging.config
 from pathlib import Path
 
 
+def _default_log_path():
+    # TODO how to pass this in properly?
+    container_log_path = Path('/data/private/cli.log')
+    if container_log_path.parent.exists():
+        return container_log_path
+    else:
+        return Path('cli.log')
+
+
 def setup_logging(
-    log_file: Path | str = "cli.log",
+    log_file: Path | str = _default_log_path(),
     verbose: bool = False,
     debug_modules: tuple[str, ...] = (),
 ) -> None:
