@@ -1,9 +1,7 @@
-{% extends "11_sub_ipfspost.sh" %}
+{% extends "15_device_start.sh" %}
 
 {% block body %}
 {{ super() }}
-egc device announce
-
 # submit all ballots and save the info that would be returned to the voter
 ls private/config | grep -E '^(cast|spoil)-' | while read name; do
   egc ballot submit \
@@ -13,7 +11,7 @@ done
 
 # post submitted ballots
 egc records list
-egc records post --all # TODO handle zero records
+egc records post --all
 egc records list
 
 # finalize (cast or spoil) all ballots using saved info
@@ -27,6 +25,6 @@ done
 
 # post finalized ballots
 egc records list
-egc records post --all # TODO handle zero records
+egc records post --all
 egc records list
 {% endblock %}
