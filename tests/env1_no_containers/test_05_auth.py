@@ -31,6 +31,10 @@ def test_spoil(auth_device1_station: DeviceStation):
     bid1 = b'ballot-476d9db6-1d64-11f1-9625-768fd7ed4145'
     vip1 = auth_device1_station.submit(ballot_id=bid1)
     LOG.debug(f'vip1: {vip1}')
+    bid2 = auth_device1_station.authorize_challenge(
+        vip_token = vip1,
+    )
+    assert bid1 == bid2
     vf1 = auth_device1_station.complete_challenge(
         vip_token = vip1,
         spoiled = True,
@@ -44,6 +48,10 @@ def test_cast(auth_device1_station: DeviceStation):
     bid1 = b'ballot-476d9db6-1d64-11f1-9625-768fd7ed4145'
     vip1 = auth_device1_station.submit(ballot_id=bid1)
     LOG.debug(f'vip1: {vip1}')
+    bid2 = auth_device1_station.authorize_challenge(
+        vip_token = vip1,
+    )
+    assert bid1 == bid2
     vf1 = auth_device1_station.complete_challenge(
         vip_token = vip1,
         spoiled = False,
@@ -61,6 +69,10 @@ def test_duplicate_challenge(auth_device1_station: DeviceStation):
         vip_token = vip1,
         spoiled = True,
     )
+    with pytest.raises(PermissionError, match=r"token already spent"):
+        bid2 = auth_device1_station.authorize_challenge(
+            vip_token = vip1,
+        )
     with pytest.raises(PermissionError, match=r"token already spent"):
         vf2 = auth_device1_station.complete_challenge(
             vip_token = vip1,

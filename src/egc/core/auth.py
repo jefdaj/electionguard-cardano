@@ -3,6 +3,7 @@ import base64, os, time
 from dataclasses import dataclass, field, fields, asdict
 from enum import IntEnum
 from typing import Optional
+import traceback
 
 import json
 
@@ -177,8 +178,9 @@ class AuthNullifiers:
         return True
 
     def test(self, jti: bytes) -> bool:
+        "Test whether the token is spendable without spending it yet."
         LOG_CALL()
-        return jti in self._spent
+        return not (jti in self._spent)
 
 
 # ---- trust registry -----
@@ -246,7 +248,7 @@ class AuthStation:
 
     def _test(self, tok: AuthToken, expected: AuthKind) -> AuthToken:
         "Like _accept, but does not consume the token. Returns token unchanged."
-        return self._accept(self, tok, expected, consume=False)
+        return self._accept(tok, expected, consume=False)
 
     def _accept(self, tok: AuthToken, expected: AuthKind, consume=True) -> AuthToken:
         "Verify and consume the token (by default), then return it."
@@ -277,22 +279,16 @@ class DeviceStation(AuthStation):
         LOG_CALL()
         return self._issue(AuthKind.VOTE_IN_PROGRESS, bid=ballot_id)
 
-    def authorize_challenge(self, vip_token: AuthToken) -> Optional[BallotId]:
+    def authorize_challenge(self, vip_token: AuthToken) -> BallotId:
         """Part 1 of the challenge: does the token match a vote in progress?
         If so, return the ballot_id. Token not consumed yet.
-        If no valid vote in progress, return None.
         """
         LOG_CALL()
         LOG.debug(f'vip_token: {vip_token}')
-        try:
-            self._test(vip_token, AuthKind.VOTE_IN_PROGRESS)
-            bid = vip_token.bid
-            LOG.debug(f'bid str: {ballot_id_to_string(bid)}')
-            return bid
-        except:
-            LOG.error('No valid vote in progress for token.')
-            # TODO throw custom error here?
-            return None
+        self._test(vip_token, AuthKind.VOTE_IN_PROGRESS)
+        bid = vip_token.bid
+        LOG.debug(f'bid str: {ballot_id_to_string(bid)}')
+        return bid
 
     # vote-in-progress -> final
     # TODO add optional ok-to-vote too if spoiled for full auth workflow
