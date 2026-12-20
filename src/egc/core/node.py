@@ -221,7 +221,8 @@ class ElectionNode:
             await_blocks(1)
             raise
 
-    def await_phase(self, phase: EgcPhase, timeout=OGMIOS_TIMEOUT_SEC):
+    def await_phase(self, phase: EgcPhase, timeout=3*OGMIOS_TIMEOUT_SEC):
+        # long timeout because this is often waiting for multiple admin txs
         self.subscriber.await_phase(phase, timeout=timeout)
 
     def await_channel(self, role: str, timeout=3*OGMIOS_TIMEOUT_SEC):
