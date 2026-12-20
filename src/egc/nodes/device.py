@@ -53,19 +53,27 @@ class DeviceNode(VerifierNode):
         # TODO full auth workflow
         self._auth_sources = AuthSources({self.publisher.wallet.vkh})
         LOG.debug(f'_auth_sources: {self._auth_sources.__dict__}')
-        self._auth_station = DeviceStation(
+        self.auth_station = DeviceStation(
             self.publisher.wallet.sk,
             self._auth_sources,
             AuthNullifiers(),
             own_channel_id = self.channel_id(),
             recipient_channel_id = self.channel_id(),
         )
-        LOG.debug(f'_auth_station: {self._auth_station.__dict__}') # TODO don't print sk
+        LOG.debug(f'auth_station: {self.auth_station.__dict__}') # TODO don't print sk
 
-        # Set up for encrypting and storing ballots.
-        # TODO are the saved ballots ever needed? maybe just for the nonces?
-        self._ballot_store = eg.DataStore()
-        # self._encryption_info: Optional[dict] = {} # filled in on first use
+        # Will be filled in before first use with _init_ballot_encryption.
+        # TODO is there a cleaner pattern for this? maybe another class
+        self.init_encryption_done: bool = False
+        self.ballot_store:      Optional[eg.DataStore]                 = None
+        self.manifest:          Optional[eg.Manifest]                  = None
+        self.details:           Optional[eg.CeremonyDetails]           = None
+        self.device:            Optional[eg.EncryptionDevice]          = None
+        self.joint_key:         Optional[eg.ElectionJointKey]          = None
+        self.internal_manifest: Optional[eg.InternalManifest]          = None
+        self.context:           Optional[eg.CiphertextElectionContext] = None
+        # self.constants:       Optional[eg.ElectionConstants]         = None
+        self.mediator:          Optional[eg.EncryptionMediator]        = None
 
 
     def device_number(self):
@@ -90,8 +98,41 @@ class DeviceNode(VerifierNode):
         return self.batch_post()
 
 
-    # def _init_encryption_info(self):
-    # TODO remove? or write
+    def _init_encryption(self):
+        LOG_CALL()
+
+        if self.init_encryption_done:
+            return
+
+        self.ballot_store = eg.DataStore()
+        LOG.debug(f'ballot_store: {self.ballot_store}')
+
+        # pull verified records (won't work until after ceremony)
+        self.manifest  = self.store.load_verified_record_by_metadata( Manifest() )
+        self.details   = self.store.load_verified_record_by_metadata( CeremonyDetails() )
+        self.device    = self.store.load_verified_record_by_metadata(
+            Device( device_number=self.device_number() )
+        )
+        self.joint_key = self.store.load_verified_record_by_metadata( JointKey() )
+
+        LOG.debug(f'manifest: {self.manifest}')
+        LOG.debug(f'details: {self.details}')
+        LOG.debug(f'device: {self.device}')
+        LOG.debug(f'joint_key: {self.joint_key}')
+
+        # TODO constants needed?
+        (_, self.internal_manifest, self.context) = build_election(
+            self.details, self.manifest, self.joint_key
+        )
+        LOG.debug(f'internal_manifest: {self.internal_manifest}')
+        LOG.debug(f'context: {self.context}')
+
+        self.mediator = eg.EncryptionMediator(
+            self.internal_manifest, self.context, self.device
+        )
+        LOG.debug(f'mediator: {self.mediator}')
+
+        self.init_encryption_done = True
 
 
     def submit_ballot(self, ballot: EgcBallot) -> AuthToken:
@@ -100,37 +141,16 @@ class DeviceNode(VerifierNode):
         assert isinstance(ballot, EgcBallot), f'wrong ballot type: {type(ballot)}'
         LOG.debug(f'egc ballot: {ballot}')
 
-        # pull verified records
-        # TODO cache these? or is it not necessary?
-        manifest  = self.store.load_verified_record_by_metadata( Manifest() )
-        details   = self.store.load_verified_record_by_metadata( CeremonyDetails() )
-        joint_key = self.store.load_verified_record_by_metadata( JointKey() )
-        device    = self.store.load_verified_record_by_metadata(
-            Device( device_number=self.device_number() )
-        )
-
-        LOG.debug(f'manifest: {manifest}')
-        LOG.debug(f'details: {details}')
-        LOG.debug(f'joint_key: {joint_key}')
-        LOG.debug(f'device: {device}')
+        self._init_encryption()
 
         # construct plaintext eg ballot
-        plaintext = ballot.to_eg(manifest=manifest)
+        plaintext = ballot.to_eg(manifest=self.manifest)
         LOG.debug(f'plaintext: {plaintext}')
         assert isinstance(plaintext, eg.PlaintextBallot)
         # TODO save plaintext ballot somewhere for debugging?
 
-        # set up encryptor
-        # TODO cache encryptor? or not necessary?
-        (_, internal_manifest, context) = build_election(
-            details, manifest, joint_key
-        )
-        encryptor = eg.EncryptionMediator(
-            internal_manifest, context, device
-        )
-
         # encrypt ballot
-        ciphertext: eg.CiphertextBallot = encryptor.encrypt(plaintext)
+        ciphertext: eg.CiphertextBallot = self.mediator.encrypt(plaintext)
         assert isinstance(ciphertext, eg.CiphertextBallot)
         LOG.debug(f'ciphertext: {ciphertext}')
 
@@ -138,14 +158,17 @@ class DeviceNode(VerifierNode):
         submitted: eg.SubmittedBallot = eg.submit_ballot_to_box(
             ciphertext,
             eg.BallotBoxState.UNKNOWN,
-            internal_manifest,
-            context,
-            self._ballot_store,
+            self.internal_manifest,
+            self.context,
+            self.ballot_store,
         )
         LOG.debug(f'submitted: {submitted}')
         assert isinstance(submitted, eg.SubmittedBallot)
         assert submitted.nonce is None
         assert submitted.object_id == plaintext.object_id # no reason it wouldn't match
+
+        # TODO use this to look up spoiled ballots rather than reconstructing them?
+        LOG.debug(f'ballot_store: {self.ballot_store.__dict__}')
 
         # construct metadata
         bid = submitted.object_id
@@ -153,7 +176,7 @@ class DeviceNode(VerifierNode):
         meta = BallotSubmitted(ballot_id=bid)
         LOG.debug(f'meta: {meta}')
 
-        vip_token = self._auth_station.submit(ballot_id=bid)
+        vip_token = self.auth_station.submit(ballot_id=bid)
         LOG.debug(f'vip_token: {vip_token}')
 
         # save record posting

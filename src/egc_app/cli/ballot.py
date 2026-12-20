@@ -26,16 +26,16 @@ def submit(ballot: EgcBallot, vip: MultiIOArg):
     isn't on chain until the device does an `egc records post`."""
 
     LOG_CALL()
-    print(f'ballot: {ballot}')
-    print(f'vip: {vip}')
+    LOG.debug(f'ballot: {ballot}')
+    LOG.debug(f'vip: {vip}')
 
     resp_data = asyncio.run(Client().ballot_submit(ballot=ballot))
-    print(f'resp_data: {resp_data}')
+    LOG.debug(f'resp_data: {resp_data}')
 
     vip_qr_str = resp_data.vip_token.qr_str
-    print(f'vip_qr_str: {vip_qr_str}')
+    LOG.debug(f'vip_qr_str: {vip_qr_str}')
     vip_token = AuthToken.from_qr_str(vip_qr_str)
-    print(f'vip_token: {vip_token}')
+    LOG.debug(f'vip_token: {vip_token}')
 
     multi_save(vip, vip_token, exist_ok=False)
 
