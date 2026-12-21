@@ -1,3 +1,4 @@
+from io import StringIO
 from dataclasses import replace, is_dataclass
 from deepdiff import DeepDiff
 import inspect
