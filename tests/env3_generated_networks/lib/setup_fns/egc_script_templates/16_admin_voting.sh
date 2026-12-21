@@ -3,11 +3,11 @@
 {% block body %}
 {{ super() }}
 # wait until all ballots have been finalized
-n_ballots=$(ls private/config | grep -E '^(cast|spoil)-' | wc -l)
-while sleep 30; do
-  n_finalized=$(ls qrcodes | grep -E '^vf-(cast|spoil)-' | wc -l)
-  [[ $n_finalized == $n_ballots ]] && break
-done
+await_n_files 1 'private/records/verified/2_ballots/2_cast/*.json'
+await_n_files 1 'private/records/verified/2_ballots/3_spoiled/*.json'
+timeout 900 egc records await
+n_ballots=$(ls private/records/verified/2_ballots/1_submitted | wc -l)
+await_n_files $n_ballots 'private/records/verified/2_ballots/{2,3}_/*.json'
 
 # officially end voting
 egc phase advance --phase results_tally

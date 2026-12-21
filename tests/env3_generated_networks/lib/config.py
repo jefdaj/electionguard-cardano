@@ -501,6 +501,8 @@ class ResolvedTestConfig:
         cfg['arion']['project_name'] = self.arion_project_name()
         cfg['arion']['tmpdir'] = self.tmpdir_path()
 
+        # TODO calculate total n_ballots here?
+
         # fix extra nesting
         cfg['pytest']['config_fns'] = cfg['pytest']['config_fns']['names']
         cfg['pytest']['setup_fns' ] = cfg['pytest']['setup_fns' ]['fns']
