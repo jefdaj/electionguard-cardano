@@ -599,6 +599,43 @@ class RecordStore:
         return records
 
 
+    def load_all_cast_ballots(self, timeout=RECORDS_TIMEOUT_SEC):
+        """Since we only publish a "cast notice" when casting,
+        the objects we want here are the earlier submitted ballots."""
+        # TODO switch to re-uploading the cast ballots if there's a reason to?
+        LOG_CALL()
+        ballots = []
+        for fmtargs in self.list_cast_ballot_fmtargs():
+            LOG.debug(f'fmtargs: {fmtargs}')
+            meta = r.BallotSubmitted(**fmtargs)
+            LOG.debug(f'meta: {meta}')
+            submitted = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'submitted: {submitted}')
+            assert isinstance(submitted, eg.SubmittedBallot)
+            assert submitted.state == eg.BallotBoxState.UNKNOWN
+            submitted.state = eg.BallotBoxState.CAST
+            LOG.debug(f'submitted (now cast): {submitted}')
+            ballots.append(submitted)
+        LOG.debug(f'loaded {len(ballots)} cast ballots')
+        return ballots
+
+
+    def load_all_spoiled_ballots(self, timeout=RECORDS_TIMEOUT_SEC):
+        LOG_CALL()
+        ballots = []
+        for fmtargs in self.list_spoiled_ballot_fmtargs():
+            LOG.debug(f'fmtargs: {fmtargs}')
+            meta = r.BallotSpoiled(**fmtargs)
+            LOG.debug(f'meta: {meta}')
+            spoiled = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'spoiled: {spoiled}')
+            assert isinstance(spoiled, eg.SubmittedBallot)
+            assert submitted.state == eg.BallotBoxState.SPOILED
+            ballots.append(spoiled)
+        LOG.debug(f'loaded {len(ballots)} spoiled ballots')
+        return ballots
+
+
     ### load fmtargs for use in the verifier ###
     #
     # The goal here is to get the verifier working quickly without a lot of
@@ -667,6 +704,29 @@ class RecordStore:
     def list_guardian_verification_fmtargs(self) -> list[dict]:
         LOG_CALL()
         return self.list_guardian_backup_fmtargs()
+
+
+    def list_ballot_fmtargs(self, m_class) -> list[dict]:
+        LOG_CALL()
+        records = self._list_verified_records_of_type(m_class); LOG.debug(f'records: {records}')
+        bids = [r.metadata.ballot_id for r in records]; LOG.debug(f'bids: {bids}')
+        dicts = [{'ballot_id': bid} for bid in bids]; LOG.debug(f'dicts: {dicts}')
+        return dicts
+
+
+    def list_submitted_ballot_fmtargs(self) -> list[dict]:
+        LOG_CALL()
+        return self.list_ballot_fmtargs(m_class=r.BallotSubmitted)
+
+
+    def list_cast_ballot_fmtargs(self) -> list[dict]:
+        LOG_CALL()
+        return self.list_ballot_fmtargs(m_class=r.CastNotice)
+
+
+    def list_spoiled_ballot_fmtargs(self) -> list[dict]:
+        LOG_CALL()
+        return self.list_ballot_fmtargs(m_class=r.BallotSpoiled)
 
 
     ### test key ceremony progress ###

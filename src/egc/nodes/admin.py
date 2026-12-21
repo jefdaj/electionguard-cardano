@@ -517,3 +517,19 @@ class AdminNode(VerifierNode):
         LOG.debug(f'new_egc_phase: {new_egc_phase}')
 
         return self.batch_post(new_egc_phase=new_egc_phase)
+
+
+    def tally_announce(self):
+        "Homomorphically combine cast ballots and post the encrypted tally."
+        LOG_CALL()
+        self._init_encryption()
+        tally = eg.CiphertextTally(
+            'ciphertext-tally', # TODO best practices for the object id?
+            self.internal_manifest,
+            self.context,
+        )
+        LOG.debug(f'initial tally: {tally}')
+        cast_ballots    = self.store.load_all_cast_ballots()   ; LOG.debug(f'cast_ballots: {cast_ballots}')
+        spoiled_ballots = self.store.load_all_spoiled_ballots(); LOG.debug(f'spoiled_ballots: {spoiled_ballots}')
+        time.sleep(5) # TODO remove
+        raise NotImplementedError

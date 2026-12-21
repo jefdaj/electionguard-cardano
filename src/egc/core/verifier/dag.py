@@ -8,18 +8,18 @@ from ..records import RecordStore, target_fmtargs_to_basename
 from ..utils import make_log_call, build_election
 
 # TODO rewrite to remove these
-from ..old_utils import (
+# from ..old_utils import (
     # build_election,
-    list_submitted_ballot_fmtargs,
-    list_cast_ballot_fmtargs,
-    list_spoiled_ballot_fmtargs,
+    # list_submitted_ballot_fmtargs,
+    # list_cast_ballot_fmtargs,
+    # list_spoiled_ballot_fmtargs,
     # list_guardian_backup_fmtargs,
     # from_public_record,
     # to_public_record,
     # list_device_numbers,
     # record_basename,
     # init_log,
-)
+# )
 
 import json
 from copy import deepcopy

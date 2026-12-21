@@ -50,32 +50,32 @@ def list_ballot_ids(id_list_dir):
         if n.startswith('ballot-') # TODO remove? may only be relevant for vim swapfiles
     ]
 
-def list_submitted_ballot_fmtargs(public_dir):
-    submitted_dir = join(public_dir, PUBLIC_RECORDS['ballot_submitted'][1])
-    try:
-        ids = list_ballot_ids(submitted_dir)
-    except FileNotFoundError:
-        # probably there were no ballots at all
-        ids = []
-    return [{'ballot_id': i} for i in ids]
+# def list_submitted_ballot_fmtargs(public_dir):
+#     submitted_dir = join(public_dir, PUBLIC_RECORDS['ballot_submitted'][1])
+#     try:
+#         ids = list_ballot_ids(submitted_dir)
+#     except FileNotFoundError:
+#         # probably there were no ballots at all
+#         ids = []
+#     return [{'ballot_id': i} for i in ids]
 
-def list_cast_ballot_fmtargs(public_dir):
-    cast_dir = join(public_dir, PUBLIC_RECORDS['cast_notice'][1])
-    try:
-        ids = list_ballot_ids(cast_dir)
-    except FileNotFoundError:
-        # probably there were no cast ballots
-        ids = []
-    return [{'ballot_id': i} for i in ids]
+# def list_cast_ballot_fmtargs(public_dir):
+#     cast_dir = join(public_dir, PUBLIC_RECORDS['cast_notice'][1])
+#     try:
+#         ids = list_ballot_ids(cast_dir)
+#     except FileNotFoundError:
+#         # probably there were no cast ballots
+#         ids = []
+#     return [{'ballot_id': i} for i in ids]
 
-def list_spoiled_ballot_fmtargs(public_dir):
-    spoiled_dir = join(public_dir, PUBLIC_RECORDS['ballot_spoiled'][1])
-    try:
-        ids = list_ballot_ids(spoiled_dir)
-    except FileNotFoundError:
-        # probably there were no spoiled ballots
-        ids = []
-    return [{'ballot_id': i} for i in ids]
+# def list_spoiled_ballot_fmtargs(public_dir):
+#     spoiled_dir = join(public_dir, PUBLIC_RECORDS['ballot_spoiled'][1])
+#     try:
+#         ids = list_ballot_ids(spoiled_dir)
+#     except FileNotFoundError:
+#         # probably there were no spoiled ballots
+#         ids = []
+#     return [{'ballot_id': i} for i in ids]
 
 def list_guardian_pubkey_fmtargs(public_dir, n_guardians):
     fmtargs_list = []
@@ -122,31 +122,31 @@ def load_ballots(
 
 # mainly for checking that the cast + spoiled ones add up to the total
 # TODO rewrite as a RecordStore method
-def load_submitted_ballots(public_dir: str) -> List[SubmittedBallot]:
-    submitted_dir = join(public_dir, PUBLIC_RECORDS['ballot_submitted'][1])
-    try:
-        return load_ballots(public_dir, submitted_dir, None)
-    except FileNotFoundError:
-        # probably no submitted ballots
-        return []
+# def load_submitted_ballots(public_dir: str) -> List[SubmittedBallot]:
+#     submitted_dir = join(public_dir, PUBLIC_RECORDS['ballot_submitted'][1])
+#     try:
+#         return load_ballots(public_dir, submitted_dir, None)
+#     except FileNotFoundError:
+#         # probably no submitted ballots
+#         return []
 
 # TODO rewrite as a RecordStore method
-def load_cast_ballots(public_dir: str) -> List[SubmittedBallot]:
-    cast_dir = join(public_dir, PUBLIC_RECORDS['cast_notice'][1])
-    try:
-        return load_ballots(public_dir, cast_dir, BallotBoxState.CAST)
-    except FileNotFoundError:
-        # no cast ballots
-        return []
+# def load_cast_ballots(public_dir: str) -> List[SubmittedBallot]:
+#     cast_dir = join(public_dir, PUBLIC_RECORDS['cast_notice'][1])
+#     try:
+#         return load_ballots(public_dir, cast_dir, BallotBoxState.CAST)
+#     except FileNotFoundError:
+#         # no cast ballots
+#         return []
 
 # TODO rewrite as a RecordStore method
-def load_spoiled_ballots(public_dir: str) -> List[SubmittedBallot]:
-    spoiled_dir = join(public_dir, PUBLIC_RECORDS['ballot_spoiled'][1])
-    try:
-        return load_ballots(public_dir, spoiled_dir, BallotBoxState.SPOILED)
-    except FileNotFoundError:
-        # no spoiled ballots
-        return []
+# def load_spoiled_ballots(public_dir: str) -> List[SubmittedBallot]:
+#     spoiled_dir = join(public_dir, PUBLIC_RECORDS['ballot_spoiled'][1])
+#     try:
+#         return load_ballots(public_dir, spoiled_dir, BallotBoxState.SPOILED)
+#     except FileNotFoundError:
+#         # no spoiled ballots
+#         return []
 
 # TODO rewrite as a RecordStore method
 def load_spoiled_results(public_dir: str) -> List[PlaintextTally]:
