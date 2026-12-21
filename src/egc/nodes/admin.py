@@ -533,8 +533,12 @@ class AdminNode(VerifierNode):
         )
         LOG.debug(f'initial tally: {tally}')
 
-        cast_ballots    = self.store.load_all_cast_ballots()   ; LOG.debug(f'cast_ballots: {cast_ballots}')
-        spoiled_ballots = self.store.load_all_spoiled_ballots(); LOG.debug(f'spoiled_ballots: {spoiled_ballots}')
+        cast_ballots = self.store.load_all_cast_ballots()
+        LOG.debug(f'cast_ballots: {cast_ballots}')
+
+        spoiled_ballots = self.store.load_all_spoiled_ballots()
+        LOG.debug(f'spoiled_ballots: {spoiled_ballots}')
+
         n = 0
         for ballot in cast_ballots + spoiled_ballots:
             n += 1 # TODO remove
