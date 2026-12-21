@@ -5,10 +5,11 @@ from ..core import *
 from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
-from ..core.utils import make_log_call
+from ..core.utils import make_log_call, CaptureLog
 from electionguard import key_ceremony as egkc
-
 import logging
+
+
 LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
 
@@ -520,16 +521,39 @@ class AdminNode(VerifierNode):
 
 
     def tally_announce(self):
-        "Homomorphically combine cast ballots and post the encrypted tally."
+        "Homomorphically combine cast ballots and save the encrypted tally."
+
         LOG_CALL()
         self._init_encryption()
+
         tally = eg.CiphertextTally(
             'ciphertext-tally', # TODO best practices for the object id?
             self.internal_manifest,
             self.context,
         )
         LOG.debug(f'initial tally: {tally}')
+
         cast_ballots    = self.store.load_all_cast_ballots()   ; LOG.debug(f'cast_ballots: {cast_ballots}')
         spoiled_ballots = self.store.load_all_spoiled_ballots(); LOG.debug(f'spoiled_ballots: {spoiled_ballots}')
-        time.sleep(5) # TODO remove
-        raise NotImplementedError
+        n = 0
+        for ballot in cast_ballots + spoiled_ballots:
+            n += 1 # TODO remove
+            with CaptureLog(level=logging.WARNING) as log2:
+                try:
+                    # TODO is assert the best way to write this?
+                    assert(
+                        tally.append(ballot, should_validate=True)
+                    )
+                except:
+                    msg = log.getvalue().strip()
+                    msg += f'\nballot that failed to append: {ballot} ({type(ballot)}, index {n})'
+                    LOG.error(msg)
+
+        LOG.debug(f'tally after appending: {tally}')
+
+        tally = tally.publish() # EG operation only; not published on chain yet
+        LOG.debug(f'tally ready to publish: {tally}')
+
+        self.store.save_record_posting(record.CiphertextTally(), tally)
+        # return self.batch_post()
+        # TODO anything to return here?

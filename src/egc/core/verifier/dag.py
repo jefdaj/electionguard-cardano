@@ -5,7 +5,7 @@
 
 from .utils import *
 from ..records import RecordStore, target_fmtargs_to_basename
-from ..utils import make_log_call, build_election
+from ..utils import make_log_call, build_election, CaptureLog
 
 # TODO rewrite to remove these
 # from ..old_utils import (

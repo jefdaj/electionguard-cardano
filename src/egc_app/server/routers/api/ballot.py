@@ -4,6 +4,7 @@ from egc.core.utils import make_log_call
 from egc_app.server.state import get_state
 from egc_app import schemas
 # from egc import CeremonyDetails
+from egc.core.auth import AuthToken
 from egc.core.plutus.types import record
 # from electionguard import key_ceremony as eg_ceremony
 from fastapi import HTTPException
