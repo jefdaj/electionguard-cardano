@@ -183,10 +183,10 @@ class GuardianNode(VerifierNode):
     def decrypt_tally(self):
         "Create a decryption share of the final tally."
         LOG_CALL()
-        # self._init_guardian()
+        self._init_encryption()
+        self._init_guardian()
         ciphertext = self.store.load_verified_record_by_metadata(CiphertextTally())
         LOG.debug(f'ciphertext: {ciphertext}')
-        self._init_encryption()
         # TODO capture log and print in case of errors?
         share = self.guardian.compute_tally_share(ciphertext, self.context)
         LOG.debug(f'share: {share}')
@@ -199,6 +199,37 @@ class GuardianNode(VerifierNode):
     def decrypt_spoiled_ballots(self):
         "Create decryption shares for spoiled ballots."
         LOG_CALL()
-        # self._init_guardian()
-        # TODO should we expect this to be run more than once as more come in?
-        raise NotImplementedError
+        self._init_encryption()
+        self._init_guardian()
+
+        ch_str = self.guardian_id()
+
+        # TODO remove already decrypted ballot ids here to avoid duplication
+
+        spoiled_ballots = self.store.load_all_spoiled_ballots()
+        LOG.debug(f'spoiled_ballots: {spoiled_ballots}')
+
+        spoiled_shares: dict[BallotId, Optional[DecryptionShare]] = \
+            self.guardian.compute_ballot_shares(spoiled_ballots, self.context)
+        # LOG.debug(f'spoiled_shares: {spoiled_shares}')
+
+        for (spoiled_id, spoiled_share) in spoiled_shares.items():
+            LOG.debug(f'spoiled_id: {spoiled_id}')
+            LOG.debug(f'spoiled_share: {spoiled_share}')
+
+            metadata = SpoiledShare(
+                spoiled_id=spoiled_id,
+                guardian_number=self.sequence_order()
+            )
+            LOG.debug(f'metadata: {metadata}')
+
+            try:
+                assert spoiled_share is not None
+                LOG.info(f'computed {ch_str} decryption share of {spoiled_id}')
+            except Exception as e:
+                LOG.error(f'Failed to compute {ch_str} spoiled_share for {spoiled_id}:\n{e}')
+
+            try:
+                self.store.save_record_posting(metadata, spoiled_share)
+            except Exception as e:
+                LOG.error(f'Failed to save {ch_str} spoiled_share for {spoiled_id}:\n{e}')
