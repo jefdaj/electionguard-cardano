@@ -216,7 +216,7 @@ class DeviceNode(VerifierNode):
         # check that this vip token has a corresponding valid vote in progress,
         # and fetch its ballot id
         LOG.debug(f'vip_token: {vip_token}')
-        bid: BallotId = self.auth_station.challenge(vip_token=vip_token)
+        bid: BallotId = self.auth_station.authorize_challenge(vip_token=vip_token)
         LOG.debug(f'bid: {bid}')
         bid_str = ballot_id_to_string(bid)
         LOG.debug(f'bid str: {bid_str}')
@@ -246,12 +246,14 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'ballots_final: {self.ballots_final.__dict__}')
 
         # spend the vip token and issue a new final token
-        final_token: AuthToken = self.auth_station.challenge(
+        final_token: AuthToken = self.auth_station.complete_challenge(
             vip_token = vip_token,
             spoiled = spoil, # TODO does it actually need to know which?
         )
         assert isinstance(final_token, AuthToken)
         LOG.debug(f'final_token: {final_token}')
+
+        # TODO remove ciphertext from first store here?
 
         return final_token
 
