@@ -622,8 +622,8 @@ class ElectionSubscriber:
             ceremony_round1_complete = round1,
             ceremony_round2_complete = round2,
             ceremony_round3_complete = round3,
-            decrypt_shares_complete = shares,
-            decrypt_combine_complete: combine,
+            decrypt_shares_complete  = shares,
+            decrypt_combine_complete = combine,
             onchain_phase = phase,
         )
         LOG.debug(f'ctx: {ctx}')

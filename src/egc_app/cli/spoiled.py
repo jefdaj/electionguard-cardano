@@ -6,7 +6,7 @@ def spoiled() -> None:
     "Decrypt spoiled ballots."
 
 @spoiled.command(roles=['guardian'])
-def announce_share():
+def announce_shares():
     raise NotImplementedError
 
 @spoiled.command(roles=['admin'])

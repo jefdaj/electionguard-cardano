@@ -9,9 +9,10 @@ def tally() -> None:
 def create():
     raise NotImplementedError
 
-@tally.command(roles=['admin'])
-def announce():
-    raise NotImplementedError
+# TODO what was this for?
+# @tally.command(roles=['admin'])
+# def announce():
+#     raise NotImplementedError
 
 @tally.command(roles=['guardian'])
 def announce_share():
