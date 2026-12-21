@@ -30,6 +30,10 @@ class EgcPhaseContext:
     ceremony_round2_complete: bool
     ceremony_round3_complete: bool
 
+    # Tracks progress of decryption sub-phases. Same idea as the ceremony rounds.
+    decrypt_shares_complete: bool
+    decrypt_combine_complete: bool
+
     onchain_phase: Optional[ElectionPhase]
 
 
@@ -42,21 +46,23 @@ class EgcPhase(Enum):
     # TODO should phase also depend on earlier records being verified? or should those be separate?
     # TODO should there also be a catchall "error" phase in case of invalid state?
 
-    NOT_INDEXED            = 0 # no election subscribed to, or Kupo starting up
-    NOT_DEPLOYED           = 1 # init_election not run yet, or tx not confirmed
-    CONFIG_ANNOUNCE        = 2
-    CONFIG_ONBOARDING      = 3
-    CONFIG_CEREMONY_ROUND1 = 4
-    CONFIG_CEREMONY_ROUND2 = 5
-    CONFIG_CEREMONY_ROUND3 = 6
-    CONFIG_CEREMONY_DONE   = 7 # TODO renmae config_ceremony_finalize?
-    CONFIG_FINALIZE        = 8
-    VOTING                 = 9
-    RESULTS_TALLY          = 10
-    RESULTS_DECRYPT        = 11
-    VERIFY                 = 12
-    FINALIZE               = 13
-    FINISHED               = 14
+    NOT_INDEXED             = 0 # no election subscribed to, or Kupo starting up
+    NOT_DEPLOYED            = 1 # init_election not run yet, or tx not confirmed
+    CONFIG_ANNOUNCE         = 2
+    CONFIG_ONBOARDING       = 3
+    CONFIG_CEREMONY_ROUND1  = 4
+    CONFIG_CEREMONY_ROUND2  = 5
+    CONFIG_CEREMONY_ROUND3  = 6
+    CONFIG_CEREMONY_DONE    = 7 # TODO renmae config_ceremony_finalize?
+    CONFIG_FINALIZE         = 8
+    VOTING                  = 9
+    RESULTS_TALLY           = 10
+    RESULTS_DECRYPT_SHARES  = 11
+    RESULTS_DECRYPT_COMBINE = 12
+    RESULTS_DECRYPT_DONE    = 13
+    VERIFY                  = 14
+    FINALIZE                = 15
+    FINISHED                = 16
 
     def __lt__(self, other):
         if not isinstance(other, EgcPhase):
@@ -116,8 +122,10 @@ def resolve_onchain_phase(egc_phase: EgcPhase) -> Optional[ElectionPhase]:
         case 8:  return ElectionConfigPhase(ConfigFinalizePhase())
         case 9:  return ElectionVotingPhase()
         case 10:  return ElectionResultsPhase(ResultsTallyPhase())
-        case 11: return ElectionResultsPhase(ResultsDecryptPhase())
-        case 12: return ElectionVerifyPhase()
-        case 13: return ElectionFinalizePhase()
-        case 14: return None
+        case 11: return ElectionResultsPhase(ResultsDecryptPhase()) # shares
+        case 12: return ElectionResultsPhase(ResultsDecryptPhase()) # combine
+        case 13: return ElectionResultsPhase(ResultsDecryptPhase()) # done
+        case 14: return ElectionVerifyPhase()
+        case 15: return ElectionFinalizePhase()
+        case 16: return None
         case _:  raise NotImplementedError

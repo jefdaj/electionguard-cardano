@@ -3,6 +3,9 @@
 {% block body %}
 {{ super() }}
 egc phase await --phase results_decrypt
-# TODO write this
+
+egc tally combine-shares
+egc spoiled combine-shares
+
 egc phase await --phase verify
 {% endblock %}

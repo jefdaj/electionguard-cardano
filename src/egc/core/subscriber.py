@@ -603,12 +603,27 @@ class ElectionSubscriber:
             round2 = round1 and self.record_store.key_ceremony_round2_complete()
             round3 = round2 and self.record_store.key_ceremony_round3_complete()
 
+        if phase is None or phase < ElectionResultsPhase(ResultsDecryptPhase()):
+            LOG.debug('Before decrypt phase, shares + combine are False.')
+            shares  = False
+            combine = False
+        elif phase > ElectionResultsPhase(ResultsDecryptPhase()):
+            LOG.debug('After decrypt phase, shares + combine are True.')
+            shares  = True
+            combine = True
+        else:
+            LOG.debug('During decrypt phase, have to check fetched file to determine sub-phase.')
+            shares  = self.record_store.decrypt_shares_complete()
+            combine = self.record_store.decrypt_combine_complete()
+
         ctx = EgcPhaseContext(
             indexed = len(self._checkpoints) > 0,
             deployed = bool(event is not None),
             ceremony_round1_complete = round1,
             ceremony_round2_complete = round2,
             ceremony_round3_complete = round3,
+            decrypt_shares_complete = shares,
+            decrypt_combine_complete: combine,
             onchain_phase = phase,
         )
         LOG.debug(f'ctx: {ctx}')

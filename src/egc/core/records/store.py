@@ -636,6 +636,35 @@ class RecordStore:
         return ballots
 
 
+    def load_all_tally_shares(self, timeout=RECORDS_TIMEOUT_SEC):
+        LOG_CALL()
+        details = self.load_ceremony_details(timeout=timeout)
+        n_guardians = details.number_of_guardians
+        shares = []
+        for n in range(1, n_guardians+1):
+            meta = r.TallyShare(guardian_number=n)
+            LOG.debug(f'meta: {meta}')
+            share = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'share: {share}')
+            shares.append(share)
+        LOG.debug(f'loaded {len(shares)} tally shares')
+        return shares
+
+
+    def load_all_spoiled_shares(self, timeout=RECORDS_TIMEOUT_SEC):
+        LOG_CALL()
+        shares = []
+        for fmtargs in self.list_spoiled_ballot_fmtargs():
+            LOG.debug(f'fmtargs: {fmtargs}')
+            meta = r.SpoiledShare(**fmtargs)
+            LOG.debug(f'meta: {meta}')
+            share = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'share: {share}')
+            shares.append(share)
+        LOG.debug(f'loaded {len(shares)} spoiled shares')
+        return shares
+
+
     ### load fmtargs for use in the verifier ###
     #
     # The goal here is to get the verifier working quickly without a lot of
@@ -729,42 +758,35 @@ class RecordStore:
         return self.list_ballot_fmtargs(m_class=r.BallotSpoiled)
 
 
-    ### test key ceremony progress ###
+    ### test progress through sub-phases ###
+
+
+    def _test_load_all_fn(self, load_fn):
+        LOG_CALL()
+        try:
+            # Timeout is zero here because we want to know whether they're all
+            # here already, not wait for them.
+            load_fn(timeout=0)
+            return True
+        except TimeoutError:
+            return False
+        except Exception as e:
+            # TODO remove this case and just raise anything else as usual?
+            tb = traceback.format_exc()
+            LOG.error(tb)
+            return False
 
 
     def key_ceremony_round1_complete(self):
         "Used by Subscriber to deteremine where we are in the key ceremony."
         LOG_CALL()
-        try:
-            # TODO prevent guardians from gaming this by posting an extra key
-            # Timeout is zero here because we want to know whether round1 is
-            # complete now, not wait for it to complete.
-            self.load_all_guardian_pubkeys(timeout=0)
-            return True
-        except TimeoutError:
-            return False
-        except Exception as e:
-            # TODO remove this case and just raise anything else as usual?
-            tb = traceback.format_exc()
-            LOG.error(tb)
-            return False
+        return self._test_load_all_fn(self.load_all_guardian_pubkeys)
 
 
     def key_ceremony_round2_complete(self):
         "Used by Subscriber to deteremine where we are in the key ceremony."
         LOG_CALL()
-        try:
-            # Timeout is zero here because we want to know whether round2 is
-            # complete now, not wait for it to complete.
-            self.load_all_guardian_backups(timeout=0)
-            return True
-        except TimeoutError:
-            return False
-        except Exception as e:
-            # TODO remove this case and just raise anything else as usual?
-            tb = traceback.format_exc()
-            LOG.error(tb)
-            return False
+        return self._test_load_all_fn(self.load_all_guardian_backups)
 
 
     def key_ceremony_round3_complete(self):
@@ -773,15 +795,19 @@ class RecordStore:
         """
         # TODO is there a more elegant way? probably using verifier targets
         LOG_CALL()
-        try:
-            # Timeout is zero here because we want to know whether round3 is
-            # complete now, not wait for it to complete.
-            self.load_all_guardian_verifications(timeout=0)
-            return True
-        except TimeoutError:
-            return False
-        except Exception as e:
-            # TODO remove this case and just raise anything else as usual?
-            tb = traceback.format_exc()
-            LOG.error(tb)
-            return False
+        return self._test_load_all_fn(self.load_all_guardian_verifications)
+
+
+    def decrypt_shares_complete(self):
+        LOG_CALL()
+        def load_all_shares(timeout):
+            self.load_all_tally_shares(timeout=timeout)
+            LOG.debug('load_all_tally_shares succeeded')
+            self.load_all_spoiled_shares(timeout=timeout)
+            LOG.debug('load_all_spoiled_shares succeeded')
+        return self._test_load_all_fn(load_all_shares)
+
+
+    def decrypt_combine_complete(self):
+        LOG_CALL()
+        raise NotImplementedError
