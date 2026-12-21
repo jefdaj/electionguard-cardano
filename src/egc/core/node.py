@@ -801,6 +801,7 @@ class ElectionNode:
         serialize.to_file(obj, fname, dpath)
 
 
+    # TODO rewrite with record store
     def load_private_record(self, decode_cls, fname: str):
         LOG_CALL()
         load_path = (self.private_dir / fname).with_suffix('.json')

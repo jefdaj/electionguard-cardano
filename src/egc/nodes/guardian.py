@@ -58,6 +58,22 @@ class GuardianNode(VerifierNode):
             key_name   = key_name,
         )
 
+        # filled in by _init_guardian below during create_election_keys
+        self.election_keys: Optional[egkc.ElectionKeyPair] = None
+        self.guardian:      Optional[eg.Guardian]          = None
+
+
+    def _init_guardian(self):
+        # TODO rename?
+        # TODO merge with _init_encryption?
+        LOG_CALL()
+        if self.guardian is not None:
+            return
+        if self.details is not None:
+            self.details = self.store.load_ceremony_details()
+        self.guardian = eg.Guardian(self.election_keys, self.details)
+        LOG.debug(f'guardian: {self.guardian}')
+
 
     def sequence_order(self):
         return self.publisher.role_index
@@ -70,13 +86,14 @@ class GuardianNode(VerifierNode):
     def create_election_keys(self):
         LOG_CALL()
         # TODO prevent if it already exists
-        details = self.store.load_ceremony_details()
-        LOG.debug(f'details: {details}')
-        election_keys: egkc.ElectionKeyPair = egkc.generate_election_key_pair(
-            self.guardian_id(), self.sequence_order(), details.quorum
+        self.details = self.store.load_ceremony_details() # TODO ok to set more than once?
+        LOG.debug(f'details: {self.details}')
+        self.election_keys: egkc.ElectionKeyPair = egkc.generate_election_key_pair(
+            self.guardian_id(), self.sequence_order(), self.details.quorum
         )
         # LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
-        self.save_private_record(election_keys, 'election_keys')
+        self.save_private_record(self.election_keys, 'election_keys')
+        self._init_guardian()
         return election_keys
 
 
@@ -99,9 +116,6 @@ class GuardianNode(VerifierNode):
         "Round 2: create and share backups."
         LOG_CALL()
 
-        election_keys = self.load_private_record(egkc.ElectionKeyPair, 'election_keys')
-        LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
-
         guardian_pubkeys = self.store.load_all_guardian_pubkeys()
         LOG.debug(f'guardian_pubkeys: {guardian_pubkeys}')
 
@@ -113,7 +127,7 @@ class GuardianNode(VerifierNode):
                 continue
             backup = egkc.generate_election_partial_key_backup(
                 self.guardian_id(),
-                election_keys.polynomial,
+                self.election_keys.polynomial,
                 other_guardian_pubkey
             )
             LOG.debug(f'backup {backup_order}: {backup}')
@@ -131,12 +145,6 @@ class GuardianNode(VerifierNode):
     def ceremony_round3(self):
         "Round 3: confirm backups."
         LOG_CALL()
-
-        election_keys = self.load_private_record(egkc.ElectionKeyPair, 'election_keys')
-        LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
-
-        # pubkey = election_keys.share() # TODO any reason to load the record instead?
-        # LOG.debug(f'pubkey: {pubkey}')
 
         # load backups sent to us by other guardians
         designated_backups = self.store.load_designated_guardian_backups(
@@ -158,7 +166,7 @@ class GuardianNode(VerifierNode):
                     self.guardian_id(),
                     backup,
                     other_guardian_pubkey,
-                    election_keys, # mine
+                    self.election_keys, # mine
                 )
             assert verification.verified, f'backup verification failed: {verification}'
             metadata = GuardianVerification(
@@ -170,3 +178,27 @@ class GuardianNode(VerifierNode):
 
         # TODO might have to repeat this until everything posts
         return self.batch_post()
+
+
+    def decrypt_tally(self):
+        "Create a decryption share of the final tally."
+        LOG_CALL()
+        # self._init_guardian()
+        ciphertext = self.store.load_verified_record_by_metadata(CiphertextTally())
+        LOG.debug(f'ciphertext: {ciphertext}')
+        self._init_encryption()
+        # TODO capture log and print in case of errors?
+        share = self.guardian.compute_tally_share(ciphertext, self.context)
+        LOG.debug(f'share: {share}')
+        assert share is not None, 'failed to create tally decryption share'
+        metadata = TallyShare(guardian_number=self.sequence_order())
+        LOG.debug(f'metadata: {metadata}')
+        self.store.save_record_posting(metadata, share)
+
+
+    def decrypt_spoiled_ballots(self):
+        "Create decryption shares for spoiled ballots."
+        LOG_CALL()
+        # self._init_guardian()
+        # TODO should we expect this to be run more than once as more come in?
+        raise NotImplementedError
