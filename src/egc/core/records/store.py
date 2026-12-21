@@ -636,6 +636,21 @@ class RecordStore:
         return ballots
 
 
+    def load_all_spoiled_results(self, timeout=RECORDS_TIMEOUT_SEC):
+        LOG_CALL()
+        ballots = []
+        for fmtargs in self.list_spoiled_ballot_fmtargs():
+            LOG.debug(f'fmtargs: {fmtargs}')
+            meta = r.SpoiledResult(**fmtargs)
+            LOG.debug(f'meta: {meta}')
+            spoiled = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'spoiled: {spoiled}')
+            assert isinstance(spoiled, eg.PlaintextTally)
+            ballots.append(spoiled)
+        LOG.debug(f'loaded {len(ballots)} spoiled results')
+        return ballots
+
+
     def load_all_tally_shares(self, timeout=RECORDS_TIMEOUT_SEC):
         LOG_CALL()
         details = self.load_ceremony_details(timeout=timeout)
@@ -810,4 +825,9 @@ class RecordStore:
 
     def decrypt_combine_complete(self):
         LOG_CALL()
-        raise NotImplementedError
+        def load_all_results(timeout):
+            self.load_verified_record_by_metadata(PlaintextTally(), timeout=timeout)
+            LOG.debug('load plaintext tally succeeded')
+            self.load_all_spoiled_results(timeout=timeout)
+            LOG.debug('load_all_spoiled_results succeeded')
+        return self._test_load_all_fn(load_all_results)
