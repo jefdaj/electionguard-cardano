@@ -2,5 +2,6 @@
 
 {% block body %}
 {{ super() }}
-# TODO how to await here?
+# wait for admin to end voting
+egc phase await --phase results_tally
 {% endblock %}

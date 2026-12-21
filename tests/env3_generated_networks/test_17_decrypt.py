@@ -7,7 +7,7 @@ from .test_07_post_manifest import cfg_post_manifest_base
 
 
 @st.composite
-def cfg_submit_votes(draw):
+def cfg_decrypt(draw):
     cfg = draw( cfg_post_manifest_base() )
     cfg = append_config_fn_name(cfg)
     cfg = append_setup_fns(cfg, [
@@ -15,10 +15,10 @@ def cfg_submit_votes(draw):
         FnCallConfig(
             name = 'render_egc_scripts',
             args = (
-                ('admin',    '16_admin_submit.sh'),
-                ('device',   '16_device_submit.sh'),
-                ('guardian', '16_guardian_submit.sh'),
-                ('verifier', '16_verifier_submit.sh'),
+                ('admin',    '17_admin_decrypt.sh'),
+                ('device',   '17_device_decrypt.sh'),
+                ('guardian', '17_guardian_decrypt.sh'),
+                ('verifier', '17_verifier_decrypt.sh'),
                 ('pause_for_dev_work', True), # TODO remove
             ),
         ),
@@ -26,6 +26,6 @@ def cfg_submit_votes(draw):
     return cfg
 
 
-@given_cached_tests(cfg_strategy=cfg_submit_votes(), max_examples=1)
-def test_submit_votes(cfg: ResolvedTestConfig):
+@given_cached_tests(cfg_strategy=cfg_decrypt(), max_examples=1)
+def test_decrypt(cfg: ResolvedTestConfig):
     assert_test_completed(cfg)

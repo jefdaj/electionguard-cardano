@@ -30,4 +30,7 @@ done
 egc records list
 egc records post --all
 egc records list
+
+# wait for admin to end voting
+egc phase await --phase results_tally
 {% endblock %}
