@@ -25,13 +25,15 @@ def handle_http_errors(resp):
     err.exit_code = code
     raise err
 
+CLI_TIMEOUT_SEC = 60 * 60 # TODO what should these actually be?
+
 class Client:
     def __init__(self, base_url="http://localhost:8000/api", transport=None):
         # transport lets you point at a unix socket or ASGI app in tests
         self._c = httpx.AsyncClient(
             base_url=base_url,
             transport=transport,
-            timeout = httpx.Timeout(900, read=900), # TODO what should these actually be?
+            timeout = httpx.Timeout(CLI_TIMEOUT_SEC, read=CLI_TIMEOUT_SEC),
         )
 
     async def aclose(self):
