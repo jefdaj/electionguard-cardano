@@ -39,7 +39,9 @@ async def ballot_submit(data: schemas.BallotSubmit, state=Depends(get_state)):
 async def ballot_spoil(data: schemas.BallotSpoil, state=Depends(get_state)):
     LOG_CALL()
     LOG.debug(f'data: {data}')
-    vf_token = state.node.spoil_ballot(vip_token=data.vip_token)
+    vip_token = AuthToken.from_qr_str(data.vip_token.qr_str)
+    LOG.debug(f'vip_token: {vip_token}')
+    vf_token = state.node.spoil_ballot(vip_token=vip_token)
     LOG.debug(f'vf_token: {vf_token}')
     qr_str = vf_token.to_qr_str()
     data = schemas.BallotSpoilOut(
@@ -53,7 +55,9 @@ async def ballot_spoil(data: schemas.BallotSpoil, state=Depends(get_state)):
 async def ballot_cast(data: schemas.BallotCast, state=Depends(get_state)):
     LOG_CALL()
     LOG.debug(f'data: {data}')
-    vf_token = state.node.cast_ballot(vip_token=data.vip_token)
+    vip_token = AuthToken.from_qr_str(data.vip_token.qr_str)
+    LOG.debug(f'vip_token: {vip_token}')
+    vf_token = state.node.cast_ballot(vip_token=vip_token)
     LOG.debug(f'vf_token: {vf_token}')
     qr_str = vf_token.to_qr_str()
     data = schemas.BallotCastOut(
