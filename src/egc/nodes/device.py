@@ -169,7 +169,7 @@ class DeviceNode(VerifierNode):
         # create metadata
         LOG.debug(f'spoil: {spoil}')
         if spoil:
-            meta = BallotSpoiled(ballot_id=bid)
+            meta = SpoilNotice(ballot_id=bid)
         else:
             # In this case we don't bother posting the actual ballot again.
             # We just post a notice that it was cast.

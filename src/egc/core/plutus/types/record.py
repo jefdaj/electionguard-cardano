@@ -65,7 +65,7 @@ class CastNotice(BallotIdMixin, PlutusData):
     ballot_id: bytes
 
 @dataclass
-class BallotSpoiled(BallotIdMixin, PlutusData):
+class SpoilNotice(BallotIdMixin, PlutusData):
     CONSTR_ID = 11
     ballot_id: bytes
 
@@ -110,7 +110,7 @@ PublicRecordMetadata = Union[
     Device,
     BallotSubmitted,
     CastNotice,
-    BallotSpoiled,
+    SpoilNotice,
     CiphertextTally,
     TallyShare,
     SpoiledShare,

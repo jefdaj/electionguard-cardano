@@ -134,7 +134,7 @@ PUBLIC_RECORD_TYPES = {
         '{ballot_id}',
         'ballot_cast',
     ),
-    r.BallotSpoiled: (
+    r.SpoilNotice: (
         # This seems correct to me even though it doesn't match the
         # electionguard-python implementation: we *do* want to publish all
         # the nonces at this step, right? So people can decrypt immediately

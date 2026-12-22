@@ -625,7 +625,7 @@ class RecordStore:
         ballots = []
         for fmtargs in self.list_spoiled_ballot_fmtargs():
             LOG.debug(f'fmtargs: {fmtargs}')
-            meta = r.BallotSpoiled(**fmtargs)
+            meta = r.SpoilNotice(**fmtargs)
             LOG.debug(f'meta: {meta}')
             spoiled = self.load_verified_record_by_metadata(meta, timeout=timeout)
             LOG.debug(f'spoiled: {spoiled}')
@@ -770,7 +770,7 @@ class RecordStore:
 
     def list_spoiled_ballot_fmtargs(self) -> list[dict]:
         LOG_CALL()
-        return self.list_ballot_fmtargs(m_class=r.BallotSpoiled)
+        return self.list_ballot_fmtargs(m_class=r.SpoilNotice)
 
 
     ### test progress through sub-phases ###

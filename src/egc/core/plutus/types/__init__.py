@@ -68,7 +68,7 @@ from .record import (
   Device,
   BallotSubmitted,
   CastNotice,
-  BallotSpoiled,
+  SpoilNotice,
   CiphertextTally,
   TallyShare,
   SpoiledShare,
