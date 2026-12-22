@@ -160,8 +160,7 @@ def verify_ballot_cast(store: RecordStore, cache, data, ballot_id) -> SubmittedB
         ballot_submitted = require(store, cache, 'ballot_submitted', ballot_id=ballot_id),
         cast_notice = verify_public_record(store, cache, data, 'cast_notice', ballot_id=ballot_id),
     )
-    bid_str = ballot_id_to_string(deps['cast_notice'].ballot_id)
-    assert bid_str == deps['ballot_submitted'].object_id
+    assert deps['cast_notice'].ballot_id == deps['ballot_submitted'].object_id
     ballot_cast = deepcopy(deps['ballot_submitted'])
     ballot_cast.state = BallotBoxState.CAST
     return ballot_cast
@@ -173,8 +172,7 @@ def verify_ballot_spoiled(store: RecordStore, cache, data, ballot_id) -> Submitt
         ballot_submitted = require(store, cache, 'ballot_submitted', ballot_id=ballot_id),
         spoil_notice = verify_public_record(store, cache, data, 'spoil_notice', ballot_id=ballot_id),
     )
-    bid_str = ballot_id_to_string(deps['spoil_notice'].ballot_id)
-    assert bid_str == deps['ballot_submitted'].object_id
+    assert deps['spoil_notice'].ballot_id == deps['ballot_submitted'].object_id
     ballot_spoiled = deepcopy(deps['ballot_submitted'])
     ballot_spoiled.state = BallotBoxState.SPOILED
     return ballot_spoiled

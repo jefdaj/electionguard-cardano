@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import json
 import traceback
+import json
 
 from ..plutus import ipfs_cid_to_string
 from ..plutus.types import record as r
@@ -33,25 +34,17 @@ type RecordMetadataRelPath = str
 
 
 # named to avoid conflicting with the plutus CastNotice type
+# works with eg.serialize.to/from_raw
 @dataclass
 class EgcCastNotice:
-    ballot_id: BallotId
+    ballot_id: str
 
-    # timestamp, which should be in a window after ballot submitted
-    # TODO remove, since it doesn't add much and could harm anonymity
-    # cast_at: str
 
-    def to_dict(self) -> dict:
-        return asdict(self)
-
-    # TODO need to/from_json too? to/from_raw?
-
+# named to avoid conflicting with the plutus SpoilNotice type
+# works with eg.serialize.to/from_raw
 @dataclass
 class EgcSpoilNotice:
-    ballot_id: BallotId
-
-    def to_dict(self) -> dict:
-        return asdict(self)
+    ballot_id: str
 
 
 # TODO rewrite this
@@ -288,6 +281,11 @@ def target_to_decode_cls(target: str):
     """
     # TODO use other type?
     LOG_CALL()
+    LOG.debug(f'target: {target}')
+    if target == 'cast_notice':
+        target = 'ballot_cast'
+    if target == 'spoil_notice':
+        target = 'ballot_spoiled'
     for (d, _, _, t) in PUBLIC_RECORD_TYPES.values():
         if t == target:
             return d
@@ -297,6 +295,10 @@ def target_to_decode_cls(target: str):
 
 def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
     LOG_CALL()
+    if target == 'cast_notice':
+        target = 'ballot_cast'
+    if target == 'spoil_notice':
+        target = 'ballot_spoiled'
     LOG.debug(f'target: {target}')
     LOG.debug(f'fmtargs: {fmtargs}')
     for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():

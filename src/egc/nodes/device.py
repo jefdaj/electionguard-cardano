@@ -170,9 +170,9 @@ class DeviceNode(VerifierNode):
         # create metadata
         LOG.debug(f'spoil: {spoil}')
         if spoil:
-            meta = SpoilNotice(ballot_id=bid) # the plutus metadata type
+            meta = SpoilNotice(ballot_id=bid) # the plutus metadata type with bytes
         else:
-            meta = CastNotice(ballot_id=bid) # the plutus metadata type
+            meta = CastNotice(ballot_id=bid) # the plutus metadata type with bytes
         LOG.debug(f'meta ({type(meta)}): {meta}')
 
         # get submitted ballot from runtime store (not saved to a file)
@@ -185,11 +185,11 @@ class DeviceNode(VerifierNode):
         if spoil:
             # final: eg.SubmittedBallot = eg.spoil_ballot(ciphertext)
             eg.spoil_ballot(ciphertext) # TODO remove?
-            final: EgcCastNotice = EgcCastNotice(ballot_id=bid) # the record type
+            final: EgcCastNotice = EgcCastNotice(ballot_id=bid_str) # the record type with str
         else:
             # final: eg.SubmittedBallot = eg.cast_ballot(ciphertext)
             eg.cast_ballot(ciphertext) # TODO remove?
-            final: EgcSpoilNotice = EgcSpoilNotice(ballot_id=bid) # the record type
+            final: EgcSpoilNotice = EgcSpoilNotice(ballot_id=bid_str) # the record type with str
         LOG.debug(f'final ({type(final)}): {final}')
         self.store.save_record_posting(meta, final)
 
