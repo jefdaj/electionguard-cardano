@@ -157,10 +157,9 @@ def verify_ballot_cast(store: RecordStore, cache, data, ballot_id) -> SubmittedB
     LOG_CALL()
     deps = require_deps(
         ballot_submitted = require(store, cache, 'ballot_submitted', ballot_id=ballot_id),
-        cast_notice = verify_public_record(store, cache, data, 'ballot_cast', ballot_id=ballot_id), # TODO error?
+        cast_notice = verify_public_record(store, cache, data, 'cast_notice', ballot_id=ballot_id), # TODO error here?
     )
     assert deps['cast_notice'].ballot_id == deps['ballot_submitted'].object_id
-    # TODO verify time cast_at seems about right? (within a short window after submitted)
     # TODO post the actual cast ballots rather than copying submitted here?
     ballot_cast = deepcopy(deps['ballot_submitted'])
     ballot_cast.state = BallotBoxState.CAST # TODO submitted instead?
@@ -172,17 +171,25 @@ def verify_ballot_spoiled(store: RecordStore, cache, data, ballot_id) -> Submitt
     LOG_CALL()
     deps = require_deps(
         ballot_submitted = require(store, cache, 'ballot_submitted', ballot_id=ballot_id),
+        spoil_notice = verify_public_record(store, cache, data, 'spoil_notice', ballot_id=ballot_id), # TODO error here?
     )
-    ballot_spoiled = verify_public_record(store, cache, data, 'ballot_spoiled', ballot_id=ballot_id)
+
+    # ballot_spoiled = verify_public_record(store, cache, data, 'ballot_spoiled', ballot_id=ballot_id)
     # We store the spoiled ballot as CiphertextBallot rather than
     # SubmittedBallot, because we want to publish the nonces. But that means we
     # need to officially "spoil" it here afer deserializing.
     # TODO is this actually needed for anything? spoiled ballots don't really need to be tallied
-    assert ballot_spoiled.object_id == deps['ballot_submitted'].object_id
-    ballot_submitted_v2 = submit_ballot(ballot_spoiled, BallotBoxState.SPOILED)
+    # assert ballot_spoiled.object_id == deps['ballot_submitted'].object_id
+    # ballot_submitted_v2 = submit_ballot(ballot_spoiled, BallotBoxState.SPOILED)
     # TODO verify they're identical except submitted has: all nonces set to null, state set to 999
     # TODO later, verify that the nonces decrypt to the expected votes (separate voter-side verifier)
-    return ballot_submitted_v2
+    # return ballot_submitted_v2
+
+    assert deps['spoil_notice'].ballot_id == deps['ballot_submitted'].object_id
+    ballot_spoiled = deepcopy(deps['ballot_submitted'])
+    ballot_spoiled.state = BallotBoxState.SPOILED
+
+    return ballot_spoiled
 
 
 def verify_tally_share(store: RecordStore, cache, data, guardian_number) -> bool:
@@ -343,7 +350,7 @@ def verify_all_ballots_cast(store: RecordStore, cache: ResultsCache, data: bytes
     fmtargs_list = list_cast_ballot_fmtargs(data) # TODO update
     LOG.info(f'\nVerifying {len(fmtargs_list)} cast ballots:')
     deps = require_deps(**{
-        fmtargs['ballot_id']: require(store, cache, 'ballot_cast', **fmtargs)
+        fmtargs['ballot_id']: require(store, cache, 'cast_notice', **fmtargs)
         for fmtargs in fmtargs_list
     })
     return deps.values()

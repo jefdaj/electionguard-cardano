@@ -33,8 +33,8 @@ def simplify_and_partition(results: ResultsCache) \
         LOG.debug(f'v: {v}')
 
         # special cases/warts
-        if k == 'ballot_cast':
-            k = 'cast_notice' # TODO remove so the target lookup below works more simply?
+        # if k == 'ballot_cast':
+        #     k = 'cast_notice' # TODO remove so the target lookup below works more simply?
 
         # remove trivial kwargs
         if list(v.keys()) == [()]:

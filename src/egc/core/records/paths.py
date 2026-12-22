@@ -47,6 +47,13 @@ class EgcCastNotice:
 
     # TODO need to/from_json too? to/from_raw?
 
+@dataclass
+class EgcSpoilNotice:
+    ballot_id: BallotId
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
 
 # TODO rewrite this
 PRIVATE_RECORDS = {
@@ -132,19 +139,22 @@ PUBLIC_RECORD_TYPES = {
         EgcCastNotice, # the one defined here
         '2_ballots/2_cast',
         '{ballot_id}',
-        'ballot_cast',
+        'cast_notice',
     ),
     r.SpoilNotice: (
+
         # This seems correct to me even though it doesn't match the
         # electionguard-python implementation: we *do* want to publish all
         # the nonces at this step, right? So people can decrypt immediately
         # rather than waiting for the guardians.
         # TODO are there other secrets besides the nonce? why isn't this normally used?
         # TODO replace with a new EgcSpoilNotice? or even on chain only with no IPFS file?
-        eg.CiphertextBallot,
+        # eg.CiphertextBallot,
+
+        EgcSpoilNotice, # the one defined here
         '2_ballots/3_spoiled',
         '{ballot_id}',
-        'ballot_spoiled',
+        'spoil_notice',
     ),
     r.CiphertextTally: (
         eg.PublishedCiphertextTally, # TODO CiphertextTally? (the non-"published" version)
@@ -291,8 +301,8 @@ def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
     LOG.debug(f'target: {target}')
     LOG.debug(f'fmtargs: {fmtargs}')
     # TODO remove this cast wart
-    if target == 'cast_notice':
-         target = 'ballot_cast'
+    # if target == 'cast_notice':
+    #      target = 'ballot_cast'
     for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():
         LOG.debug(f'dname: {dname}')
         LOG.debug(f'fstr: {fstr}')
