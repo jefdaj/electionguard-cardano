@@ -157,7 +157,7 @@ def verify_ballot_cast(store: RecordStore, cache, data, ballot_id) -> SubmittedB
     LOG_CALL()
     deps = require_deps(
         ballot_submitted = require(store, cache, 'ballot_submitted', ballot_id=ballot_id),
-        cast_notice = verify_public_record(store, cache, data, 'ballot_cast', ballot_id=ballot_id),
+        cast_notice = verify_public_record(store, cache, data, 'ballot_cast', ballot_id=ballot_id), # TODO error?
     )
     assert deps['cast_notice'].ballot_id == deps['ballot_submitted'].object_id
     # TODO verify time cast_at seems about right? (within a short window after submitted)

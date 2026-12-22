@@ -39,12 +39,13 @@ class EgcCastNotice:
     ballot_id: BallotId
 
     # timestamp, which should be in a window after ballot submitted
-    cast_at: str
+    # TODO remove, since it doesn't add much and could harm anonymity
+    # cast_at: str
 
     def to_dict(self) -> dict:
         return asdict(self)
 
-    # TODO need to/from_json too?
+    # TODO need to/from_json too? to/from_raw?
 
 
 # TODO rewrite this
@@ -127,6 +128,7 @@ PUBLIC_RECORD_TYPES = {
         'ballot_submitted',
     ),
     r.CastNotice: (
+        # TODO should this step be on chain only with no IPFS file?
         EgcCastNotice, # the one defined here
         '2_ballots/2_cast',
         '{ballot_id}',
@@ -137,6 +139,8 @@ PUBLIC_RECORD_TYPES = {
         # electionguard-python implementation: we *do* want to publish all
         # the nonces at this step, right? So people can decrypt immediately
         # rather than waiting for the guardians.
+        # TODO are there other secrets besides the nonce? why isn't this normally used?
+        # TODO replace with a new EgcSpoilNotice? or even on chain only with no IPFS file?
         eg.CiphertextBallot,
         '2_ballots/3_spoiled',
         '{ballot_id}',
@@ -419,30 +423,31 @@ def decode_record_data(decode_cls, data: bytes):
     # TODO unify with the static record round-trip tests?
     LOG_CALL()
     # decode_cls = metadata_to_decode_class(metadata)
-    LOG.debug(f'decode_cls: {decode_cls}')
+    cls_str = decode_cls.__name__
+    LOG.debug(f'decode_cls: {cls_str}')
     txt = data.decode('utf-8')
     try:
         data = eg.serialize.from_raw(decode_cls, txt)
         LOG.debug('decoded with electionguard.serialize')
     except Exception as e:
         tb = traceback.format_exc()
-        LOG.error(f'error decoding via from_raw: {tb}') # TODO util fn for this?
+        LOG.error(f'error decoding {cls_str} via from_raw: {tb}') # TODO util fn for this?
         if hasattr(decode_cls, "from_json"):
             data = decode_cls.from_json(txt)
-            LOG.debug(f'decoded with {decode_cls}.from_json')
+            LOG.debug(f'decoded with {cls_str}.from_json')
         else:
             # LOG.debug(f'data without regular serialization:\n\n{txt}\n')
             data = json.loads(txt)
             if decode_cls != dict:
                 try:
                     data = decode_cls(**data)
-                    LOG.debug(f'decoded using {decode_cls} kwargs')
+                    LOG.debug(f'decoded using {cls_str} kwargs')
                 except:
-                    LOG.debug('decoded with json.loads only')
+                    LOG.debug(f'decoded {cls_str} with json.loads only')
             else:
-                LOG.debug('decoded with json.loads only')
+                LOG.debug(f'decoded {cls_str} with json.loads only')
 
-    LOG.debug(f'decoded data as {type(data)}: {data}')
+    LOG.debug(f'decoded {cls_str} data as {type(data)}: {data}')
     assert type(data) == decode_cls
     return data
 

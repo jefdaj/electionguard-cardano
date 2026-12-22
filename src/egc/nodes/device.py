@@ -6,7 +6,7 @@ from ..core.utils import make_log_call, build_election
 from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
-from datetime import datetime
+# from datetime import datetime
 import logging
 import electionguard as eg
 from electionguard import encrypt as ege
@@ -161,9 +161,10 @@ class DeviceNode(VerifierNode):
         # and fetch its ballot id
         LOG.debug(f'vip_token: {vip_token}')
         bid: BallotId = self.auth_station.authorize_challenge(vip_token=vip_token)
-        LOG.debug(f'bid: {bid}')
-        # bid_str = ballot_id_to_string(bid)
-        # LOG.debug(f'bid str: {bid_str}')
+        LOG.debug(f'bid: {bid} ({type(bid)})')
+        assert isinstance(bid, bytes)
+        bid_str = ballot_id_to_string(bid)
+        LOG.debug(f'bid str: {bid_str} ({type(bid)})')
 
         # create metadata
         LOG.debug(f'spoil: {spoil}')
@@ -178,23 +179,24 @@ class DeviceNode(VerifierNode):
 
         # get submitted ballot from runtime store (not saved to a file)
         # TODO any reason to save it to a file?
-        ciphertext = self.ballots_cipher.get(bid)
+        ciphertext = self.ballots_cipher.get(bid_str)
         LOG.debug(f'ciphertext: {ciphertext}')
+        assert ciphertext.object_id == bid_str
 
         # create the cast/spoil record and save it for posting soon
         if spoil:
-            # final: eg.SubmittedBallot = eg.spoil_ballot(ballot=ciphertext)
-            eg.spoil_ballot(ballot=ciphertext)
+            # final: eg.SubmittedBallot = eg.spoil_ballot(ciphertext)
+            eg.spoil_ballot(ciphertext) # TODO remove? not sure if useful
             final: EgcCastNotice = EgcCastNotice( # the record type
-                ballot_id = str(bid),
-                cast_at = datetime.utcnow(),
+                ballot_id = bid,
+                # cast_at = datetime.utcnow(),
             )
         else:
-            final: eg.SubmittedBallot = eg.cast_ballot(ballot=ciphertext)
-        LOG.debug(f'final: {final}')
+            final: eg.SubmittedBallot = eg.cast_ballot(ciphertext)
+        LOG.debug(f'final ({type(final)}): {final}')
         self.store.save_record_posting(meta, final)
 
-        self.ballots_final.set(final.object_id, final)
+        self.ballots_final.set(bid_str, final)
         LOG.debug(f'ballots_final: {self.ballots_final.__dict__}')
 
         # spend the vip token and issue a new final token
