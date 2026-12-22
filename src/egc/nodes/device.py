@@ -6,6 +6,7 @@ from ..core.utils import make_log_call, build_election
 from .verifier import VerifierNode
 from pycardano import *
 from dataclasses import replace
+from datetime import datetime
 import logging
 import electionguard as eg
 from electionguard import encrypt as ege
@@ -182,7 +183,12 @@ class DeviceNode(VerifierNode):
 
         # create the cast/spoil record and save it for posting soon
         if spoil:
-            final: eg.SubmittedBallot = eg.spoil_ballot(ballot=ciphertext)
+            # final: eg.SubmittedBallot = eg.spoil_ballot(ballot=ciphertext)
+            eg.spoil_ballot(ballot=ciphertext)
+            final: CastNotice = CastNotice(
+                ballot_id = str(bid),
+                cast_at = datetime.utcnow(),
+            )
         else:
             final: eg.SubmittedBallot = eg.cast_ballot(ballot=ciphertext)
         LOG.debug(f'final: {final}')
