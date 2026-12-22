@@ -10,7 +10,7 @@ interval=5
     # -Q $interval "pytest.log" \
 while sleep 3; do
   multitail --closeidle 60 \
-    -Q $interval "$base/cli.log" \
     -Q $interval "$base/script.log" \
+    -Q $interval "$base/cli.log" \
     -Q $interval "$base/server.log"
 done
