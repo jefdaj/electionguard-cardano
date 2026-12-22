@@ -2,7 +2,7 @@
 
 {% block body %}
 {{ super() }}
-# wait until guardian has posted the tally
+# wait until all ballots + tally are accounted for
 egc phase await --phase results_decrypt_shares
 timeout 900 egc records await
 
@@ -11,6 +11,5 @@ egc tally   announce-share
 egc spoiled announce-shares
 egc records post --all
 
-# guardian's job is done now, except verification
 egc phase await --phase verify
 {% endblock %}

@@ -2,6 +2,5 @@
 
 {% block body %}
 {{ super() }}
-# device is done until verification
 egc phase await --phase verify
 {% endblock %}
