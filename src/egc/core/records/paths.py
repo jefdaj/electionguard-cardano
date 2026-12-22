@@ -138,7 +138,7 @@ PUBLIC_RECORD_TYPES = {
         EgcCastNotice, # the one defined here
         '2_ballots/2_cast',
         '{ballot_id}',
-        'cast_notice',
+        'ballot_cast',
     ),
     r.SpoilNotice: (
 
@@ -153,7 +153,7 @@ PUBLIC_RECORD_TYPES = {
         EgcSpoilNotice, # the one defined here
         '2_ballots/3_spoiled',
         '{ballot_id}',
-        'spoil_notice',
+        'ballot_spoiled',
     ),
     r.CiphertextTally: (
         eg.PublishedCiphertextTally, # TODO CiphertextTally? (the non-"published" version)
@@ -299,10 +299,6 @@ def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
     LOG_CALL()
     LOG.debug(f'target: {target}')
     LOG.debug(f'fmtargs: {fmtargs}')
-    # if target == 'cast_notice':
-    #     target = 'ballot_cast'
-    # if target == 'spoil_notice':
-    #     target = 'ballot_spoil'
     for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():
         LOG.debug(f'dname: {dname}')
         LOG.debug(f'fstr: {fstr}')
