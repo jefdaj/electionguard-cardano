@@ -16,6 +16,7 @@ from .action import (
 
 from .ballot_id import (
     BallotId,
+    coerce_ballot_id,
     ballot_id_to_string,
 )
 

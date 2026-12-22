@@ -160,22 +160,20 @@ class DeviceNode(VerifierNode):
         # check that this vip token has a corresponding valid vote in progress,
         # and fetch its ballot id
         LOG.debug(f'vip_token: {vip_token}')
-        bid: BallotId = self.auth_station.authorize_challenge(vip_token=vip_token)
-        LOG.debug(f'bid: {bid} ({type(bid)})')
+        bid_str: str = self.auth_station.authorize_challenge(vip_token=vip_token) # TODO why not BallotId?
+        LOG.debug(f'bid_str ({type(bid_str)}): {bid_str}')
+        assert isinstance(bid_str, str)
+        bid: BallotId = coerce_ballot_id(bid_str)
+        LOG.debug(f'bid ({type(bid)}): {bid}')
         assert isinstance(bid, bytes)
-        bid_str = ballot_id_to_string(bid)
-        LOG.debug(f'bid str: {bid_str} ({type(bid)})')
 
         # create metadata
         LOG.debug(f'spoil: {spoil}')
         if spoil:
-            meta = SpoilNotice(ballot_id=bid)
+            meta = SpoilNotice(ballot_id=bid) # the plutus metadata type
         else:
-            # In this case we don't bother posting the actual ballot again.
-            # We just post a notice that it was cast.
-            # TODO anything wrong with that?
             meta = CastNotice(ballot_id=bid) # the plutus metadata type
-        LOG.debug(f'meta: {meta}')
+        LOG.debug(f'meta ({type(meta)}): {meta}')
 
         # get submitted ballot from runtime store (not saved to a file)
         # TODO any reason to save it to a file?
@@ -186,13 +184,12 @@ class DeviceNode(VerifierNode):
         # create the cast/spoil record and save it for posting soon
         if spoil:
             # final: eg.SubmittedBallot = eg.spoil_ballot(ciphertext)
-            eg.spoil_ballot(ciphertext) # TODO remove? not sure if useful
-            final: EgcCastNotice = EgcCastNotice( # the record type
-                ballot_id = bid,
-                # cast_at = datetime.utcnow(),
-            )
+            eg.spoil_ballot(ciphertext) # TODO remove?
+            final: EgcCastNotice = EgcCastNotice(ballot_id=bid) # the record type
         else:
-            final: eg.SubmittedBallot = eg.cast_ballot(ciphertext)
+            # final: eg.SubmittedBallot = eg.cast_ballot(ciphertext)
+            eg.cast_ballot(ciphertext) # TODO remove?
+            final: EgcSpoilNotice = EgcSpoilNotice(ballot_id=bid) # the record type
         LOG.debug(f'final ({type(final)}): {final}')
         self.store.save_record_posting(meta, final)
 
