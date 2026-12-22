@@ -42,7 +42,7 @@
       # - uv.lock
       # - aiken/aiken.toml
       egcName = "electionguard-cardano";
-      egcVersion = "0.6.1";
+      egcVersion = "0.7.0";
 
       inherit (nixpkgs) lib;
       system = "x86_64-linux";
