@@ -64,7 +64,7 @@ def verify_gather_announce(store: RecordStore, cache: ResultsCache, data: bytes)
     LOG_CALL()
     LOG.info('Verifying announcement:')
     deps = require_deps(
-        manifest = require(store, cache, 'manifest'),
+        # manifest = require(store, cache, 'manifest'), # TODO move later
         ceremony_details = require(store, cache, 'ceremony_details'),
     )
     return True
@@ -484,6 +484,7 @@ def verify_gather_config(store: RecordStore, cache: ResultsCache, data: bytes) -
     LOG_CALL()
     deps = require_deps(
         gather_announce = verify(store, cache, 'gather_announce', None),
+        manifest        = require(store, cache, 'manifest'),
         gather_ceremony = verify(store, cache, 'gather_ceremony', None),
         gather_constants = verify(store, cache, 'gather_constants', None),
         all_devices = verify(store, cache, 'all_devices', None),
@@ -614,7 +615,7 @@ def verify_phase_config_announce(store: RecordStore, cache: ResultsCache, data: 
     _guard_phony(data)
     # TODO use verify_gather_announcement instead here? they're the same so far
     deps = require_deps(
-        manifest         = require(store, cache, 'manifest'),
+        # manifest         = require(store, cache, 'manifest'), # TODO move later
         ceremony_details = require(store, cache, 'ceremony_details'),
     )
     return True
