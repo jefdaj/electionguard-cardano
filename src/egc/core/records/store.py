@@ -338,7 +338,6 @@ class RecordStore:
         """Called by Verifier when a record is definitively rejected (not just pending).
         """
         # TODO defensively update more sets?
-        # TODO also write the relevant error to a sidecar for easier debugging
         # TODO later, prefix these with who posted them (channel ID) to make attribution easier
         # TODO later, should rejecting any single record auto trigger an on-chain dispute with the poster?
         LOG_CALL()
@@ -602,7 +601,6 @@ class RecordStore:
     def load_all_cast_ballots(self, timeout=RECORDS_TIMEOUT_SEC):
         """Since we only publish a "cast notice" when casting,
         the objects we want here are the earlier submitted ballots."""
-        # TODO switch to re-uploading the cast ballots if there's a reason to?
         LOG_CALL()
         ballots = []
         for fmtargs in self.list_cast_ballot_fmtargs():

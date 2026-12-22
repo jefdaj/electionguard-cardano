@@ -32,7 +32,6 @@ LOG_CALL = make_log_call(LOG.debug)
 type RecordMetadataRelPath = str
 
 
-# TODO remove? not sure cast_at adds anything since you can't trust the sender
 # named to avoid conflicting with the plutus CastNotice type
 @dataclass
 class EgcCastNotice:
@@ -300,9 +299,10 @@ def target_fmtargs_to_relpath(target: str, **fmtargs) -> RecordMetadataRelPath:
     LOG_CALL()
     LOG.debug(f'target: {target}')
     LOG.debug(f'fmtargs: {fmtargs}')
-    # TODO remove this cast wart
     # if target == 'cast_notice':
-    #      target = 'ballot_cast'
+    #     target = 'ballot_cast'
+    # if target == 'spoil_notice':
+    #     target = 'ballot_spoil'
     for (_, dname, fstr, t) in PUBLIC_RECORD_TYPES.values():
         LOG.debug(f'dname: {dname}')
         LOG.debug(f'fstr: {fstr}')
