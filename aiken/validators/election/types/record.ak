@@ -38,7 +38,7 @@ pub type PublicRecordMetadata {
   CastNotice {
     ballot_id: ByteArray
   }
-  BallotSpoiled {
+  SpoilNotice {
     ballot_id: ByteArray
   }
   CiphertextTally
@@ -139,7 +139,7 @@ pub fn validate_metadata(metadata: PublicRecordMetadata) -> Bool {
 
     BallotSubmitted { ballot_id } -> validate_ballot_id(ballot_id)
     CastNotice      { ballot_id } -> validate_ballot_id(ballot_id)
-    BallotSpoiled   { ballot_id } -> validate_ballot_id(ballot_id)
+    SpoilNotice     { ballot_id } -> validate_ballot_id(ballot_id)
     SpoiledResult   { ballot_id } -> validate_ballot_id(ballot_id)
 
     SpoiledShare { spoiled_id, guardian_number } -> and {

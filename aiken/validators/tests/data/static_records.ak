@@ -199,37 +199,37 @@ pub const ballot_submitted_4e970104 = er.PublicRecord {
 pub const ballot_spoiled_476d9db6 = er.PublicRecord {
   // orig base32: bafkreidroufhxajucas24tanlfgz7ujyyal5x2geg52nwnalsfibp2x3oq
   ipfs_cid: #"0155122071750a7b81341025ae4c0d594d9fd138c017dbe8c43774db340b915017eafb74",
-  metadata: er.BallotSpoiled { ballot_id: to_bytearray(@"ballot-476d9db6-1d64-11f1-9625-768fd7ed4145") }
+  metadata: er.SpoilNotice { ballot_id: to_bytearray(@"ballot-476d9db6-1d64-11f1-9625-768fd7ed4145") }
 }
 
 pub const ballot_spoiled_480eed2e = er.PublicRecord {
   // orig base32: bafkreifjn5g5az6vyrb5ywhnx7gyn6axmh7bzszebiw44g7m7duy7ebai4
   ipfs_cid: #"01551220a96f4dd067d5c443dc58edbfcd86f81761fe1ccb240a2dce1becf8e98f902047",
-  metadata: er.BallotSpoiled { ballot_id: to_bytearray(@"ballot-480eed2e-1d64-11f1-ac1f-768fd7ed4145") }
+  metadata: er.SpoilNotice { ballot_id: to_bytearray(@"ballot-480eed2e-1d64-11f1-ac1f-768fd7ed4145") }
 }
 
 pub const ballot_spoiled_48b5dc74 = er.PublicRecord {
   // orig base32: bafkreifs7zrddjb6umnatxyomj36r26kggphp4ej7iljau5cms3ktuj3tm
   ipfs_cid: #"01551220b2fe6231a43ea31a09df0e6277e8ebca319e77f089fa169053a264b6a9d13b9b",
-  metadata: er.BallotSpoiled { ballot_id: to_bytearray(@"ballot-48b5dc74-1d64-11f1-9b1b-768fd7ed4145") }
+  metadata: er.SpoilNotice { ballot_id: to_bytearray(@"ballot-48b5dc74-1d64-11f1-9b1b-768fd7ed4145") }
 }
 
 pub const ballot_spoiled_49fb726a = er.PublicRecord {
   // orig base32: bafkreiavzjzgcw645hcshu7opwwc4fgrye5izithlpirymhkoaeogrptty
   ipfs_cid: #"0155122015ca72615bdce9c523d3ee7dac2e14d1c13a8ca2675bd11c30ea7008e345f39e",
-  metadata: er.BallotSpoiled { ballot_id: to_bytearray(@"ballot-49fb726a-1d64-11f1-ad12-768fd7ed4145") }
+  metadata: er.SpoilNotice { ballot_id: to_bytearray(@"ballot-49fb726a-1d64-11f1-ad12-768fd7ed4145") }
 }
 
 pub const ballot_spoiled_4aa15ab8 = er.PublicRecord {
   // orig base32: bafkreicshqopt3jgh32b2siwymemsypa4v2p3ezjta2hn3tz7bkxybn53a
   ipfs_cid: #"01551220523c1cf9ed263ef41d4916c308c961e0e574fd9329983476ee79f8557c05bdd8",
-  metadata: er.BallotSpoiled { ballot_id: to_bytearray(@"ballot-4aa15ab8-1d64-11f1-bc23-768fd7ed4145") }
+  metadata: er.SpoilNotice { ballot_id: to_bytearray(@"ballot-4aa15ab8-1d64-11f1-bc23-768fd7ed4145") }
 }
 
 pub const ballot_spoiled_4c9f842a = er.PublicRecord {
   // orig base32: bafkreiecjgwtcfhahxn4fz62ltnut3mnjf55uxqmri3svth4uiq3bsm43m
   ipfs_cid: #"015512208249ad3114e03ddbc2e7da5cdb49ed8d497bda5e0c8a372accfca221b0c99cdb",
-  metadata: er.BallotSpoiled { ballot_id: to_bytearray(@"ballot-4c9f842a-1d64-11f1-94d0-768fd7ed4145") }
+  metadata: er.SpoilNotice { ballot_id: to_bytearray(@"ballot-4c9f842a-1d64-11f1-94d0-768fd7ed4145") }
 }
 
 pub const cast_notice_4957f5fe = er.PublicRecord {
