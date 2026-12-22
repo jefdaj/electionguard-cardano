@@ -33,8 +33,9 @@ type RecordMetadataRelPath = str
 
 
 # TODO remove? not sure cast_at adds anything since you can't trust the sender
+# named to avoid conflicting with the plutus CastNotice type
 @dataclass
-class CastNotice:
+class EgcCastNotice:
     ballot_id: BallotId
 
     # timestamp, which should be in a window after ballot submitted
@@ -42,6 +43,8 @@ class CastNotice:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    # TODO need to/from_json too?
 
 
 # TODO rewrite this
@@ -124,7 +127,7 @@ PUBLIC_RECORD_TYPES = {
         'ballot_submitted',
     ),
     r.CastNotice: (
-        CastNotice, # the one defined here
+        EgcCastNotice, # the one defined here
         '2_ballots/2_cast',
         '{ballot_id}',
         'ballot_cast',

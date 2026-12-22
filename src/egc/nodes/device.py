@@ -173,7 +173,7 @@ class DeviceNode(VerifierNode):
             # In this case we don't bother posting the actual ballot again.
             # We just post a notice that it was cast.
             # TODO anything wrong with that?
-            meta = CastNotice(ballot_id=bid)
+            meta = CastNotice(ballot_id=bid) # the plutus metadata type
         LOG.debug(f'meta: {meta}')
 
         # get submitted ballot from runtime store (not saved to a file)
@@ -185,7 +185,7 @@ class DeviceNode(VerifierNode):
         if spoil:
             # final: eg.SubmittedBallot = eg.spoil_ballot(ballot=ciphertext)
             eg.spoil_ballot(ballot=ciphertext)
-            final: CastNotice = CastNotice(
+            final: EgcCastNotice = EgcCastNotice( # the record type
                 ballot_id = str(bid),
                 cast_at = datetime.utcnow(),
             )

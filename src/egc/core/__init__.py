@@ -14,8 +14,6 @@ from .manifest   import *
 from .verifier   import *
 from .auth       import *
 from .ballot     import *
-
-# TODO how to handle the two CastNotice types?
 from .plutus     import *
 
 # from . import ipfs_hints
