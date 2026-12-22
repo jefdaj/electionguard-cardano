@@ -327,3 +327,23 @@ class Client:
         out = schemas.BallotCastOut.model_validate(resp.json())
         LOG.debug(f'out: {out}')
         return out
+
+    async def tally_create(self):
+        resp = await self._c.post('/tally/create') # TODO /decrypt/tally/create?
+        handle_http_errors(resp)
+
+    async def tally_share(self):
+        resp = await self._c.post('/tally/share') # TODO /decrypt/tally/share?
+        handle_http_errors(resp)
+
+    async def tally_combine(self):
+        resp = await self._c.post('/tally/combine') # TODO /decrypt/tally/combine?
+        handle_http_errors(resp)
+
+    async def spoiled_shares(self):
+        resp = await self._c.post('/spoiled/shares') # TODO /decrypt/spoiled/shares?
+        handle_http_errors(resp)
+
+    async def spoiled_combine(self):
+        resp = await self._c.post('/spoiled/combine') # TODO /decrypt/spoiled/combine?
+        handle_http_errors(resp)

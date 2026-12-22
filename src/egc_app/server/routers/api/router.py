@@ -3,6 +3,8 @@ from . import config, node, election, wallet, phase, collateral, channel, ceremo
 from . import device
 from . import summary
 from . import ballot
+from . import tally
+from . import spoiled
 
 router = APIRouter(prefix="/api")
 router.include_router(ballot.router)
@@ -19,3 +21,5 @@ router.include_router(ceremony.router)
 router.include_router(records.router)
 router.include_router(summary.router)
 router.include_router(manifest.router)
+router.include_router(tally.router)
+router.include_router(spoiled.router)

@@ -180,7 +180,7 @@ class GuardianNode(VerifierNode):
         return self.batch_post()
 
 
-    def decrypt_tally(self):
+    def tally_share(self):
         "Create a decryption share of the final tally."
         LOG_CALL()
         self._init_encryption()
@@ -196,7 +196,7 @@ class GuardianNode(VerifierNode):
         self.store.save_record_posting(metadata, share)
 
 
-    def decrypt_spoiled_ballots(self):
+    def spoiled_shares(self):
         "Create decryption shares for spoiled ballots."
         LOG_CALL()
         self._init_encryption()

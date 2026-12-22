@@ -520,7 +520,7 @@ class AdminNode(VerifierNode):
         return self.batch_post(new_egc_phase=new_egc_phase)
 
 
-    def tally_announce(self):
+    def tally_create(self):
         "Homomorphically combine cast ballots and save the encrypted tally."
 
         LOG_CALL()

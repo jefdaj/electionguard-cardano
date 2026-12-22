@@ -7,17 +7,17 @@ def tally() -> None:
 
 @tally.command(roles=['admin'])
 def create():
-    raise NotImplementedError
+    asyncio.run(Client().tally_create())
+
+@tally.command(roles=['guardian'])
+def announce_share():
+    asyncio.run(Client().tally_share())
+
+@tally.command(roles=['admin'])
+def combine_shares():
+    asyncio.run(Client().tally_combine())
 
 # TODO what was this for?
 # @tally.command(roles=['admin'])
 # def announce():
 #     raise NotImplementedError
-
-@tally.command(roles=['guardian'])
-def announce_share():
-    raise NotImplementedError
-
-@tally.command(roles=['admin'])
-def combine_shares():
-    raise NotImplementedError
