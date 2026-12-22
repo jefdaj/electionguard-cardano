@@ -153,7 +153,7 @@ def verify_ballot_submitted(store: RecordStore, cache, data, ballot_id) -> Submi
     return ballot_submitted
 
 
-def verify_ballot_cast(store: RecordStore, cache, data, ballot_id) -> SubmittedBallot:
+def verify_cast_notice(store: RecordStore, cache, data, ballot_id) -> SubmittedBallot:
     LOG_CALL()
     deps = require_deps(
         ballot_submitted = require(store, cache, 'ballot_submitted', ballot_id=ballot_id),
