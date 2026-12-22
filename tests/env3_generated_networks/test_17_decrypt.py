@@ -19,7 +19,7 @@ def cfg_decrypt(draw):
                 ('device',   '17_device_decrypt.sh'),
                 ('guardian', '17_guardian_decrypt.sh'),
                 ('verifier', '17_verifier_decrypt.sh'),
-                ('pause_for_dev_work', True), # TODO remove
+                # ('pause_for_dev_work', True), # TODO remove
             ),
         ),
     ])

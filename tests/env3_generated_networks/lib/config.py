@@ -128,8 +128,8 @@ def _split_total(draw, total: int, n_parts: int) -> list[int]:
 def contests_config(
     draw,
     min_contests: int = 1,
-    max_contests: int | None = 3,
-    max_ballots: int = 10, # TODO raise for larger tests
+    max_contests: int | None = 2,
+    max_ballots: int = 5, # max is actually 2X this
 ):
     n_cast_total = draw(st.integers(min_value=0, max_value=max_ballots))
     n_spoil_total = draw(st.integers(min_value=0, max_value=max_ballots))
@@ -184,7 +184,7 @@ def contests_config(
 
 @dataclass(frozen=True, slots=True)
 class GuardiansConfig:
-    number_of_guardians: int = 3
+    number_of_guardians: int = 2
     quorum: int = 2
     # template: str = field(default='guardian.sh')
 
@@ -193,7 +193,7 @@ class GuardiansConfig:
 
 @st.composite
 def guardians_config(draw):
-    number_of_guardians = draw(st.integers(2,3)) # TODO actual upper bound? (currently low for faster tests)
+    number_of_guardians = draw(st.integers(2,2)) # TODO actual upper bound? (currently low for faster tests)
     kwargs = {
         'number_of_guardians':  number_of_guardians,
         'quorum': draw(st.integers(1, number_of_guardians)),

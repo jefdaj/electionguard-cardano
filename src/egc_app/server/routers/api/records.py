@@ -48,6 +48,11 @@ def records_post(data: schemas.RecordsPost, state=Depends(get_state)):
     LOG.debug(f'data: {data}')
     new_egc_phase = None if data.new_phase is None else EgcPhase(data.new_phase.egc_phase_value)
     LOG.debug(f'new_egc_phase: {new_egc_phase}')
+
+    # TODO how should this actually be handled?
+    if len(state.node.batch_list()) == 0:
+        return Response(status_code=201)
+
     tx = state.node.batch_post(
         indexes   = data.indexes_to_post,
         min_size  = data.min_size,

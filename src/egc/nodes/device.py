@@ -161,8 +161,8 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'vip_token: {vip_token}')
         bid: BallotId = self.auth_station.authorize_challenge(vip_token=vip_token)
         LOG.debug(f'bid: {bid}')
-        bid_str = ballot_id_to_string(bid)
-        LOG.debug(f'bid str: {bid_str}')
+        # bid_str = ballot_id_to_string(bid)
+        # LOG.debug(f'bid str: {bid_str}')
 
         # create metadata
         LOG.debug(f'spoil: {spoil}')
@@ -176,7 +176,7 @@ class DeviceNode(VerifierNode):
         LOG.debug(f'meta: {meta}')
 
         # create the cast/spoil record and save it for posting soon
-        ciphertext = self.ballots_cipher.get(bid_str)
+        ciphertext = self.ballots_cipher.get(bid)
         LOG.debug(f'ciphertext: {ciphertext}')
 
         if spoil:

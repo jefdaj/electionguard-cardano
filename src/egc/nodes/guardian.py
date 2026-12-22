@@ -58,7 +58,7 @@ class GuardianNode(VerifierNode):
             key_name   = key_name,
         )
 
-        # filled in by _init_guardian below during create_election_keys
+        # filled in by _init_* methods later
         self.election_keys: Optional[egkc.ElectionKeyPair] = None
         self.guardian:      Optional[eg.Guardian]          = None
 
@@ -83,7 +83,7 @@ class GuardianNode(VerifierNode):
         return f'guardian_{self.sequence_order()}' # not sure whether underscore is important
 
 
-    def create_election_keys(self):
+    def _init_election_keys(self):
         LOG_CALL()
         # TODO prevent if it already exists
         self.details = self.store.load_ceremony_details() # TODO ok to set more than once?
@@ -93,19 +93,17 @@ class GuardianNode(VerifierNode):
         )
         # LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
         self.save_private_record(self.election_keys, 'election_keys')
-        self._init_guardian()
-        return election_keys
 
 
     def ceremony_round1(self):
         "Round 1: create and share pubkeys."
         # TODO combine with posting ipfs info
         LOG_CALL()
-        election_keys = self.create_election_keys()
+        self._init_election_keys()
         metadata = GuardianPubkey(guardian_number=self.sequence_order())
         LOG.debug(f'metadata: {metadata}')
         # share the public key (and other info)
-        public_key: egkc.ElectionPublicKey = election_keys.share()
+        public_key: egkc.ElectionPublicKey = self.election_keys.share()
         LOG.debug(f'public_key: {public_key}')
         self.store.save_record_posting(metadata, public_key)
         # TODO might have to repeat this until everything posts

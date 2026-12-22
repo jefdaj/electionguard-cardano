@@ -12,7 +12,7 @@ from nacl.signing import VerifyKey
 from nacl.exceptions import BadSignatureError
 from pycardano import PaymentSigningKey, PaymentVerificationKey, VerificationKeyHash
 
-from egc.core.plutus import BallotId, ballot_id_to_string
+from egc.core.plutus import BallotId
 from egc.core.utils import make_log_call
 from egc.core import qrcodes
 import logging
@@ -133,7 +133,7 @@ class AuthToken(HexReprMixin):
         words = txt.split(':')
         prefix = words[:2]
         assert prefix[0] == 'egc'
-        assert prefix[1] in ['oktovote', 'voteinprogress', 'final'] # TODO 'finalized'?
+        assert prefix[1] in ['voteinprogress', 'votefinalized'] # TODO pull from type def
         blob = words[2]
         kind, jti, exp, issuer, recipient, bid, sig = cbor2.loads(
             base64.urlsafe_b64decode(blob.encode()))
@@ -287,7 +287,7 @@ class DeviceStation(AuthStation):
         LOG.debug(f'vip_token: {vip_token}')
         self._test(vip_token, AuthKind.VOTE_IN_PROGRESS)
         bid = vip_token.bid
-        LOG.debug(f'bid str: {ballot_id_to_string(bid)}')
+        LOG.debug(f'bid str: {bid}')
         return bid
 
     # vote-in-progress -> final
@@ -301,7 +301,7 @@ class DeviceStation(AuthStation):
         LOG_CALL()
         LOG.debug(f'vip_token: {vip_token}')
         bid = vip_token.bid
-        LOG.debug(f'bid str: {ballot_id_to_string(bid)}')
+        LOG.debug(f'bid str: {bid}')
         self._accept(vip_token, AuthKind.VOTE_IN_PROGRESS) # consumes in-progress
         final_token = self._issue(AuthKind.VOTE_FINALIZED, bid=bid)
         # reissue = self._issue(AuthKind.OK_TO_VOTE) if spoiled else None

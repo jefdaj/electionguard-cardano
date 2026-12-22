@@ -373,6 +373,10 @@ class ElectionNode:
 
         assert len(indexes) == 0 or not all_, 'Picking indexes incompatible with posting --all records.'
 
+        # TODO how should this actually be handled?
+        if len(self.batch_list()) == 0:
+            return None
+
         (pairs, n_remaining) = self._batch_assemble(indexes, min_size, max_size)
         LOG.debug(f'pairs: {pairs}')
         LOG.debug(f'n_remaining: {n_remaining}')
