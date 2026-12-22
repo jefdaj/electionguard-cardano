@@ -38,7 +38,7 @@ def setup_logging(
                 "class": "logging.handlers.RotatingFileHandler",
                 "filename": str(log_file),
                 "encoding": "utf-8",
-                "maxBytes": 100_000_000, # TODO too big?
+                "maxBytes": 900_000_000, # TODO too big? it just rotates at this point, no info lost
                 "backupCount": 5,
                 "formatter": "default",
             },
