@@ -46,7 +46,8 @@ def run(dev_mode: bool, private_dir: str, **uvicorn_kwargs):
             'egc.core.records',
             # 'egc.nodes.device',
             'egc_app.server.routers.api.ballot',
-            'egc_app.server.routers.api.ballot',
+            'egc_app.server.routers.api.spoiled',
+            'egc_app.server.routers.api.tally',
 
         ),
     )

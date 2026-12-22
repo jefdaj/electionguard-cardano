@@ -71,8 +71,8 @@ class DeviceNode(VerifierNode):
         "Post an announcement with device details."
         # TODO combine with posting ipfs info
         LOG_CALL()
-        metadata = Device(device_number=self.device_number())
-        LOG.debug(f'metadata: {metadata}')
+        meta = Device(device_number=self.device_number())
+        LOG.debug(f'meta: {meta}')
         device = ege.EncryptionDevice(
             ege.generate_device_uuid(), # device id (TODO is it deterministic?)
             self.device_number() * 12345, # session id (TODO what's this for?)
@@ -81,7 +81,7 @@ class DeviceNode(VerifierNode):
         )
         LOG.debug(f'device: {device}')
         # TODO post directly with no batch?
-        self.store.save_record_posting(metadata, device)
+        self.store.save_record_posting(meta, device)
         return self.batch_post()
 
 
@@ -175,15 +175,18 @@ class DeviceNode(VerifierNode):
             meta = CastNotice(ballot_id=bid)
         LOG.debug(f'meta: {meta}')
 
-        # create the cast/spoil record and save it for posting soon
+        # get submitted ballot from runtime store (not saved to a file)
+        # TODO any reason to save it to a file?
         ciphertext = self.ballots_cipher.get(bid)
         LOG.debug(f'ciphertext: {ciphertext}')
 
+        # create the cast/spoil record and save it for posting soon
         if spoil:
             final: eg.SubmittedBallot = eg.spoil_ballot(ballot=ciphertext)
         else:
             final: eg.SubmittedBallot = eg.cast_ballot(ballot=ciphertext)
         LOG.debug(f'final: {final}')
+        self.store.save_record_posting(meta, final)
 
         self.ballots_final.set(final.object_id, final)
         LOG.debug(f'ballots_final: {self.ballots_final.__dict__}')

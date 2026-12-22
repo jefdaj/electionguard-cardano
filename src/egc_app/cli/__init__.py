@@ -45,6 +45,7 @@ def cli(ctx, config, cli_role):
     logging_.setup_logging(
         debug_modules = (
             'egc_app.cli',
+            'egc_app.client',
             'egc_app.cli.ballot',
             'egc_app.schemas.ballot',
         ),
