@@ -1,3 +1,4 @@
+import asyncio
 import click
 from egc_app.cli.utils import RoleAwareGroup
 
