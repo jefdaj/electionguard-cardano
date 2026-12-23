@@ -13,12 +13,16 @@ import logging
 from pyzbar import pyzbar
 from pyzbar.pyzbar import ZBarSymbol
 from PIL import Image
+from .utils import make_log_call
+
 
 LOG = logging.getLogger(__name__)
+LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
 def is_linux_dark_mode() -> bool:
     # TODO what does it look like inside the Nix Docker container?
+    LOG_CALL()
 
     # GNOME / GTK (most common)
     try:
@@ -60,6 +64,7 @@ def is_linux_dark_mode() -> bool:
 def make_qr_code(obj: Any) -> qrcode.QRCode:
     # Should by followed by qr.make() or qr.make_image()
     # TODO also prefix with qrcode: ?
+    LOG_CALL()
     if isinstance(obj, str):
         qr_str = ''.join(l.strip() for l in obj.splitlines())
         assert qr_str.startswith('egc:')
@@ -80,6 +85,7 @@ def make_qr_code(obj: Any) -> qrcode.QRCode:
 
 def print_qrcode(obj: Any) -> None:
     "Print a QR code with wrapped text below."
+    LOG_CALL()
     qr = make_qr_code(obj)
     qr.make(fit=True)
     # save to a buffer so we can get width
@@ -104,12 +110,14 @@ def print_qrcode(obj: Any) -> None:
 # TODO image in fn name
 # TODO enforce a particular format? (png maybe)
 def save_qrcode(obj: Any, path: Path):
+    LOG_CALL()
     qr = make_qr_code(obj)
     img = qr.make_image(fit=True)
     img.save(path)
 
 
 def decode_qr_str(qr_str, decode_cls):
+    LOG_CALL()
     return decode_cls.from_qr_str(qr_str)
 
 
@@ -122,6 +130,7 @@ def decode_qr_str(qr_str, decode_cls):
 
 
 def load_qrcode(png_path: Path, decode_cls):
+    LOG_CALL()
     # alternate version without cv2:
     # results = pyzbar.decode(Image.open(png_path), symbols=[ZBarSymbol.QRCODE])
     img = cv2.imread(str(png_path), cv2.IMREAD_GRAYSCALE)
@@ -157,32 +166,66 @@ def load_qrcode(png_path: Path, decode_cls):
 #     finally:
 #         cap.release()
 
-def scan_qrcode(decode_cls=None, video_device=0, timeout=0, frame_skip=5):
+import os
+import time
+from pathlib import Path
+
+import cv2
+from pyzbar import pyzbar
+from pyzbar.pyzbar import ZBarSymbol
+
+
+def scan_qrcode(decode_cls=None, video_device=0, timeout=0, frame_skip=5,
+                debug_dir=None, save_every=30):
     "Scan a QR Code and optionally decode it using from_qr_str."
-    cap = cv2.VideoCapture(video_device)
+    cap = cv2.VideoCapture(video_device, cv2.CAP_V4L2)
     if not cap.isOpened():
         raise Exception(f"Cannot open video device {video_device!r}")
-    cap.set(cv2.CAP_PROP_AUTOFOCUS, 1)  # enable autofocus
+    LOG.debug(f'opened video device {video_device} successfully')
+    cap.set(cv2.CAP_PROP_AUTOFOCUS, 1)
+
+    debug_path = None
+    if debug_dir:
+        debug_path = Path(debug_dir)
+        debug_path.mkdir(parents=True, exist_ok=True)
+
+    LOG.debug('scanning for qrcode...')
     start = time.time()
     i = 0
     try:
+        # Discard the first frames; cameras are often dark while auto-exposure settles
+        for _ in range(10):
+            cap.read()
+
         while True:
+            if timeout and time.time() - start > timeout:
+                raise TimeoutError
+
             ok, frame = cap.read()
             if not ok:
                 time.sleep(0.1)
                 continue
 
             i += 1
-            if i % frame_skip == 0:  # only decode every Nth frame
-                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+            if debug_path and i % save_every == 0:
+                sharpness = cv2.Laplacian(gray, cv2.CV_64F).var()
+                LOG.debug(f"frame {i}: size={gray.shape[1]}x{gray.shape[0]} "
+                      f"mean={gray.mean():.1f} sharpness={sharpness:.1f}")
+                # cv2.imwrite(str(debug_path / f"frame_{i:06d}.png"), gray)
+                cv2.imwrite(str(debug_path / f"latest.png"), gray)
+
+            if i % frame_skip == 0:
+                # LOG.debug(f'looking for qrcode in frame {i}')
                 results = pyzbar.decode(gray, symbols=[ZBarSymbol.QRCODE])
                 if results:
                     qr_str = results[0].data.decode()
+                    if debug_path:
+                        cv2.imwrite(str(debug_path / f"latest.png"), gray)
+                        LOG.debug(f"decoded at frame {i}: {qr_str[:80]}")
                     if decode_cls is None:
                         return qr_str
                     return decode_qr_str(qr_str, decode_cls)
-
-            if timeout and time.time() - start > timeout:
-                raise TimeoutError
     finally:
         cap.release()
