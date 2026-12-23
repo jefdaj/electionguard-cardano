@@ -636,7 +636,8 @@ class RecordStore:
             LOG.debug(f'ballot: {ballot}')
             assert isinstance(ballot, eg.SubmittedBallot)
             assert ballot.state == eg.BallotBoxState.UNKNOWN
-            ballot.state == eg.BallotBoxState.SPOILED
+            ballot.state = eg.BallotBoxState.SPOILED
+            LOG.debug(f'ballot: {ballot}')
             assert ballot.state == eg.BallotBoxState.SPOILED
             ballots.append(ballot)
         LOG.debug(f'loaded {len(ballots)} spoiled ballots')
