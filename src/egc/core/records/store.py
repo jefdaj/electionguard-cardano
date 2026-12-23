@@ -605,6 +605,8 @@ class RecordStore:
         ballots = []
         for fmtargs in self.list_cast_ballot_fmtargs():
             LOG.debug(f'fmtargs: {fmtargs}')
+            # We want the submitted ballot matching the given cast ballot
+            # fmtargs, not the CastNotice itself.
             meta = r.BallotSubmitted(**fmtargs)
             LOG.debug(f'meta: {meta}')
             submitted = self.load_verified_record_by_metadata(meta, timeout=timeout)
@@ -623,7 +625,9 @@ class RecordStore:
         ballots = []
         for fmtargs in self.list_spoiled_ballot_fmtargs():
             LOG.debug(f'fmtargs: {fmtargs}')
-            meta = r.SpoilNotice(**fmtargs)
+            # We want the submitted ballot matching the given spoiled ballot
+            # fmtargs, not the SpoilNotice itself.
+            meta = r.BallotSubmitted(**fmtargs)
             LOG.debug(f'meta: {meta}')
             spoiled = self.load_verified_record_by_metadata(meta, timeout=timeout)
             LOG.debug(f'spoiled: {spoiled}')
