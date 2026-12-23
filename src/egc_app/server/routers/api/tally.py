@@ -16,13 +16,13 @@ router = APIRouter(prefix="/tally")
 
 @router.post("/create")
 async def tally_create(state=Depends(get_state)):
-    state.node.store.tally_create()
+    state.node.tally_create()
     return Response(status_code=201)
 
 
 @router.post("/share")
 async def tally_share(state=Depends(get_state)):
-    state.node.store.tally_share()
+    state.node.tally_share()
     return Response(status_code=201)
 
 

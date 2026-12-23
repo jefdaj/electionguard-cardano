@@ -16,7 +16,7 @@ router = APIRouter(prefix="/spoiled")
 
 @router.post("/share")
 async def spoiled_share(state=Depends(get_state)):
-    state.node.store.spoiled_shares()
+    state.node.spoiled_shares()
     return Response(status_code=201)
 
 
