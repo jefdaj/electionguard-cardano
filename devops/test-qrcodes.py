@@ -2,9 +2,10 @@
 
 import logging
 logging.basicConfig(
-    level=logging.DEBUG,
+    level=logging.WARNING,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
+logging.getLogger('egc.core.qrcodes').setLevel(logging.DEBUG)
 
 from pathlib import Path
 
