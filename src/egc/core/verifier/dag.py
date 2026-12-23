@@ -153,8 +153,8 @@ def verify_ballot_submitted(store: RecordStore, cache, data, ballot_id) -> Submi
     # TODO store them as submitted instead?
     # ballot_submitted = submit_ballot(ballot, BallotBoxState.UNKNOWN)
 
-    assert isinstance(ballot_submitted, SubmittedBallot)
-    return ballot_submitted
+    assert isinstance(ballot, SubmittedBallot)
+    return ballot
 
 
 def verify_ballot_cast(store: RecordStore, cache, data, ballot_id) -> SubmittedBallot:
