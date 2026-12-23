@@ -609,18 +609,21 @@ class RecordStore:
             # fmtargs, not the CastNotice itself.
             meta = r.BallotSubmitted(**fmtargs)
             LOG.debug(f'meta: {meta}')
-            submitted = self.load_verified_record_by_metadata(meta, timeout=timeout)
-            LOG.debug(f'submitted: {submitted}')
-            assert isinstance(submitted, eg.SubmittedBallot)
-            assert submitted.state == eg.BallotBoxState.UNKNOWN
-            submitted.state = eg.BallotBoxState.CAST
-            LOG.debug(f'submitted (now cast): {submitted}')
-            ballots.append(submitted)
+            ballot = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'ballot: {ballot}')
+            assert isinstance(ballot, eg.SubmittedBallot)
+            assert ballot.state == eg.BallotBoxState.UNKNOWN
+            ballot.state = eg.BallotBoxState.CAST
+            assert ballot.state == eg.BallotBoxState.CAST
+            LOG.debug(f'ballot (now cast): {ballot}')
+            ballots.append(ballot)
         LOG.debug(f'loaded {len(ballots)} cast ballots')
         return ballots
 
 
     def load_all_spoiled_ballots(self, timeout=RECORDS_TIMEOUT_SEC):
+        """Since we only publish a "spoil notice" when spoiling,
+        the objects we want here are the earlier submitted ballots."""
         LOG_CALL()
         ballots = []
         for fmtargs in self.list_spoiled_ballot_fmtargs():
@@ -629,11 +632,13 @@ class RecordStore:
             # fmtargs, not the SpoilNotice itself.
             meta = r.BallotSubmitted(**fmtargs)
             LOG.debug(f'meta: {meta}')
-            spoiled = self.load_verified_record_by_metadata(meta, timeout=timeout)
-            LOG.debug(f'spoiled: {spoiled}')
-            assert isinstance(spoiled, eg.SubmittedBallot)
-            assert submitted.state == eg.BallotBoxState.SPOILED
-            ballots.append(spoiled)
+            ballot = self.load_verified_record_by_metadata(meta, timeout=timeout)
+            LOG.debug(f'ballot: {ballot}')
+            assert isinstance(ballot, eg.SubmittedBallot)
+            assert ballot.state == eg.BallotBoxState.UNKNOWN
+            ballot.state == eg.BallotBoxState.SPOILED
+            assert ballot.state == eg.BallotBoxState.SPOILED
+            ballots.append(ballot)
         LOG.debug(f'loaded {len(ballots)} spoiled ballots')
         return ballots
 
