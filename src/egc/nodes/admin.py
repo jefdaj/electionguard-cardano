@@ -524,7 +524,7 @@ class AdminNode(VerifierNode):
         "Homomorphically combine cast ballots and save the encrypted tally."
 
         LOG_CALL()
-        self._init_encryption()
+        self._init_build_election()
 
         tally = eg.CiphertextTally(
             'ciphertext-tally', # TODO best practices for the object id?

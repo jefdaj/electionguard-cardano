@@ -63,7 +63,7 @@ class DeviceNode(VerifierNode):
         )
         LOG.debug(f'auth_station: {self.auth_station.__dict__}') # TODO don't print sk
 
-        # Will be filled in before first use with _init_build_device,
+        # Will be filled in before first use with _init_device,
         # after the relevant information is on chain + fetched.
         self._init_device_done: bool = False
         self.ballots_cipher: Optional[eg.DataStore]          = None

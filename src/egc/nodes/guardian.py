@@ -65,7 +65,6 @@ class GuardianNode(VerifierNode):
 
     def _init_guardian(self):
         # TODO rename?
-        # TODO merge with _init_encryption?
         LOG_CALL()
         if self.guardian is not None:
             return
@@ -181,7 +180,7 @@ class GuardianNode(VerifierNode):
     def tally_share(self):
         "Create a decryption share of the final tally."
         LOG_CALL()
-        self._init_encryption()
+        self._init_build_election()
         self._init_guardian()
         ciphertext = self.store.load_verified_record_by_metadata(CiphertextTally())
         LOG.debug(f'ciphertext: {ciphertext}')
@@ -197,7 +196,7 @@ class GuardianNode(VerifierNode):
     def spoiled_shares(self):
         "Create decryption shares for spoiled ballots."
         LOG_CALL()
-        self._init_encryption()
+        self._init_build_election()
         self._init_guardian()
 
         ch_str = self.guardian_id()
