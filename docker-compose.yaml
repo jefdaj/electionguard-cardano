@@ -133,7 +133,7 @@ services:
   egc:
     # TODO push to ghcr for release:
     # image: ghcr.io/jefdaj/electionguard-cardano:0.6.1
-    image: electionguard-cardano:0.6.1
+    image: electionguard-cardano:0.7.0
     restart: no # restart in production?
     depends_on:
       - ogmios
