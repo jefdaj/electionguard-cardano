@@ -63,6 +63,34 @@ class DeviceNode(VerifierNode):
         )
         LOG.debug(f'auth_station: {self.auth_station.__dict__}') # TODO don't print sk
 
+        # Will be filled in before first use with _init_build_device,
+        # after the relevant information is on chain + fetched.
+        self._init_device_done: bool = False
+        self.ballots_cipher: Optional[eg.DataStore]          = None
+        self.ballots_final:  Optional[eg.DataStore]          = None
+        self.mediator:       Optional[eg.EncryptionMediator] = None
+
+
+    def _init_device(self):
+        LOG_CALL()
+        if self._init_device_done:
+            return
+        self._init_build_election()
+        device = self.store.load_verified_record_by_metadata(
+            Device( device_number=self.device_number() )
+        )
+        LOG.debug(f'device: {device}')
+        self.ballots_cipher = eg.DataStore()
+        LOG.debug(f'ballots_cipher: {self.ballots_cipher}')
+        self.ballots_final = eg.DataStore()
+        LOG.debug(f'ballots_final: {self.ballots_final}')
+        self.mediator = eg.EncryptionMediator(
+            self.internal_manifest, self.context, device
+        )
+        LOG.debug(f'mediator: {self.mediator}')
+        self._init_device_done = True
+        LOG.debug('_init_device done')
+
 
     def device_number(self):
         return self.publisher.role_index
@@ -97,7 +125,7 @@ class DeviceNode(VerifierNode):
         assert isinstance(ballot, EgcBallot), f'wrong ballot type: {type(ballot)}'
         LOG.debug(f'egc ballot: {ballot}')
 
-        self._init_encryption()
+        self._init_device()
 
         # construct plaintext eg ballot
         plaintext = ballot.to_eg(manifest=self.manifest)
