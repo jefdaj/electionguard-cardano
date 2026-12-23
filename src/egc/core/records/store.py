@@ -834,7 +834,7 @@ class RecordStore:
     def decrypt_combine_complete(self):
         LOG_CALL()
         def load_all_results(timeout):
-            self.load_verified_record_by_metadata(PlaintextTally(), timeout=timeout)
+            self.load_verified_record_by_metadata(r.PlaintextTally(), timeout=timeout)
             LOG.debug('load plaintext tally succeeded')
             self.load_all_spoiled_results(timeout=timeout)
             LOG.debug('load_all_spoiled_results succeeded')
