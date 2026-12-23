@@ -542,14 +542,15 @@ class AdminNode(VerifierNode):
         n = 0
         for ballot in cast_ballots + spoiled_ballots:
             n += 1 # TODO remove
-            with CaptureLog(level=logging.WARNING) as log2:
+            with CaptureLog(level=logging.DEBUG) as log2:
                 try:
                     # TODO is assert the best way to write this?
-                    assert(
-                        tally.append(ballot, should_validate=True)
-                    )
+                    res = tally.append(ballot, should_validate=True)
+                    LOG.debug(f'append result: {res}')
+                    LOG.debug(f'tally after append {n}: {tally}')
+                    assert res
                 except:
-                    msg = log.getvalue().strip()
+                    msg = log2.getvalue().strip()
                     msg += f'\nballot that failed to append: {ballot} ({type(ballot)}, index {n})'
                     LOG.error(msg)
 
