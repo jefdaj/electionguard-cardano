@@ -121,7 +121,8 @@ PUBLIC_RECORD_TYPES = {
         'device',
     ),
     r.BallotSubmitted: (
-        eg.CiphertextBallot, # TODO SubmittedBallot with state set to UNKNOWN?
+        # eg.CiphertextBallot, # TODO SubmittedBallot with state set to UNKNOWN?
+        eg.SubmittedBallot,
         '2_ballots/1_submitted',
         '{ballot_id}',
         'ballot_submitted',

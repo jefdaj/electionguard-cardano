@@ -147,10 +147,13 @@ def verify_ballot_submitted(store: RecordStore, cache, data, ballot_id) -> Submi
         store, cache, data, 'ballot_submitted',
         ballot_id=ballot_id
     )
+
     # We store the "submitted" ballots on chain as CiphertextBallot instead for now,
     # so they need to be marked submitted here after deserialization.
     # TODO store them as submitted instead?
-    ballot_submitted = submit_ballot(ballot, BallotBoxState.UNKNOWN)
+    # ballot_submitted = submit_ballot(ballot, BallotBoxState.UNKNOWN)
+
+    assert isinstance(ballot_submitted, SubmittedBallot)
     return ballot_submitted
 
 
