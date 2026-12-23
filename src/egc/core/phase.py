@@ -96,8 +96,14 @@ def resolve_egc_phase(ctx: EgcPhaseContext) -> EgcPhase:
         case ElectionVotingPhase(): return EgcPhase.VOTING
         case ElectionResultsPhase(phase=p):
             match p:
-                case ResultsTallyPhase():   return EgcPhase.RESULTS_TALLY
-                case ResultsDecryptPhase(): return EgcPhase.RESULTS_DECRYPT
+                case ResultsTallyPhase(): return EgcPhase.RESULTS_TALLY
+                case ResultsDecryptPhase():
+                    if not ctx.decrypt_shares_complete:
+                        return EgcPhase.RESULTS_DECRYPT_SHARES
+                    elif not decrypt_combine_complete:
+                        return EgcPhase.RESULTS_DECRYPT_COMBINE
+                    else:
+                        return EgcPhase.RESULTS_DECRYPT_DONE
                 case _: assert_never(p)
         case ElectionVerifyPhase():   return EgcPhase.VERIFY
         case ElectionFinalizePhase(): return EgcPhase.FINALIZE
