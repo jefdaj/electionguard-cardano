@@ -42,7 +42,7 @@ services:
       - ${EGC_CARDANO_DIR:-./cardano}/config/network/${CARDANO_NETWORK:-preview}/cardano-node:/config
       - ${EGC_CARDANO_DIR:-./cardano}/data/node-db:/data
       - ${EGC_CARDANO_DIR:-./cardano}/data/node-ipc:/ipc
-      - ${EGC_CARDANO_TOPOLOGY}:/config/topology.json
+      - ${EGC_CARDANO_TOPOLOGY:-./cardano/topology.json}:/config/topology.json
     stop_signal: SIGINT
     oom_score_adj: -500 # kill other processes first
     security_opt:
@@ -90,7 +90,7 @@ services:
       - cardano
     command:
       - --host
-      - 0.0.0.0
+      - 127.0.0.1
       - --node-socket
       - /ipc/node.socket
       - --node-config
@@ -136,10 +136,10 @@ services:
     image: electionguard-cardano:0.7.0
     restart: no # restart in production?
     depends_on:
-      - ogmios
-      - ipfs
+    - ogmios
+    - ipfs
     environment:
-      IPFS_API_ADDR: /ip4/127.0.0.1/tcp/5001
-      OGMIOS_HOST: ogmios
+      IPFS_API_ADDR: "/ip4/127.0.0.1/tcp/5001"
+      OGMIOS_HOST: "127.0.0.1"
       OGMIOS_PORT: "1337"
     network_mode: host
