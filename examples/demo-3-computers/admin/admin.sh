@@ -5,7 +5,7 @@ export EGC_NODE_ROLE=admin
 export EGC_NODE_INDEX=1
 
 # makes it easier to load and save files
-cd /data
+# cd /data
 
 await_file() {
   timeout 900 bash -c 'until [ -e "$1" ]; do sleep 1; done' _ "$1"
@@ -21,10 +21,10 @@ set -x
 
 pause_for_dev_work() {
   set +x
-  touch private/pause.txt
+  touch pause.txt
   echo "delete pause.txt to resume script"
   while sleep 3; do
-    [[ -e private/pause.txt ]] || break
+    [[ -e pause.txt ]] || break
   done
   set -x
 }
@@ -44,7 +44,7 @@ egc records await
 report() {
 egc election events
 timeout 300 egc records await
-find private -type f | sort
+find . -type f | sort
 }
 
 # run cleanup + report before exiting
@@ -76,14 +76,15 @@ egc node await
 
 # This will be used for the number of qrcodes to expect later,
 # and right away to estimate admin ada. Also to wait for verifications.
-N_SUBS=$(< private/config/n_subs.txt)
+# TODO remove
+N_SUBS=$(< config/n_subs.txt)
 
 # create an election using separate dev wallet as funder
 # TODO more realistic formula for ADA needed including n votes, guardians, etc
 ADA_PER_SUB=20
 ADMIN_ADA=$(( 100 + 5*N_SUBS + ADA_PER_SUB*N_SUBS ))
-egc election create --funder-load-json private/config/funder.sk --admin-ada $ADMIN_ADA
-egc election share --election-save-png qrcodes/election.png
+egc election create --funder-load-json ../../keys/dev.sk --admin-ada $ADMIN_ADA
+egc election share --election-save-png qrcodes/election.png # TODO print + scan
 
 # become the admin of the new election
 egc collateral await
@@ -96,8 +97,8 @@ CH_STR=$(egc channel await --role admin)
 egc ipfs post
 
 # first proper batch: post 2 records and advance phase
-egc manifest create --manifest-load-json private/config/manifest.json
-egc ceremony create --ceremony-load-json private/config/ceremony.json
+egc manifest create --manifest-load-json config/manifest.json
+egc ceremony create --ceremony-load-json config/ceremony.json
 egc records list
 egc records post --advance-phase config_onboarding
 egc records await # should be immediate
@@ -131,6 +132,7 @@ create_channels() {
 # Create subchannels in batches of up to max_per_tx each,
 # using request qrcodes saved by the subchannel nodes.
 # TODO what's an actual safe max_per_tx on mainnet? or better size calculation
+# TODO print + scan
 while (( n_posted < N_SUBS )); do
   # sleep 10
   batch=()
@@ -161,17 +163,17 @@ egc phase await --phase config_ceremony_done
 egc ceremony finalize
 
 # TODO allow for multiple devices here
-await_file 'private/records/verified/1_config/4_devices/device_1.json'
+await_file 'records/verified/1_config/4_devices/device_1.json'
 
 egc election start
 egc phase await --phase voting
 
 # wait until all ballots have been finalized
-await_n_files 1 'private/records/verified/2_ballots/2_cast/ballot-*.json'
-await_n_files 1 'private/records/verified/2_ballots/3_spoiled/ballot-*.json'
+await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
+await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
 timeout 900 egc records await
-n_ballots=$(ls private/records/verified/2_ballots/1_submitted | wc -l)
-await_n_files $n_ballots 'private/records/verified/2_ballots/[23]_*/ballot-*.json'
+n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
+await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
 
 # officially end voting
 egc phase advance --phase results_tally

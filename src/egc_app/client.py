@@ -1,10 +1,15 @@
 import click
 import httpx
+import os
 from dataclasses import asdict
 from pathlib import Path
 import electionguard as eg
 from egc import *
 from . import schemas
+
+# TODO pick a better default port
+EGC_PORT = int(os.environ.get('EGC_PORT', '9000'))
+# LOG.info(f'EGC_PORT: {EGC_PORT}')
 
 # TODO clean this up
 STATUS_MESSAGES = {
@@ -28,7 +33,7 @@ def handle_http_errors(resp):
 CLI_TIMEOUT_SEC = 60 * 60 # TODO what should these actually be?
 
 class Client:
-    def __init__(self, base_url="http://localhost:8000/api", transport=None):
+    def __init__(self, base_url=f"http://localhost:{EGC_PORT}/api", transport=None): # TODO env var
         # transport lets you point at a unix socket or ASGI app in tests
         self._c = httpx.AsyncClient(
             base_url=base_url,

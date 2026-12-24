@@ -258,6 +258,7 @@
                   "EGC_PLUTUS_MODE=burntesttokens-compact"
                   "EGC_WALLET_MODE=scripted"
                   "EGC_WALLET_DIR=/data/private" # TODO /data/private/keys?
+                  "EGC_SERVER_PORT=9000" # TODO pick a better default
                   "PYTHONUNBUFFERED=1" # TODO remove? not sure if helpful
                 ];
                 Labels = {};
@@ -311,6 +312,7 @@
               EGC_PLUTUS_MODE  = "burntesttokens-compact";
               EGC_WALLET_MODE  = "scripted";
               EGC_WALLET_DIR   = "./keys"; # should be in .gitignore
+              EGC_SERVER_PORT  = 9000; # TODO pick a better default
               EGC_DOCKER_IMAGE = "${egcName}:${egcVersion}";
 
               # TODO remove?

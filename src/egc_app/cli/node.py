@@ -12,7 +12,7 @@ def node() -> None:
 
 @node.command()
 @click.option("--host", default="0.0.0.0")
-@click.option("--port", default=8000, type=int)
+@click.option("--port", default=9000, type=int, envvar="EGC_SERVER_PORT")
 @click.option("--dev-mode", is_flag=True, default=False)
 @click.option("--private-dir", type=click.STRING, required=True) # TODO click.PATH?
 def run(host, port, dev_mode, private_dir):
