@@ -1,0 +1,19 @@
+{
+  "contests": [
+    {
+      "type": "office",
+      "question": "Gonfaloniere of Justice",
+      "answers": [
+        "Piero Soderini",
+        "Niccol\u00f2 Machiavelli (as Secretary)",
+        "Salvestro de' Medici",
+        "Michele di Lando"
+      ]
+    },
+    {
+      "type": "office",
+      "question": "Jury Foreman",
+      "answers": ["Juror 1", "Juror 8", "Juror 3", "Juror 4"]
+    }
+  ]
+}
