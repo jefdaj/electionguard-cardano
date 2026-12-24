@@ -32,13 +32,18 @@ def unfreeze_kwargs(frozen_kwargs):
     return dict(frozen_kwargs)
 
 
-def with_checkmark_message(msg, fn_call):
+def with_checkmark_message(msg, fn_call, play_sounds=False):
+    LOG_CALL()
     try:
         result = fn_call()
         LOG.info(f'✅ {msg}')
+        if play_sounds:
+            pass # TODO good sound here
         return result
     except Exception as e:
         LOG.error(f'❌ {msg}')
+        if play_sounds:
+            pass # TODO bad sound here
         raise
 
 
