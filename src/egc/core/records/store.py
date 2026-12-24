@@ -661,10 +661,8 @@ class RecordStore:
 
     def load_all_tally_shares(self, timeout=RECORDS_TIMEOUT_SEC):
         LOG_CALL()
-        details = self.load_ceremony_details(timeout=timeout)
-        n_guardians = details.number_of_guardians
         shares = []
-        for n in range(1, n_guardians+1):
+        for n in range(1, self.n_guardians()+1):
             meta = r.TallyShare(guardian_number=n)
             LOG.debug(f'meta: {meta}')
             share = self.load_verified_record_by_metadata(meta, timeout=timeout)
@@ -678,12 +676,17 @@ class RecordStore:
         LOG_CALL()
         shares = []
         for fmtargs in self.list_spoiled_ballot_fmtargs():
-            LOG.debug(f'fmtargs: {fmtargs}')
-            meta = r.SpoiledShare(**fmtargs)
-            LOG.debug(f'meta: {meta}')
-            share = self.load_verified_record_by_metadata(meta, timeout=timeout)
-            LOG.debug(f'share: {share}')
-            shares.append(share)
+            LOG.debug(f'spoiled ballot fmtargs: {fmtargs}')
+            for guardian_number in range(1, self.n_guardians()+1):
+                meta = r.SpoiledShare(
+                    # TODO switch to ballot_id everywhere?
+                    spoiled_id      = fmtargs['ballot_id'],
+                    guardian_number = guardian_number,
+                )
+                LOG.debug(f'meta: {meta}')
+                share = self.load_verified_record_by_metadata(meta, timeout=timeout)
+                LOG.debug(f'share: {share}')
+                shares.append(share)
         LOG.debug(f'loaded {len(shares)} spoiled shares')
         return shares
 
