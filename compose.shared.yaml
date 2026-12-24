@@ -1,21 +1,7 @@
-# Single EGC node: cardano + ogmios + ipfs + egc
-#
-# Get it running:
-# 1. ./quickstart.sh OR docker compose up
-# 2. docker exec -it egcnode-egc-1 egc
-#
-# Re-use existing cardano node config + data:
-#   EGC_CARDANO_DIR=/path/to/cardano docker compose up
-#
-# Check that everything is working:
-# 1. cardano: docker compose logs cardano --follow | grep 'new tip'
-# 2. ogmios: http://localhost:1337/
-# 3. ipfs: http://localhost:5001/webui/ or docker compose logs ipfs
-# 4. egc: docker exec -it egcnode-egc-1 egc node status
+# Services that can be shared when running multiple EGC nodes on
+# the same computer for a demo or testing: cardano, ogmios, ipfs
 
-# TODO ghc runtime flags to reduce peak ram
-
-name: egcnode
+# TODO factor out mithril?
 
 services:
 
@@ -42,7 +28,7 @@ services:
       - ${EGC_CARDANO_DIR:-./cardano}/config/network/${CARDANO_NETWORK:-preview}/cardano-node:/config
       - ${EGC_CARDANO_DIR:-./cardano}/data/node-db:/data
       - ${EGC_CARDANO_DIR:-./cardano}/data/node-ipc:/ipc
-      - ${EGC_CARDANO_TOPOLOGY:-./cardano/topology.json}:/config/topology.json
+      - ${EGC_CARDANO_TOPOLOGY:-./cardano/config/network/preview/cardano-node/topology.json}:/config/topology.json
     stop_signal: SIGINT
     oom_score_adj: -500 # kill other processes first
     security_opt:
@@ -129,18 +115,4 @@ services:
     ports:
       - "4001:4001"            # ipfs swarm
       - "127.0.0.1:5001:5001"  # api access
-    network_mode: host
-
-  egc:
-    # TODO push to ghcr for release:
-    # image: ghcr.io/jefdaj/electionguard-cardano:0.6.1
-    image: electionguard-cardano:0.7.0
-    restart: no # restart in production?
-    depends_on:
-    - ogmios
-    - ipfs
-    environment:
-      IPFS_API_ADDR: "/ip4/127.0.0.1/tcp/5001"
-      OGMIOS_HOST: "127.0.0.1"
-      OGMIOS_PORT: "1337"
     network_mode: host
