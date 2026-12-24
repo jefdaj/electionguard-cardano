@@ -316,7 +316,7 @@ def verify_all_guardian_pubkeys(store: RecordStore, cache: ResultsCache, data: b
 
 def verify_all_ballots_submitted(store: RecordStore, cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:
     LOG_CALL()
-    fmtargs_list = store.list_submitted_ballot_fmtargs(data)
+    fmtargs_list = store.list_submitted_ballot_fmtargs()
     LOG.info(f'\nVerifying {len(fmtargs_list)} submitted ballots:')
     deps = require_deps(**{
         fmtargs['ballot_id']: require(store, cache, 'ballot_submitted', **fmtargs)
@@ -326,7 +326,7 @@ def verify_all_ballots_submitted(store: RecordStore, cache: ResultsCache, data: 
 
 def verify_all_ballots_spoiled(store: RecordStore, cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:
     LOG_CALL()
-    fmtargs_list = store.list_spoiled_ballot_fmtargs(data)
+    fmtargs_list = store.list_spoiled_ballot_fmtargs()
     LOG.info(f'\nVerifying {len(fmtargs_list)} spoiled ballots:')
     deps = require_deps(**{
         fmtargs['ballot_id']: require(store, cache, 'ballot_spoiled', **fmtargs)
@@ -336,7 +336,7 @@ def verify_all_ballots_spoiled(store: RecordStore, cache: ResultsCache, data: by
 
 def verify_all_ballots_cast(store: RecordStore, cache: ResultsCache, data: bytes) -> list[SubmittedBallot]:
     LOG_CALL()
-    fmtargs_list = store.list_cast_ballot_fmtargs(data)
+    fmtargs_list = store.list_cast_ballot_fmtargs()
     LOG.info(f'\nVerifying {len(fmtargs_list)} cast ballots:')
     deps = require_deps(**{
         fmtargs['ballot_id']: require(store, cache, 'ballot_cast', **fmtargs)
@@ -346,7 +346,7 @@ def verify_all_ballots_cast(store: RecordStore, cache: ResultsCache, data: bytes
 
 def verify_all_spoiled_results(store: RecordStore, cache: ResultsCache, data: bytes) -> list[PlaintextTally]:
     LOG_CALL()
-    fmtargs_list = store.list_spoiled_ballot_fmtargs(data)
+    fmtargs_list = store.list_spoiled_ballot_fmtargs()
     LOG.info(f'\nVerifying {len(fmtargs_list)} spoiled ballot decyptions:')
     deps = require_deps(**{
         fmtargs['ballot_id']: require(store, cache, 'spoiled_result', **fmtargs)
