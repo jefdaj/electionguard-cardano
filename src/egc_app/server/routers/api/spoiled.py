@@ -14,8 +14,8 @@ LOG = logging.getLogger(__name__)
 router = APIRouter(prefix="/spoiled")
 
 
-@router.post("/share")
-async def spoiled_share(state=Depends(get_state)):
+@router.post("/shares")
+async def spoiled_shares(state=Depends(get_state)):
     state.node.spoiled_shares()
     return Response(status_code=201)
 
