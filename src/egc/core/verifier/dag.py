@@ -534,6 +534,7 @@ def verify_set_spoiled_decrypted(store: RecordStore, cache: ResultsCache, data: 
 
 def verify_set_cast_spoiled_submitted(store: RecordStore, cache: ResultsCache, data: bytes) -> bool:
     LOG_CALL()
+    # TODO guard phony?
     deps = require_deps(
         all_ballots_cast      = verify(store, cache, 'all_ballots_cast', None),
         all_ballots_spoiled   = verify(store, cache, 'all_ballots_spoiled', None),
@@ -679,12 +680,30 @@ def verify_phase_config_finalize(store: RecordStore, cache: ResultsCache, data: 
 def verify_phase_voting(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
+    deps = require_deps(
+        set_cast_spoiled_submitted = verify(store, cache, 'set_cast_spoiled_submitted'),
+    )
+    return True
+
+
+def verify_phase_results_tally(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
+    deps = require_deps(
+        plaintext_tally = require(store, cache, 'plaintext_tally'),
+    )
+    return True
+
+
+def verify_phase_results_decrypt_shares(store: RecordStore, cache: ResultsCache, data: None):
+    LOG_CALL()
+    _guard_phony(data)
     # TODO write this
     deps = require_deps()
     return True
 
 
-def verify_phase_results_tally(store: RecordStore, cache: ResultsCache, data: None):
+def verify_phase_results_decrypt_combine(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
     _guard_phony(data)
     # TODO write this
@@ -694,6 +713,7 @@ def verify_phase_results_tally(store: RecordStore, cache: ResultsCache, data: No
 
 def verify_phase_results_decrypt(store: RecordStore, cache: ResultsCache, data: None):
     LOG_CALL()
+    # TODO remove? or require the subphases?
     _guard_phony(data)
     # TODO write this
     deps = require_deps()
