@@ -10,6 +10,9 @@ set -x
 ### env var setup ###
 
 REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# TODO add back next run: cd "$NODE_PRIVATE_DIR"
 
 export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
 
@@ -164,11 +167,9 @@ create_election() {
   # TODO more realistic formula for ADA needed including n votes, guardians, etc
   egc election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
   egc election share --election-save-png election.png # TODO which dir? TODO remove?
-  echo
   # TODO print exact cli commands for cam and str
   echo "subscribe to this election with:"
   egc election share --election-show-qr
-  echo
 }
 
 # TODO election_subscribe for the case where it was created before
@@ -184,27 +185,29 @@ post_ceremony_details() {
 }
 
 add_subchannels() {
-  cmd=("egc channel create --subchannel-ada $ADA_PER_SUB")
-  for n in {1..$N_SUBS}: do
-    cmd+=("--request-scan-qr")
+  echo "ready to scan $N_SUBS subchannel request codes..."
+  cmd=(egc channel create --subchannel-ada $ADA_PER_SUB)
+  # TODO why is N_SUBS not defined?
+  for n in {1..4}; do
+    cmd+=(--request-scan-qr)
   done
-  cmd+=("--done-onboarding")
+  cmd+=(--done-onboarding)
   "${cmd[@]}"
 }
 
 main() {
-  start_docker_deps
-  start_egc_server
-  egc node status
+  # start_docker_deps
+  # start_egc_server
 
   # create a wallet
-  egc wallet create --description 'admin'
+  # TODO wallet dir
+  # egc wallet create --description 'admin'
 
   # wait for cardano + ipfs to stabilize
   egc node await
   egc node status
 
-  create_election
+  # create_election
   # TODO or subscribe_to_election? resume_election?
 
   # become the admin of the new election
@@ -215,9 +218,9 @@ main() {
   # !!WARNING!! By default this will post your current home IP address on chain.
   # That should be fine for election officials, but may be surprising if you're
   # just checking out a demo to see how it works.
-  egc ipfs post
+  # egc ipfs post
 
-  post_ceremony_details
+  # post_ceremony_details
 
   add_subchannels
 
