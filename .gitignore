@@ -25,3 +25,9 @@ keys/
 
 # nix
 result*
+
+# example script files
+examples/*/*/records/
+examples/*/*/*.sk
+examples/*/*/*.json
+examples/*/*/*.png
