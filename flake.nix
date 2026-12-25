@@ -301,11 +301,18 @@
               nix-prefetch-docker
             ]);
             env = {
-              UV_NO_SYNC = "1";
-              UV_PYTHON = "${venv}/bin/python";
+              # UV_NO_SYNC = "1";
+              UV_PYTHON = "${pythonSet.python}/bin/python";
               UV_PYTHON_DOWNLOADS = "never";
               PYTHONDONTWRITEBYTECODE = true;
               PYTHONUNBUFFERED = true; # TODO remove? not sure if helpful
+
+              LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
+                pkgs.stdenv.cc.cc.lib
+                pkgs.zlib
+                pkgs.zbar
+              ];
+
               EGC_PLUTUS_DIR   = "${plutusBlueprints}";
               EGC_CARDANO_DIR  = "./cardano"; # config but not data version controlled
               EGC_NETWORK_MODE = "preview";
@@ -325,11 +332,13 @@
                echo "kupo $(kupo --version)"
                echo "$(python --version)"
                echo "pycardano $(python -c "import importlib.metadata as m; print(m.version('pycardano'))")"
+               export REPO_ROOT=$(git rev-parse --show-toplevel)
                export EGC_CARDANO_DIR="$(realpath "$EGC_CARDANO_DIR")"
-               export EGC_WALLET_DIR="$(realpath "./keys")"
+               export EGC_WALLET_DIR="$REPO_ROOT/keys"
                export EGC_HOST_IP=$(curl -s https://api.ipify.org)
-               env | grep ^EGC_ | sort
                unset PYTHONPATH
+               export PATH="$REPO_ROOT/.venv/bin:$PATH"
+               env | grep ^EGC_ | sort
             '';
           };
 

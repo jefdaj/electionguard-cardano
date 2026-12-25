@@ -6,6 +6,8 @@
 set -Eeuo pipefail
 set -x
 
+# adjust to use the nix build binary or whatever
+export EGC='uv run egc'
 
 ### env var setup ###
 
@@ -98,12 +100,12 @@ start_egc_server() {
   # start server
   # TODO private dir?
   start_server $EGC_SERVER_PORT \
-    egc node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
+    $EGC node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
 }
 
 start_docker_deps() {
   docker compose -f "$COMPOSE_FILE" up -d
-  sleep 5 # TODO remove?
+  # sleep 5 # TODO remove?
 }
 
 
@@ -112,21 +114,21 @@ start_docker_deps() {
 summary() {
 echo "summary here"
 # post final summary (not more important than the others, just last)
-# timeout 300 egc records await
-# egc summary post
+# timeout 300 $EGC records await
+# $EGC summary post
 }
 
 cleanup() {
 echo "cleanup here"
-# egc election burntesttokens
-# egc collateral return
-# egc records await
+# $EGC election burntesttokens
+# $EGC collateral return
+# $EGC records await
 }
 
 report() {
 echo "report here"
-# egc election events
-# timeout 300 egc records await
+# $EGC election events
+# timeout 300 $EGC records await
 # find . -type f | sort
 }
 
@@ -156,27 +158,27 @@ trap on_exit EXIT INT TERM
 create_or_load_wallet() {
   sk="${NODE_PRIVATE_DIR}/wallet.sk"
   if [[ -f "$sk" ]]; then
-    egc wallet load --wallet-load-json "$sk"
+    $EGC wallet load --wallet-load-json "$sk"
   else
-    egc wallet create --description "$EGC_NODE_NAME"
+    $EGC wallet create --description "$EGC_NODE_NAME"
   fi
 }
 
 create_election() {
   # create an election using separate dev wallet as funder
   # TODO more realistic formula for ADA needed including n votes, guardians, etc
-  egc election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
+  $EGC election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
   qr="${NODE_PRIVATE_DIR}/election.png"
-  egc election share --election-save-png "$qr"
+  $EGC election share --election-save-png "$qr"
   # TODO print exact cli commands for cam and str
   echo "subscribe to this election with:"
-  egc election share --election-show-qr
+  $EGC election share --election-show-qr
 }
 
 create_or_subscribe_to_election() {
   qr="${NODE_PRIVATE_DIR}/election.png"
   if [[ -f "$qr" ]]; then
-    egc election subscribe --election-load-png "$qr"
+    $EGC election subscribe --election-load-png "$qr"
   else
     create_election
   fi
@@ -185,16 +187,16 @@ create_or_subscribe_to_election() {
 post_ceremony_details() {
   # first proper batch: post 2 records and advance phase
   # TODO late manifest if it works
-  # egc manifest create --manifest-load-json config/manifest.json
-  egc ceremony create --ceremony-load-json config/ceremony.json
-  # egc records list
-  egc records post --advance-phase config_onboarding
-  egc records await # should be immediate
+  # $EGC manifest create --manifest-load-json config/manifest.json
+  $EGC ceremony create --ceremony-load-json config/ceremony.json
+  # $EGC records list
+  $EGC records post --advance-phase config_onboarding
+  $EGC records await # should be immediate
 }
 
 add_subchannels() {
   echo "ready to scan $N_SUBS subchannel request codes..."
-  cmd=(egc channel create --subchannel-ada $ADA_PER_SUB)
+  cmd=($EGC channel create --subchannel-ada $ADA_PER_SUB)
   # TODO why is N_SUBS not defined?
   for n in {1..4}; do
     cmd+=(--request-scan-qr)
@@ -206,58 +208,58 @@ add_subchannels() {
 main() {
   start_docker_deps
   start_egc_server
-  create_or_load_wallet
-  egc node await # wait for cardano + ipfs to stabilize
-  egc node status
-  create_or_subscribe_to_election
-  egc collateral await
-  CH_STR=$(egc channel await --role admin)
+  # create_or_load_wallet
+  $EGC node await # wait for cardano + ipfs to stabilize
+  $EGC node status
+  # create_or_subscribe_to_election
+  # $EGC collateral await
+  # CH_STR=$($EGC channel await --role admin)
 
   # Post ipfs peer_id + 8 addr hints on chain.
   # !!WARNING!! By default this will post your current home IP address on chain.
   # That should be fine for election officials, but may be surprising if you're
   # just checking out a demo to see how it works.
-  # egc ipfs post
+  # $EGC ipfs post
 
   # post_ceremony_details
-  add_subchannels
+  # add_subchannels
 
   # Wait for phase to advance from onboarding -> ceremony round1.
   # Should be immediate after the last batch with --done-onboarding.
-  # egc phase await --phase config_ceremony_round1
+  # $EGC phase await --phase config_ceremony_round1
 
   # Wait for guardians to complete the key ceremony,
   # then publish joint key and advance phase.
-  # egc phase await --phase config_ceremony_done
-  # egc ceremony finalize
+  # $EGC phase await --phase config_ceremony_done
+  # $EGC ceremony finalize
 
   # TODO allow for multiple devices here
   # await_file 'records/verified/1_config/4_devices/device_1.json'
 
-  # egc election start
-  # egc phase await --phase voting
+  # $EGC election start
+  # $EGC phase await --phase voting
 
   # wait until all ballots have been finalized
   # await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
   # await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
-  # timeout 900 egc records await
+  # timeout 900 $EGC records await
   # n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
   # await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
 
   # officially end voting
-  # egc phase advance --phase results_tally
+  # $EGC phase advance --phase results_tally
 
   # homomorphically combine cast ballots into a tally,
   # post it, and advance to decryption phase
-  # egc tally create
-  # egc records post --advance-phase results_decrypt_shares
+  # $EGC tally create
+  # $EGC records post --advance-phase results_decrypt_shares
 
   # once guardians have posted shares:
   # combine them, post final decrypted versions, advance
-  # egc phase await --phase results_decrypt_combine
-  # egc tally   combine-shares
-  # egc spoiled combine-shares
-  # egc records post --all --advance-phase verify
+  # $EGC phase await --phase results_decrypt_combine
+  # $EGC tally   combine-shares
+  # $EGC spoiled combine-shares
+  # $EGC records post --all --advance-phase verify
 }
 
 main
