@@ -14,7 +14,8 @@ def summary() -> None:
 
 
 @summary.command(roles=['admin', 'device', 'guardian', 'verifier'])
-def show():
+@click.pass_context
+def show(ctx):
     """Print your current summary as JSON.
     Use jq to access fields if needed.
     Examples:
@@ -23,11 +24,12 @@ def show():
         MY_PORT=$(egc config show | jq -r '.node.port')
         MY_PRIV_DIR="$(egc config show | jq -r '.node.private_dir')"
     """
-    summary = asyncio.run(Client().summary_show())
+    summary = asyncio.run(Client(ctx.obj[port]).summary_show())
     click.echo(json.dumps(summary))
 
 
 @summary.command(roles=['admin', 'device', 'guardian', 'verifier'])
-def post():
+@click.pass_context
+def post(ctx):
     "Create and post your current summary on chain."
-    asyncio.run(Client().summary_post())
+    asyncio.run(Client(ctx.obj[port]).summary_post())

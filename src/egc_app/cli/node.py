@@ -11,12 +11,12 @@ def node() -> None:
     "Start, stop, await, check status of your node."
 
 @node.command()
-@click.option("--host", default="0.0.0.0")
-@click.option("--port", default=9000, type=int, envvar="EGC_SERVER_PORT")
+@click.option("--host", default="0.0.0.0") # TODO EGC_SERVER_HOST on root cli group?
 @click.option("--dev-mode", is_flag=True, default=False)
 @click.option("--private-dir", type=click.STRING, required=True) # TODO click.PATH?
-def run(host, port, dev_mode, private_dir):
+def run(host, dev_mode, private_dir):
     "Run the EGC node (API server)."
+    port = ctx.obj['port']
     # print(locals())
     run_server(**locals())
 
@@ -24,28 +24,31 @@ def run(host, port, dev_mode, private_dir):
 # @node.command()
 # def config():
 #     "Get the current node config."
-#     resp = asyncio.run(Client().config())
+#     resp = asyncio.run(Client(ctx.obj[port]).config())
 #     click.echo(json.dumps(resp, indent=2))
 
 @node.command()
-def status():
+@click.pass_context
+def status(ctx):
     "Is the node OK?"
     # TODO add Kubo + Ogmios status too
-    resp = asyncio.run(Client().node_status())
+    resp = asyncio.run(Client(ctx.obj['port']).node_status())
     click.echo(resp)
 
 @node.command(name="await")
-def await_():
+@click.pass_context
+def await_(ctx):
     """Wait until the node is stable.
 
     Only waits for the IPFS (Kubo) node so far.
     """
     # TODO add Ogmios too
-    asyncio.run(Client().node_await())
+    asyncio.run(Client(ctx.obj['port']).node_await())
     # click.echo(resp)
 
 @node.command()
-def stop():
+@click.pass_context
+def stop(ctx):
     "Stop the node gracefully."
-    resp = asyncio.run(Client().node_stop())
+    resp = asyncio.run(Client(ctx.obj['port']).node_stop())
     click.echo(resp['message'])

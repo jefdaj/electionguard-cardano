@@ -14,10 +14,11 @@ def election() -> None:
 
 @election.command()
 @multi_load("election", ElectionConfig, ["cam", "png", "txt", "json"])
-def subscribe(election: ElectionConfig):
+@click.pass_context
+def subscribe(ctx, election: ElectionConfig):
     "Set which election the node is following."
     # TODO should this reset a non-observer node back to observer?
-    asyncio.run(Client().election_subscribe(election_cfg=election))
+    asyncio.run(Client(ctx.obj['port']).election_subscribe(election_cfg=election))
 
 @election.command()
 @multi_save_arg("election", ["cam", "png", "txt", "json"])
@@ -33,11 +34,12 @@ def share(ctx, election: MultiIOArg):
 # TODO elaborate filter to take structured queries?
 @election.command()
 @cloup.option('--filter', type=click.STRING, required=False)
-def events(filter: str|None = None):
+@click.pass_context
+def events(ctx, filter: str|None = None):
     """Stream election events to the terminal."""
     # TODO we also want errors to come through on this channel, so should they be events?
     async def _run():
-        async for e in Client().election_events(filter):
+        async for e in Client(ctx.obj['port']).election_events(filter):
             msg = f'{e.slot_no} {e.channel} {e.event_desc}'
             click.echo(msg)
     asyncio.run(_run())
@@ -47,7 +49,8 @@ def events(filter: str|None = None):
 @election.command(roles=['observer'])
 @click.option('--admin-ada', type=click.INT, default=100)
 @multi_load("funder", Wallet, ["json"])
-def create(funder: Wallet, admin_ada: int):
+@click.pass_context
+def create(ctx, funder: Wallet, admin_ada: int):
     """Create an election by minting an admin channel token.
 
     There are two main ways you might want to do this. Note that
@@ -81,13 +84,13 @@ def create(funder: Wallet, admin_ada: int):
     subscribe to the new election.
     """
     # get admin_vkh from server
-    wallet_resp = asyncio.run(Client().wallet_show())
+    wallet_resp = asyncio.run(Client(ctx.obj['port']).wallet_show())
     try:
         admin_vkh = VerificationKeyHash.from_primitive(wallet_resp['vkh'])
     except KeyError:
         raise Exception('Load or create a wallet first.')
     # create election, and subscribe to it
-    asyncio.run(Client().election_create(
+    asyncio.run(Client(ctx.obj['port']).election_create(
         funder_sk = funder.sk,
         admin_vkh = admin_vkh,
         admin_ada = admin_ada,
@@ -96,10 +99,11 @@ def create(funder: Wallet, admin_ada: int):
 
 # TODO rename?
 @election.command(roles=['admin'])
-def start():
+@click.pass_context
+def start(ctx):
     "Post final election constants and advance to voting phase."
     # TODO should the two be separate?
-    asyncio.run(Client().election_start())
+    asyncio.run(Client(ctx.obj['port']).election_start())
 
 
 @election.command(roles=['admin'])
@@ -108,11 +112,12 @@ def end():
     raise NotImplementedError
 
 @election.command()
-def burntesttokens():
+@click.pass_context
+def burntesttokens(ctx):
     """!REMOVE BEFORE PRODUCTION USE!
 
     Burns all tokens, ending the election suddenly.
     Anyone can call this, not just the admin or funder.
     It helps clean up after broken tests.
     """
-    asyncio.run(Client().election_burntesttokens())
+    asyncio.run(Client(ctx.obj['port']).election_burntesttokens())

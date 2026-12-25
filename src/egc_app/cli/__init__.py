@@ -34,13 +34,14 @@ from egc_app.cli import wallet
 )
 @click.option(
     "--cli-role", # TODO would --as-role be clearer?
-    envvar="CLI_ROLE",
+    envvar="CLI_ROLE", # TODO EGC_NODE_ROLE?
     default="observer",
     show_default=True,
     type=click.Choice(CLI_ROLES, case_sensitive=False),
 )
+@click.option("--server-port", default=9000, type=int, envvar="EGC_SERVER_PORT")
 @click.pass_context
-def cli(ctx, config, cli_role):
+def cli(ctx, config, cli_role, server_port):
     # TODO make logging responsve to ctx, config?
     logging_.setup_logging(
         debug_modules = (
@@ -50,6 +51,11 @@ def cli(ctx, config, cli_role):
             'egc_app.schemas.ballot',
         ),
     )
+
+	# save port for other commands to access
+    ctx.ensure_object(dict)
+    ctx.obj["port"] = server_port
+
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
 

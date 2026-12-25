@@ -19,7 +19,8 @@ def manifest() -> None:
 
 # TODO add to earlier test
 @manifest.command() # available to anyone
-def show():
+@click.pass_context
+def show(ctx):
     """Enumerate valid questions and answers for the current election. This
     gives indexes for use in the submit REPL.
     """
@@ -27,7 +28,7 @@ def show():
 
     # TODO error if no election subscribed
 
-    data = asyncio.run(Client().manifest_show())
+    data = asyncio.run(Client(ctx.obj[port]).manifest_show())
     LOG.debug(f'data: {data}')
 
     for contest in data.manifest.contests:
@@ -44,7 +45,8 @@ def show():
 
 @manifest.command(roles=['admin'])
 @multi_load('manifest', EgcManifest, ['json'])
-def create(manifest: EgcManifest):
+@click.pass_context
+def create(ctx, manifest: EgcManifest):
     '''Build a minimal valid manifest.
     For now it handles two types of contests:
 
@@ -53,4 +55,4 @@ def create(manifest: EgcManifest):
         2. referendum (yes/no)
     '''
     # click.echo(manifest)
-    asyncio.run(Client().manifest_create(manifest=manifest))
+    asyncio.run(Client(ctx.obj[port]).manifest_create(manifest=manifest))

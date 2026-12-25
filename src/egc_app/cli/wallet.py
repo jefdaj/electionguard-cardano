@@ -11,29 +11,33 @@ def wallet() -> None:
 
 @click.option('--description', type=click.STRING, required=True)
 @wallet.command()
-def create(description):
+@click.pass_context
+def create(ctx, description):
     "Generate wallet."
-    # asyncio.run(Client().wallet_load_or_create(description, sk_dict=None))
+    # asyncio.run(Client(ctx.obj['port']).wallet_load_or_create(description, sk_dict=None))
     description = description.replace(':', ';') # escape for possible qr str
-    asyncio.run(Client().wallet_load_or_create(
+    asyncio.run(Client(ctx.obj['port']).wallet_load_or_create(
         WalletLoadOrCreate(sk_or_desc=description)
     ))
 
 # TODO what to show if no wallet? currently "{}"
 @wallet.command()
-def show():
+@click.pass_context
+def show(ctx):
     "Show wallet, except the signing key."
-    resp = asyncio.run(Client().wallet_show())
+    resp = asyncio.run(Client(ctx.obj['port']).wallet_show())
     click.echo(json.dumps(resp))
 
 @wallet.command()
-def clear():
+@click.pass_context
+def clear(ctx):
     "Clear wallet, leaving files."
-    asyncio.run(Client().wallet_clear())
+    asyncio.run(Client(ctx.obj['port']).wallet_clear())
 
 @wallet.command()
 @multi_load("wallet", Wallet, ["cam", "png", "txt", "json"])
-def load(wallet: Wallet):
+@click.pass_context
+def load(ctx, wallet: Wallet):
     """Load wallet, including the signing key.
 
     Note that .sk files can be loaded with the JSON option.
@@ -41,14 +45,15 @@ def load(wallet: Wallet):
     # print(f'wallet: {wallet}')
     # sk_dict = json.loads(wallet.to_json())
     # print(f'sk_dict from wallet: {sk_dict}')
-    asyncio.run(Client().wallet_load_or_create(
+    asyncio.run(Client(ctx.obj['port']).wallet_load_or_create(
         WalletLoadOrCreate(sk_or_desc=wallet.sk)
     ))
 
 # @click.option('--sk-path', type=click.STRING, required=True)
 @wallet.command()
 @multi_save_arg("wallet", ["cam", "png", "txt", "json"])
-def save(wallet: MultiIOArg):
+@click.pass_context
+def save(ctx, wallet: MultiIOArg):
     """Save wallet, INCLUDING THE SIGNING KEY.
 
     Note that .sk files can be saved with the JSON option.
@@ -58,7 +63,7 @@ def save(wallet: MultiIOArg):
     # print(f'wallet: {wallet}')
     # return # TODO finish
     # sk_path = Path(sk_path)
-    sk_json = asyncio.run(Client().wallet_save())
+    sk_json = asyncio.run(Client(ctx.obj['port']).wallet_save())
     w = Wallet.from_json(sk_json)
     # print(f'w: {w}')
     # if sk_path.exists():

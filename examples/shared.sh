@@ -1,7 +1,9 @@
 ### shared settings ###
 
 # adjust to use the nix build binary or whatever
-export EGC='uv run egc'
+uv_egc() {
+  uv run egc $@
+}
 
 
 ### shared util functions ###
@@ -44,13 +46,13 @@ start_server() {
 
   # Wait until the port answers, or the process dies, or we time out (~10s).
   for i in {1..3}; do
-    $EGC node status 2>/dev/null && return 0 || true
+    uv_egc node status 2>/dev/null && return 0 || true
   done
-  echo "timed out waiting for egc node on port $EGC_PORT" >&2
+  echo "timed out waiting for egc node on port $EGC_SERVER_PORT" >&2
   return 1
 }
 
 resume_election() {
   qr="$1"
-  $EGC election subscribe --election-load-png "$qr"
+  uv_egc election subscribe --election-load-png "$qr"
 }

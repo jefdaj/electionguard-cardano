@@ -10,15 +10,18 @@ def spoiled() -> None:
 
 
 @spoiled.command(roles=['guardian'])
-def announce_shares():
-    asyncio.run(Client().spoiled_shares())
+@click.pass_context
+def announce_shares(ctx):
+    asyncio.run(Client(ctx.obj[port]).spoiled_shares())
 
 
 @spoiled.command(roles=['admin'])
-def combine_shares():
-    asyncio.run(Client().spoiled_combine())
+@click.pass_context
+def combine_shares(ctx):
+    asyncio.run(Client(ctx.obj[port]).spoiled_combine())
 
 
 @spoiled.command(roles=['verifier', 'observer'])
-def decrypt_by_nonce():
+@click.pass_context
+def decrypt_by_nonce(ctx):
     raise NotImplementedError

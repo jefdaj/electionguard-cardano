@@ -3,6 +3,8 @@
 
 ### setup vars ###
 
+source "${REPO_ROOT}/examples/shared.sh"
+
 # TODO remove? should be set by nix develop
 # REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -26,9 +28,6 @@ export EGC_PLUTUS_MODE='burntesttokens-compact'
 export EGC_WALLET_DIR="${REPO_ROOT}/keys"
 export EGC_WALLET_MODE='scripted'
 
-# TODO move to top?
-source "${REPO_ROOT}/examples/utils.sh"
-
 set -Eeuo pipefail
 # PS4='+ admin $(date "+%H:%M:%S") '
 
@@ -38,22 +37,22 @@ set -Eeuo pipefail
 summary() {
   echo "summary here"
   # post summary
-  # timeout 300 $EGC records await
-  # $EGC summary post
+  # timeout 300 uv_egc records await
+  # uv_egc summary post
 }
 
 cleanup() {
   echo "cleanup here"
   # Send our 5 ADA collateral back to the funder addr.
   # This is good practice but can't be enforced on chain.
-  # $EGC collateral return
+  # uv_egc collateral return
 }
 
 report() {
   # TODO remove?
-  echo "$report here"
-  # $EGC election events
-  # timeout 300 $EGC records await
+  echo "report here"
+  # uv_egc election events
+  # timeout 300 uv_egc records await
   # find private -type f | sort
 }
 
@@ -84,15 +83,15 @@ start_egc_server() {
   # start server
   # TODO private dir?
   start_server $EGC_SERVER_PORT \
-    $EGC node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
+    uv_egc node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
 }
 
 create_or_load_wallet() {
   sk="${NODE_PRIVATE_DIR}/wallet.sk"
   if [[ -f "$sk" ]]; then
-    $EGC wallet load --wallet-load-json "$sk"
+    uv_egc wallet load --wallet-load-json "$sk"
   else
-    $EGC wallet create --description "$EGC_NODE_NAME"
+    uv_egc wallet create --description "$EGC_NODE_NAME"
   fi
 }
 
@@ -101,7 +100,7 @@ subscribe_or_resume_election() {
   if [[ -f "$qr" ]]; then
     resume_election "$qr"
   else
-    $EGC election subscribe --election-scan-qr
+    uv_egc election subscribe --election-scan-qr
   fi
 }
 
@@ -111,17 +110,17 @@ main() {
   cd "$NODE_PRIVATE_DIR"
   start_egc_server
   create_or_load_wallet
-  $EGC node await # wait for cardano + ipfs to stabilize
-  $EGC node status
+  uv_egc node await # wait for cardano + ipfs to stabilize
+  uv_egc node status
   subscribe_or_resume_election
-  $EGC collateral await
-  CH_STR=$($EGC channel await --role admin)
+  uv_egc collateral await
+  CH_STR=$(uv_egc channel await --role admin)
 
   # Request a channel from admin via qrcode.
   echo "Scan and show QR to admin now:"
   # TODO use --request-save-png instead if you want to automate it:
   # --request-save-png request-${EGC_NODE_NAME}.png \
-  $EGC channel request \
+  uv_egc channel request \
     --request-show-qr \
     --role $EGC_NODE_ROLE
 
@@ -133,11 +132,11 @@ main() {
   # No ipfs post here because this node shares ipfs with admin anyway.
 
   # Key ceremony
-  $EGC phase await --phase config_ceremony_round1; $EGC ceremony round1
-  $EGC phase await --phase config_ceremony_round2; $EGC ceremony round2
-  $EGC phase await --phase config_ceremony_round3; $EGC ceremony round3
-  $EGC phase await --phase config_ceremony_done # automatic
-  $EGC phase await --phase config_finalize      # done by admin
+  uv_egc phase await --phase config_ceremony_round1; uv_egc ceremony round1
+  uv_egc phase await --phase config_ceremony_round2; uv_egc ceremony round2
+  uv_egc phase await --phase config_ceremony_round3; uv_egc ceremony round3
+  uv_egc phase await --phase config_ceremony_done # automatic
+  uv_egc phase await --phase config_finalize      # done by admin
 
 # TODO allow for multiple devices here
 # await_file 'private/records/verified/1_config/4_devices/device_1.json'

@@ -8,8 +8,8 @@ from egc import *
 from . import schemas
 
 # TODO pick a better default port
-EGC_PORT = int(os.environ.get('EGC_PORT', '9000'))
-# LOG.info(f'EGC_PORT: {EGC_PORT}')
+EGC_SERVER_PORT = int(os.environ.get('EGC_SERVER_PORT', '9000'))
+# LOG.info(f'EGC_SERVER_PORT: {EGC_SERVER_PORT}')
 
 # TODO clean this up
 STATUS_MESSAGES = {
@@ -32,9 +32,11 @@ def handle_http_errors(resp):
 
 CLI_TIMEOUT_SEC = 60 * 60 # TODO what should these actually be?
 
+# TODO create this and put it in the ctx obj?
 class Client:
-    def __init__(self, base_url=f"http://localhost:{EGC_PORT}/api", transport=None): # TODO env var
+    def __init__(self, server_port: int, transport=None):
         # transport lets you point at a unix socket or ASGI app in tests
+        base_url=f"http://localhost:{server_port}/api"
         self._c = httpx.AsyncClient(
             base_url=base_url,
             transport=transport,

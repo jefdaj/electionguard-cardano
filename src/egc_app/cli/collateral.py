@@ -13,10 +13,12 @@ def create():
     raise NotImplementedError
 
 @collateral.command(name='await') # TODO roles?
-def await_():
-    asyncio.run(Client().collateral_await())
+@click.pass_context
+def await_(ctx):
+    asyncio.run(Client(ctx.obj[port]).collateral_await())
 
 @collateral.command(name='return') # TODO roles?
 @click.option('--return-addr', type=click.STRING, required=False)
-def return_(return_addr: Optional[str]):
-    asyncio.run(Client().collateral_return(return_addr=return_addr))
+@click.pass_context
+def return_(ctx, return_addr: Optional[str]):
+    asyncio.run(Client(ctx.obj[port]).collateral_return(return_addr=return_addr))

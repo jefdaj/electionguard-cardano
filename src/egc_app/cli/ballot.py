@@ -21,7 +21,8 @@ def ballot() -> None:
 @ballot.command(roles=['device'])
 @multi_load('ballot', EgcBallot, ['json']) # TODO repl option here
 @multi_save_arg("vip", ["cam", "png", "txt", "json"]) # TODO vip-token?
-def submit(ballot: EgcBallot, vip: MultiIOArg):
+@click.pass_context
+def submit(ctx, ballot: EgcBallot, vip: MultiIOArg):
     """The VIP (vote-in-progress) token can be saved immediately, but the ballot
     isn't on chain until the device does an `egc records post`."""
 
@@ -29,7 +30,7 @@ def submit(ballot: EgcBallot, vip: MultiIOArg):
     LOG.debug(f'ballot: {ballot}')
     LOG.debug(f'vip: {vip}')
 
-    resp_data = asyncio.run(Client().ballot_submit(ballot=ballot))
+    resp_data = asyncio.run(Client(ctx.obj['port']).ballot_submit(ballot=ballot))
     LOG.debug(f'resp_data: {resp_data}')
 
     vip_qr_str = resp_data.vip_token.qr_str
@@ -43,11 +44,12 @@ def submit(ballot: EgcBallot, vip: MultiIOArg):
 @ballot.command(roles=['device'])
 @multi_load("vip", AuthToken, ["cam", "png", "txt", "json"])
 @multi_save_arg("vf", ["cam", "png", "txt", "json"])
-def spoil(vip: AuthToken, vf: MultiIOArg):
+@click.pass_context
+def spoil(ctx, vip: AuthToken, vf: MultiIOArg):
     LOG_CALL()
     LOG.debug(f'vip: {vip}')
 
-    resp_data = asyncio.run(Client().ballot_spoil(vip_token=vip))
+    resp_data = asyncio.run(Client(ctx.obj['port']).ballot_spoil(vip_token=vip))
     LOG.debug(f'resp_data: {resp_data}')
 
     vf_qr_str = resp_data.vf_token.qr_str
@@ -61,11 +63,12 @@ def spoil(vip: AuthToken, vf: MultiIOArg):
 @ballot.command(roles=['device'])
 @multi_load("vip", AuthToken, ["cam", "png", "txt", "json"])
 @multi_save_arg("vf", ["cam", "png", "txt", "json"])
-def cast(vip: AuthToken, vf: MultiIOArg):
+@click.pass_context
+def cast(ctx, vip: AuthToken, vf: MultiIOArg):
     LOG_CALL()
     LOG.debug(f'vip: {vip}')
 
-    resp_data = asyncio.run(Client().ballot_cast(vip_token=vip))
+    resp_data = asyncio.run(Client(ctx.obj['port']).ballot_cast(vip_token=vip))
     LOG.debug(f'resp_data: {resp_data}')
 
     vf_qr_str = resp_data.vf_token.qr_str

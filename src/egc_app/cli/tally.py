@@ -10,18 +10,21 @@ def tally() -> None:
 
 
 @tally.command(roles=['admin'])
-def create():
-    asyncio.run(Client().tally_create())
+@click.pass_context
+def create(ctx):
+    asyncio.run(Client(ctx.obj[port]).tally_create())
 
 
 @tally.command(roles=['guardian'])
-def announce_share():
-    asyncio.run(Client().tally_share())
+@click.pass_context
+def announce_share(ctx):
+    asyncio.run(Client(ctx.obj[port]).tally_share())
 
 
 @tally.command(roles=['admin'])
-def combine_shares():
-    asyncio.run(Client().tally_combine())
+@click.pass_context
+def combine_shares(ctx):
+    asyncio.run(Client(ctx.obj[port]).tally_combine())
 
 
 # TODO what was this for?

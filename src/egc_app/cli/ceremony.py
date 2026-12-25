@@ -15,7 +15,9 @@ def ceremony() -> None:
 
 @ceremony.command(roles=['admin'])
 @multi_load('ceremony', eg.CeremonyDetails, ['json'])
+@click.pass_context
 def create(
+    ctx,
     ceremony: eg.CeremonyDetails,
 ):
     """Announce key ceremony details.
@@ -24,35 +26,40 @@ def create(
     The json input is mainly for scripted testing; later there should be
     explicit inline options for each part of the config.
     """
-    asyncio.run(Client().ceremony_create(ceremony=ceremony))
+    asyncio.run(Client(port=ctx.obj['port']).ceremony_create(ceremony=ceremony))
 
 @ceremony.command()
-def show():
+@click.pass_context
+def show(ctx):
     """Print your current ceremony details as JSON.
     Use jq to access fields if needed.
     For example:
     MY_N_GUARDIANS=$(egc ceremony show | jq -r '.number_of_guardians')
     """
     # TODO encode/decode schema?
-    ceremony = asyncio.run(Client().ceremony())
+    ceremony = asyncio.run(Client(port=ctx.obj['port']).ceremony())
     click.echo(json.dumps(ceremony))
 
 @ceremony.command(roles=['guardian'])
-def round1():
+@click.pass_context
+def round1(ctx):
     "Ceremony round 1: generate a guardian keypair and post the pubkey."
-    asyncio.run(Client().ceremony_round1())
+    asyncio.run(Client(port=ctx.obj['port']).ceremony_round1())
 
 @ceremony.command(roles=['guardian'])
-def round2():
+@click.pass_context
+def round2(ctx):
     "Ceremony round 2: secret share private key."
-    asyncio.run(Client().ceremony_round2())
+    asyncio.run(Client(port=ctx.obj['port']).ceremony_round2())
 
 @ceremony.command(roles=['guardian'])
-def round3():
+@click.pass_context
+def round3(ctx):
     "Ceremony round 3: confirm backups."
-    asyncio.run(Client().ceremony_round3())
+    asyncio.run(Client(port=ctx.obj['port']).ceremony_round3())
 
 @ceremony.command(roles=['admin'])
-def finalize():
+@click.pass_context
+def finalize(ctx):
     "Finalize ceremony: publish joint key."
-    asyncio.run(Client().ceremony_finalize())
+    asyncio.run(Client(port=ctx.obj['port']).ceremony_finalize())
