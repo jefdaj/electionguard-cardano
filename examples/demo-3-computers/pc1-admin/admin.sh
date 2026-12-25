@@ -11,6 +11,8 @@ set -x
 
 REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
+export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
+
 # TODO rename to indicate it's for the ipfs addr hints
 # TODO fill this one in manually if possible, or leave blank to let ipfs code guess hints
 # This sometimes works as a fallback but may come up empty:
@@ -29,6 +31,9 @@ export EGC_SERVER_PORT=9000
 export EGC_WALLET_DIR="${REPO_ROOT}/keys"
 export EGC_WALLET_MODE='scripted'
 
+export N_SUBS=4
+export ADA_PER_SUB=20
+export ADMIN_ADA=$(( 100 + 5*N_SUBS + ADA_PER_SUB*N_SUBS ))
 
 ### util functions ###
 
@@ -95,6 +100,17 @@ start_server() {
   return 1
 }
 
+start_egc_server() {
+  # start server
+  # TODO private dir?
+  start_server $EGC_SERVER_PORT egc node run --private-dir . --port $EGC_SERVER_PORT
+}
+
+start_docker_deps() {
+  docker compose -f "$COMPOSE_FILE" up -d
+  sleep 5 # TODO remove?
+}
+
 
 ### functions to run on shutdown ###
 
@@ -140,135 +156,156 @@ on_exit() {
 }
 trap on_exit EXIT INT TERM
 
-egc_node_run() {
-  # start server
-  # TODO private dir?
-  start_server $EGC_SERVER_PORT egc node run --private-dir . --port $EGC_SERVER_PORT
-}
-
 
 ### election commands ###
 
-# create a wallet
-egc wallet create --description 'admin'
-
-# wait for cardano + ipfs to stabilize
-egc node await
-
-# This will be used for the number of qrcodes to expect later,
-# and right away to estimate admin ada. Also to wait for verifications.
-# TODO remove
-# N_SUBS=$(< config/n_subs.txt)
-N_SUBS=4
-
-# create an election using separate dev wallet as funder
-# TODO more realistic formula for ADA needed including n votes, guardians, etc
-ADA_PER_SUB=20
-ADMIN_ADA=$(( 100 + 5*N_SUBS + ADA_PER_SUB*N_SUBS ))
-egc election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
-egc election share --election-save-png election.png # TODO which dir?
-egc election share --election-show-qr
-
-# become the admin of the new election
-egc collateral await
-CH_STR=$(egc channel await --role admin)
-
-# Post ipfs peer_id + 8 addr hints on chain.
-# !!WARNING!! By default this will post your current home IP address on chain.
-# That should be fine for election officials, but may be surprising if you're
-# just checking out a demo to see how it works.
-egc ipfs post
-
-# first proper batch: post 2 records and advance phase
-egc manifest create --manifest-load-json config/manifest.json
-egc ceremony create --ceremony-load-json config/ceremony.json
-egc records list
-egc records post --advance-phase config_onboarding
-egc records await # should be immediate
-
-max_per_tx=4
-declare -A paths_posted
-n_posted=0
-
-# Reduce verboseness for this section
-set +x
-
-create_channels() {
-  # Create a batch of subchannels:
-  # - authorize publishers to post (add them to the admin STT)
-  # - send 20 ADA to each subchannel STT for tx fees
-  # - send 5 ADA to the publisher for collateral (automatic)
-  # If this is the last batch, also advance phase with --done-onboarding.
-  local -a batch=("$@")
-  local -a cmd=(timeout 900 egc channel create --subchannel-ada $ADA_PER_SUB)
-  for f in "${batch[@]}"; do
-    cmd+=(--request-load-png "$f")
-  done
-  (( n_posted + ${#batch[@]} >= N_SUBS )) && cmd+=(--done-onboarding)
-  set -x
-  "${cmd[@]}" || { echo "ERROR: command failed" >&2; exit 1; }
-  set +x
-  for f in "${batch[@]}"; do paths_posted["$f"]=1; done
-  (( n_posted += ${#batch[@]} ))
+create_election() {
+  # create an election using separate dev wallet as funder
+  # TODO more realistic formula for ADA needed including n votes, guardians, etc
+  egc election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
+  egc election share --election-save-png election.png # TODO which dir? TODO remove?
+  echo
+  # TODO print exact cli commands for cam and str
+  echo "subscribe to this election with:"
+  egc election share --election-show-qr
+  echo
 }
 
-# Create subchannels in batches of up to max_per_tx each,
-# using request qrcodes saved by the subchannel nodes.
-# TODO what's an actual safe max_per_tx on mainnet? or better size calculation
-# TODO print + scan
-while (( n_posted < N_SUBS )); do
-  # sleep 10
-  batch=()
-  for path in qrcodes/request-*.png; do
-    [[ -e "$path" ]] || continue
-    [[ -v paths_posted["$path"] ]] && continue
-    batch+=("$path")
-    if (( ${#batch[@]} >= max_per_tx )); then
-      create_channels "${batch[@]}"
-      batch=()
-      break
-    fi
+# TODO election_subscribe for the case where it was created before
+
+post_ceremony_details() {
+  # first proper batch: post 2 records and advance phase
+  # TODO late manifest if it works
+  # egc manifest create --manifest-load-json config/manifest.json
+  egc ceremony create --ceremony-load-json config/ceremony.json
+  # egc records list
+  egc records post --advance-phase config_onboarding
+  egc records await # should be immediate
+}
+
+add_subchannels() {
+  cmd=("egc channel create --subchannel-ada $ADA_PER_SUB")
+  for n in {1..$N_SUBS}: do
+    cmd+=("--request-scan-qr")
   done
-  if (( ${#batch[@]} > 0 )); then
-    create_channels "${batch[@]}"
-  fi
-done
+  cmd+=("--done-onboarding")
+  "${cmd[@]}"
+}
 
-# set -x
+main() {
+  start_docker_deps
+  start_egc_server
+  egc node status
 
-# Wait for phase to advance from onboarding -> ceremony round1.
-# Should be immediate after the last batch with --done-onboarding.
-# egc phase await --phase config_ceremony_round1
+  # create a wallet
+  egc wallet create --description 'admin'
 
-# Wait for guardians to complete the key ceremony,
-# then publish joint key and advance phase.
-# egc phase await --phase config_ceremony_done
-# egc ceremony finalize
+  # wait for cardano + ipfs to stabilize
+  egc node await
+  egc node status
 
-# TODO allow for multiple devices here
-# await_file 'records/verified/1_config/4_devices/device_1.json'
+  create_election
+  # TODO or subscribe_to_election? resume_election?
 
-# egc election start
-# egc phase await --phase voting
+  # become the admin of the new election
+  egc collateral await # TODO remove?
+  CH_STR=$(egc channel await --role admin)
 
-# wait until all ballots have been finalized
-# await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
-# await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
-# timeout 900 egc records await
-# n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
-# await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
+  # Post ipfs peer_id + 8 addr hints on chain.
+  # !!WARNING!! By default this will post your current home IP address on chain.
+  # That should be fine for election officials, but may be surprising if you're
+  # just checking out a demo to see how it works.
+  egc ipfs post
 
-# officially end voting
-# egc phase advance --phase results_tally
+  post_ceremony_details
 
-# homomorphically combine cast ballots into a tally,
-# post it, and advance to decryption phase
-# egc tally create
-# egc records post --advance-phase results_decrypt_shares
+  add_subchannels
 
-# once guardians have posted shares:
-# combine them, post final decrypted versions, advance
-# egc phase await --phase results_decrypt_combine
-# egc tally   combine-shares
-# egc spoiled combine-shares
-# egc records post --all --advance-phase verify
+#   max_per_tx=4
+#   declare -A paths_posted
+#   n_posted=0
+#   # Reduce verboseness for this section
+#   set +x
+#
+#   create_channels() {
+#     # Create a batch of subchannels:
+#     # - authorize publishers to post (add them to the admin STT)
+#     # - send 20 ADA to each subchannel STT for tx fees
+#     # - send 5 ADA to the publisher for collateral (automatic)
+#     # If this is the last batch, also advance phase with --done-onboarding.
+#     local -a batch=("$@")
+#     local -a cmd=(timeout 900 egc channel create --subchannel-ada $ADA_PER_SUB)
+#     for f in "${batch[@]}"; do
+#       cmd+=(--request-load-png "$f")
+#     done
+#     (( n_posted + ${#batch[@]} >= N_SUBS )) && cmd+=(--done-onboarding)
+#     set -x
+#     "${cmd[@]}" || { echo "ERROR: command failed" >&2; exit 1; }
+#     set +x
+#     for f in "${batch[@]}"; do paths_posted["$f"]=1; done
+#     (( n_posted += ${#batch[@]} ))
+#   }
+#
+#   # Create subchannels in batches of up to max_per_tx each,
+#   # using request qrcodes saved by the subchannel nodes.
+#   # TODO what's an actual safe max_per_tx on mainnet? or better size calculation
+#   # TODO print + scan
+#   while (( n_posted < N_SUBS )); do
+#     # sleep 10
+#     batch=()
+#     for path in qrcodes/request-*.png; do
+#       [[ -e "$path" ]] || continue
+#       [[ -v paths_posted["$path"] ]] && continue
+#       batch+=("$path")
+#       if (( ${#batch[@]} >= max_per_tx )); then
+#         create_channels "${batch[@]}"
+#         batch=()
+#         break
+#       fi
+#     done
+#     if (( ${#batch[@]} > 0 )); then
+#       create_channels "${batch[@]}"
+#     fi
+#   done
+#
+#   set -x
+
+  # Wait for phase to advance from onboarding -> ceremony round1.
+  # Should be immediate after the last batch with --done-onboarding.
+  # egc phase await --phase config_ceremony_round1
+
+  # Wait for guardians to complete the key ceremony,
+  # then publish joint key and advance phase.
+  # egc phase await --phase config_ceremony_done
+  # egc ceremony finalize
+
+  # TODO allow for multiple devices here
+  # await_file 'records/verified/1_config/4_devices/device_1.json'
+
+  # egc election start
+  # egc phase await --phase voting
+
+  # wait until all ballots have been finalized
+  # await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
+  # await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
+  # timeout 900 egc records await
+  # n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
+  # await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
+
+  # officially end voting
+  # egc phase advance --phase results_tally
+
+  # homomorphically combine cast ballots into a tally,
+  # post it, and advance to decryption phase
+  # egc tally create
+  # egc records post --advance-phase results_decrypt_shares
+
+  # once guardians have posted shares:
+  # combine them, post final decrypted versions, advance
+  # egc phase await --phase results_decrypt_combine
+  # egc tally   combine-shares
+  # egc spoiled combine-shares
+  # egc records post --all --advance-phase verify
+}
+
+main
