@@ -14,11 +14,13 @@ def node() -> None:
 @click.option("--host", default="0.0.0.0") # TODO EGC_SERVER_HOST on root cli group?
 @click.option("--dev-mode", is_flag=True, default=False)
 @click.option("--private-dir", type=click.STRING, required=True) # TODO click.PATH?
-def run(host, dev_mode, private_dir):
+@click.pass_context
+def run(ctx, host, dev_mode, private_dir):
     "Run the EGC node (API server)."
-    port = ctx.obj['port']
-    # print(locals())
-    run_server(**locals())
+    kwargs = locals()
+    kwargs['port'] = ctx.obj['port']
+    del kwargs['ctx']
+    run_server(**kwargs)
 
 # TODO pick: egc node config (here)? or egc config node?
 # @node.command()

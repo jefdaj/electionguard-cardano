@@ -1,9 +1,10 @@
 ### shared settings ###
 
 # adjust to use the nix build binary or whatever
-uv_egc() {
-  uv run egc $@
-}
+# $EGC() {
+#   uv run egc $@
+# }
+export EGC='uv run egc'
 
 
 ### shared util functions ###
@@ -37,16 +38,16 @@ start_server() {
   fi
 
   if command -v setsid >/dev/null 2>&1; then
-    nohup setsid "$@" </dev/null >>"$log" 2>&1 &
+    nohup setsid $@ </dev/null >>"$log" 2>&1 &
   else
-    nohup "$@" </dev/null >>"$log" 2>&1 &
+    nohup $@ </dev/null >>"$log" 2>&1 &
   fi
   local pid=$!
   disown "$pid" 2>/dev/null || true
 
   # Wait until the port answers, or the process dies, or we time out (~10s).
   for i in {1..3}; do
-    uv_egc node status 2>/dev/null && return 0 || true
+    $EGC node status 2>/dev/null && return 0 || true
   done
   echo "timed out waiting for egc node on port $EGC_SERVER_PORT" >&2
   return 1
@@ -54,5 +55,5 @@ start_server() {
 
 resume_election() {
   qr="$1"
-  uv_egc election subscribe --election-load-png "$qr"
+  $EGC election subscribe --election-load-png "$qr"
 }

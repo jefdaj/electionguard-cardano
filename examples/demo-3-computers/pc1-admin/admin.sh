@@ -87,7 +87,7 @@ start_egc_server() {
   # start server
   # TODO private dir?
   start_server $EGC_SERVER_PORT \
-    uv_egc node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
+    uv_egc --server-port $EGC_SERVER_PORT node run --private-dir "$NODE_PRIVATE_DIR"
 }
 
 start_docker_deps() {
