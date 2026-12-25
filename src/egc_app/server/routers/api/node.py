@@ -1,4 +1,6 @@
 import json
+import os
+import signal
 from fastapi import APIRouter, Depends
 from egc.core.ogmios import ogmios_health, ogmios_wait_until_synced
 from egc_app.schemas.node import NodeStatusOut
@@ -31,3 +33,11 @@ async def await_(state=Depends(get_state)):
     await state.node.ipfs.wait_until_stable()
     await ogmios_wait_until_synced()
     return
+
+
+@router.post("/stop")
+async def stop():
+    # if x_admin_token != os.environ.get("ADMIN_TOKEN"):
+    #     raise HTTPException(status_code=403, detail="Forbidden")
+    os.kill(os.getpid(), signal.SIGTERM)
+    return {"message": "Server is shutting down"}

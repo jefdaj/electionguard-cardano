@@ -56,6 +56,11 @@ class Client:
         resp = await self._c.get("/node/status")
         return handle_http_errors(resp).json()
 
+    async def node_stop(self):
+        resp = await self._c.post("/node/stop")
+        resp = handle_http_errors(resp)
+        return resp.json()
+
     async def node_await(self):
         # TODO what's a good timeout here?
         # (the await call on the server will time out after 180 so far)

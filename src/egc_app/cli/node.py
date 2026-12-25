@@ -47,4 +47,5 @@ def await_():
 @node.command()
 def stop():
     "Stop the node gracefully."
-    raise NotImplementedError
+    resp = asyncio.run(Client().node_stop())
+    click.echo(resp.message)
