@@ -1,4 +1,10 @@
-### util functions ###
+### shared settings ###
+
+# adjust to use the nix build binary or whatever
+export EGC='uv run egc'
+
+
+### shared util functions ###
 
 await_file() {
   timeout 900 bash \
@@ -42,4 +48,9 @@ start_server() {
   done
   echo "timed out waiting for egc node on port $EGC_PORT" >&2
   return 1
+}
+
+resume_election() {
+  qr="$1"
+  $EGC election subscribe --election-load-png "$qr"
 }

@@ -84,7 +84,7 @@ trap on_exit EXIT INT TERM
 
 ### election commands ###
 
-source "${REPO_ROOT}/examples/utils.sh"
+source "${REPO_ROOT}/examples/shared.sh"
 
 start_egc_server() {
   # start server
@@ -121,7 +121,7 @@ create_election() {
 create_or_subscribe_to_election() {
   qr="${NODE_PRIVATE_DIR}/election.png"
   if [[ -f "$qr" ]]; then
-    $EGC election subscribe --election-load-png "$qr"
+    subscribe_to_election "$qr"
   else
     create_election
   fi
