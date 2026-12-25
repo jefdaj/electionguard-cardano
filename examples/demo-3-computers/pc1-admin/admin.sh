@@ -12,7 +12,7 @@ set -x
 REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# TODO add back next run: cd "$NODE_PRIVATE_DIR"
+cd "$NODE_PRIVATE_DIR"
 
 export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
 
@@ -162,17 +162,34 @@ trap on_exit EXIT INT TERM
 
 ### election commands ###
 
+create_or_load_wallet() {
+  sk="${NODE_PRIVATE_DIR}/wallet.sk"
+  if [[ -f "$sk" ]]; then
+    egc wallet load --wallet-load-json "$sk"
+  else
+    egc wallet create --description "$EGC_NODE_NAME"
+  fi
+}
+
 create_election() {
   # create an election using separate dev wallet as funder
   # TODO more realistic formula for ADA needed including n votes, guardians, etc
   egc election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
-  egc election share --election-save-png election.png # TODO which dir? TODO remove?
+  qr="${NODE_PRIVATE_DIR}/election.png"
+  egc election share --election-save-png "$qr"
   # TODO print exact cli commands for cam and str
   echo "subscribe to this election with:"
   egc election share --election-show-qr
 }
 
-# TODO election_subscribe for the case where it was created before
+create_or_subscribe_to_election() {
+  qr="${NODE_PRIVATE_DIR}/election.png"
+  if [[ -f "$qr" ]]; then
+    egc election subscribe --election-load-png "$qr"
+  else
+    create_election
+  fi
+}
 
 post_ceremony_details() {
   # first proper batch: post 2 records and advance phase
@@ -196,22 +213,13 @@ add_subchannels() {
 }
 
 main() {
-  # start_docker_deps
-  # start_egc_server
-
-  # create a wallet
-  # TODO wallet dir
-  # egc wallet create --description 'admin'
-
-  # wait for cardano + ipfs to stabilize
-  egc node await
+  start_docker_deps
+  start_egc_server
+  create_or_load_wallet
+  egc node await # wait for cardano + ipfs to stabilize
   egc node status
-
-  # create_election
-  # TODO or subscribe_to_election? resume_election?
-
-  # become the admin of the new election
-  egc collateral await # TODO remove?
+  create_or_subscribe_to_election
+  egc collateral await
   CH_STR=$(egc channel await --role admin)
 
   # Post ipfs peer_id + 8 addr hints on chain.
