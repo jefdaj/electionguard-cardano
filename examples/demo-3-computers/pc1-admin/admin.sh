@@ -26,7 +26,7 @@ export EGC_NODE_NAME='admin'
 export EGC_NODE_ROLE='admin'
 export EGC_NODE_INDEX=1
 export EGC_CARDANO_DIR="${REPO_ROOT}/cardano"
-export EGC_DOCKER_IMAGE='electionguard-cardano:0.7.0'
+export EGC_DOCKER_IMAGE='electionguard-cardano:0.7.0' # TODO remove?
 export EGC_NETWORK_MODE='preview'
 export EGC_PLUTUS_DIR='/nix/store/x374g7p9amhcl7bx5clcxpg3bz2hih2d-egc-plutus-blueprints-0.7.0'
 export EGC_PLUTUS_MODE='burntesttokens-compact'
@@ -50,16 +50,6 @@ await_n_files() {
   timeout 900 bash \
     -c 'until (( $(compgen -G "$2" | wc -l) >= $1 )); do sleep 1; done' \
     _ "$1" "$2"
-}
-
-pause_for_dev_work() {
-  set +x
-  touch pause.txt
-  echo "delete pause.txt to resume script"
-  while sleep 3; do
-    [[ -e pause.txt ]] || break
-  done
-  set -x
 }
 
 # Returns 0 if something is accepting connections on the port.
@@ -87,26 +77,28 @@ start_server() {
   disown "$pid" 2>/dev/null || true
 
   # Wait until the port answers, or the process dies, or we time out (~10s).
-  local i
-  for i in {1..50}; do
-    if port_in_use "$port"; then
-      echo "server started on port $port (pid $pid)"
-      return 0
-    fi
-    if ! kill -0 "$pid" 2>/dev/null; then
-      echo "server exited early, see $log" >&2
-      return 1
-    fi
-    sleep 0.2
-  done
-  echo "timed out waiting for port $port, see $log" >&2
-  return 1
+  # TODO use egc node status here? remove?
+  # local i
+  # for i in {1..50}; do
+  #   if port_in_use "$port"; then
+  #     echo "server started on port $port (pid $pid)"
+  #     return 0
+  #   fi
+  #   if ! kill -0 "$pid" 2>/dev/null; then
+  #     echo "server exited early, see $log" >&2
+  #     return 1
+  #   fi
+  #   sleep 0.2
+  # done
+  # echo "timed out waiting for port $port, see $log" >&2
+  # return 1
 }
 
 start_egc_server() {
   # start server
   # TODO private dir?
-  start_server $EGC_SERVER_PORT egc node run --private-dir . --port $EGC_SERVER_PORT
+  start_server $EGC_SERVER_PORT \
+    egc node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
 }
 
 start_docker_deps() {
@@ -145,7 +137,6 @@ export -f report
 on_exit() {
   local return_code=$?
   trap - EXIT INT TERM
-  pause_for_dev_work
   summary
   set +e
   cleanup & local cleanup_pid=$!
@@ -229,57 +220,7 @@ main() {
   # egc ipfs post
 
   # post_ceremony_details
-
   add_subchannels
-
-#   max_per_tx=4
-#   declare -A paths_posted
-#   n_posted=0
-#   # Reduce verboseness for this section
-#   set +x
-#
-#   create_channels() {
-#     # Create a batch of subchannels:
-#     # - authorize publishers to post (add them to the admin STT)
-#     # - send 20 ADA to each subchannel STT for tx fees
-#     # - send 5 ADA to the publisher for collateral (automatic)
-#     # If this is the last batch, also advance phase with --done-onboarding.
-#     local -a batch=("$@")
-#     local -a cmd=(timeout 900 egc channel create --subchannel-ada $ADA_PER_SUB)
-#     for f in "${batch[@]}"; do
-#       cmd+=(--request-load-png "$f")
-#     done
-#     (( n_posted + ${#batch[@]} >= N_SUBS )) && cmd+=(--done-onboarding)
-#     set -x
-#     "${cmd[@]}" || { echo "ERROR: command failed" >&2; exit 1; }
-#     set +x
-#     for f in "${batch[@]}"; do paths_posted["$f"]=1; done
-#     (( n_posted += ${#batch[@]} ))
-#   }
-#
-#   # Create subchannels in batches of up to max_per_tx each,
-#   # using request qrcodes saved by the subchannel nodes.
-#   # TODO what's an actual safe max_per_tx on mainnet? or better size calculation
-#   # TODO print + scan
-#   while (( n_posted < N_SUBS )); do
-#     # sleep 10
-#     batch=()
-#     for path in qrcodes/request-*.png; do
-#       [[ -e "$path" ]] || continue
-#       [[ -v paths_posted["$path"] ]] && continue
-#       batch+=("$path")
-#       if (( ${#batch[@]} >= max_per_tx )); then
-#         create_channels "${batch[@]}"
-#         batch=()
-#         break
-#       fi
-#     done
-#     if (( ${#batch[@]} > 0 )); then
-#       create_channels "${batch[@]}"
-#     fi
-#   done
-#
-#   set -x
 
   # Wait for phase to advance from onboarding -> ceremony round1.
   # Should be immediate after the last batch with --done-onboarding.
