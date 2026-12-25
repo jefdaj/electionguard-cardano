@@ -221,11 +221,14 @@ def scan_qrcode(decode_cls=None, video_device=0, timeout=0, frame_skip=5,
                 results = pyzbar.decode(gray, symbols=[ZBarSymbol.QRCODE])
                 if results:
                     qr_str = results[0].data.decode()
+                    LOG.debug(f'qr_str: {qr_str}')
                     if debug_path:
                         cv2.imwrite(str(debug_path / f"latest.png"), gray)
                         LOG.debug(f"decoded at frame {i}: {qr_str[:80]}")
                     if decode_cls is None:
-                        return qr_str
-                    return decode_qr_str(qr_str, decode_cls)
+                        decoded = qr_str
+                    decoded =  decode_qr_str(qr_str, decode_cls)
+                    LOG.debug(f'decoded: {decoded}')
+                    return decoded
     finally:
         cap.release()

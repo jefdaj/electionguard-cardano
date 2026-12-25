@@ -52,10 +52,14 @@ def request(role: str, request: MultiIOArg):
     multi_save(request, data, exist_ok=False)
 
 @channel.command(roles=['admin'])
-@multi_load_many("request", schemas.ChannelRequestOut, ["png", "txt", "json"]) # TODO also cam?
+@multi_load_many("request", schemas.ChannelRequestOut, ["cam", "png", "txt", "json"])
 @click.option('--subchannel-ada', type=click.INT, default=20)
 @click.option('--done-onboarding', is_flag=True, default=False)
 def create(request: list[MultiIOArg], subchannel_ada: int, done_onboarding: bool):
+    # TODO dedup request list in case same qrcode gets scanned twice
+    LOG.debug(f'request list: {request}')
+    request = list(dict.fromkeys(request)) # TODO will this work?
+    LOG.debug(f'request list deduped: {request}')
     asyncio.run(Client().channel_create(
         requests        = request, # singular above so each cli arg comes out right
         subchannel_ada  = subchannel_ada,

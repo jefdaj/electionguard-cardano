@@ -1,23 +1,48 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-export EGC_NODE_NAME=admin
-export EGC_NODE_ROLE=admin
-export EGC_NODE_INDEX=1
-
-# makes it easier to load and save files
 # cd /data
+# PS4='+ admin $(date "+%H:%M:%S") '
+
+set -Eeuo pipefail
+set -x
+
+
+### env var setup ###
+
+REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+
+# TODO rename to indicate it's for the ipfs addr hints
+# TODO fill this one in manually if possible, or leave blank to let ipfs code guess hints
+# This sometimes works as a fallback but may come up empty:
+# export EGC_HOST_IP="$(curl -s https://api.ipify.org)"
+export EGC_HOST_IP=""
+
+export EGC_NODE_NAME='admin'
+export EGC_NODE_ROLE='admin'
+export EGC_NODE_INDEX=1
+export EGC_CARDANO_DIR="${REPO_ROOT}/cardano"
+export EGC_DOCKER_IMAGE='electionguard-cardano:0.7.0'
+export EGC_NETWORK_MODE='preview'
+export EGC_PLUTUS_DIR='/nix/store/x374g7p9amhcl7bx5clcxpg3bz2hih2d-egc-plutus-blueprints-0.7.0'
+export EGC_PLUTUS_MODE='burntesttokens-compact'
+export EGC_SERVER_PORT=9000
+export EGC_WALLET_DIR="${REPO_ROOT}/keys"
+export EGC_WALLET_MODE='scripted'
+
+
+### util functions ###
 
 await_file() {
-  timeout 900 bash -c 'until [ -e "$1" ]; do sleep 1; done' _ "$1"
+  timeout 900 bash \
+    -c 'until [ -e "$1" ]; do sleep 1; done' \
+    _ "$1"
 }
 
 await_n_files() {
-  timeout 900 bash -c 'until (( $(compgen -G "$2" | wc -l) >= $1 )); do sleep 1; done' _ "$1" "$2"
+  timeout 900 bash \
+    -c 'until (( $(compgen -G "$2" | wc -l) >= $1 )); do sleep 1; done' \
+    _ "$1" "$2"
 }
-
-set -Eeuo pipefail
-PS4='+ admin $(date "+%H:%M:%S") '
-set -x
 
 pause_for_dev_work() {
   set +x
@@ -29,22 +54,69 @@ pause_for_dev_work() {
   set -x
 }
 
+# Returns 0 if something is accepting connections on the port.
+port_in_use() {
+  local port=$1
+  (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null
+}
+
+# Usage: start_server PORT COMMAND [ARGS...]
+start_server() {
+  local port=$1; shift
+  local log="${LOG_FILE:-/tmp/server-$port.log}"
+
+  if port_in_use "$port"; then
+    echo "port $port already in use, not starting" >&2
+    return 0
+  fi
+
+  if command -v setsid >/dev/null 2>&1; then
+    nohup setsid "$@" </dev/null >>"$log" 2>&1 &
+  else
+    nohup "$@" </dev/null >>"$log" 2>&1 &
+  fi
+  local pid=$!
+  disown "$pid" 2>/dev/null || true
+
+  # Wait until the port answers, or the process dies, or we time out (~10s).
+  local i
+  for i in {1..50}; do
+    if port_in_use "$port"; then
+      echo "server started on port $port (pid $pid)"
+      return 0
+    fi
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "server exited early, see $log" >&2
+      return 1
+    fi
+    sleep 0.2
+  done
+  echo "timed out waiting for port $port, see $log" >&2
+  return 1
+}
+
+
+### functions to run on shutdown ###
+
 summary() {
+echo "summary here"
 # post final summary (not more important than the others, just last)
-timeout 300 egc records await
-egc summary post
+# timeout 300 egc records await
+# egc summary post
 }
 
 cleanup() {
-egc election burntesttokens
-egc collateral return
-egc records await
+echo "cleanup here"
+# egc election burntesttokens
+# egc collateral return
+# egc records await
 }
 
 report() {
-egc election events
-timeout 300 egc records await
-find . -type f | sort
+echo "report here"
+# egc election events
+# timeout 300 egc records await
+# find . -type f | sort
 }
 
 # run cleanup + report before exiting
@@ -68,6 +140,15 @@ on_exit() {
 }
 trap on_exit EXIT INT TERM
 
+egc_node_run() {
+  # start server
+  # TODO private dir?
+  start_server $EGC_SERVER_PORT egc node run --private-dir . --port $EGC_SERVER_PORT
+}
+
+
+### election commands ###
+
 # create a wallet
 egc wallet create --description 'admin'
 
@@ -77,14 +158,16 @@ egc node await
 # This will be used for the number of qrcodes to expect later,
 # and right away to estimate admin ada. Also to wait for verifications.
 # TODO remove
-N_SUBS=$(< config/n_subs.txt)
+# N_SUBS=$(< config/n_subs.txt)
+N_SUBS=4
 
 # create an election using separate dev wallet as funder
 # TODO more realistic formula for ADA needed including n votes, guardians, etc
 ADA_PER_SUB=20
 ADMIN_ADA=$(( 100 + 5*N_SUBS + ADA_PER_SUB*N_SUBS ))
-egc election create --funder-load-json ../../keys/dev.sk --admin-ada $ADMIN_ADA
-egc election share --election-save-png qrcodes/election.png # TODO print + scan
+egc election create --funder-load-json "${EGC_WALLET_DIR}/dev.sk" --admin-ada $ADMIN_ADA
+egc election share --election-save-png election.png # TODO which dir?
+egc election share --election-show-qr
 
 # become the admin of the new election
 egc collateral await
@@ -151,41 +234,41 @@ while (( n_posted < N_SUBS )); do
   fi
 done
 
-set -x
+# set -x
 
 # Wait for phase to advance from onboarding -> ceremony round1.
 # Should be immediate after the last batch with --done-onboarding.
-egc phase await --phase config_ceremony_round1
+# egc phase await --phase config_ceremony_round1
 
 # Wait for guardians to complete the key ceremony,
 # then publish joint key and advance phase.
-egc phase await --phase config_ceremony_done
-egc ceremony finalize
+# egc phase await --phase config_ceremony_done
+# egc ceremony finalize
 
 # TODO allow for multiple devices here
-await_file 'records/verified/1_config/4_devices/device_1.json'
+# await_file 'records/verified/1_config/4_devices/device_1.json'
 
-egc election start
-egc phase await --phase voting
+# egc election start
+# egc phase await --phase voting
 
 # wait until all ballots have been finalized
-await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
-await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
-timeout 900 egc records await
-n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
-await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
+# await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
+# await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
+# timeout 900 egc records await
+# n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
+# await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
 
 # officially end voting
-egc phase advance --phase results_tally
+# egc phase advance --phase results_tally
 
 # homomorphically combine cast ballots into a tally,
 # post it, and advance to decryption phase
-egc tally create
-egc records post --advance-phase results_decrypt_shares
+# egc tally create
+# egc records post --advance-phase results_decrypt_shares
 
 # once guardians have posted shares:
 # combine them, post final decrypted versions, advance
-egc phase await --phase results_decrypt_combine
-egc tally   combine-shares
-egc spoiled combine-shares
-egc records post --all --advance-phase verify
+# egc phase await --phase results_decrypt_combine
+# egc tally   combine-shares
+# egc spoiled combine-shares
+# egc records post --all --advance-phase verify
