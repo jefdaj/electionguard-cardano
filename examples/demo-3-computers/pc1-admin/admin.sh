@@ -196,6 +196,8 @@ add_subchannels() {
 }
 
 main() {
+
+  # idempotent section ok to run when resuming an election:
   start_docker_deps
   start_egc_server
   create_or_load_wallet
@@ -209,12 +211,12 @@ main() {
   # !!WARNING!! By default this will post your current home IP address on chain.
   # That should be fine for election officials, but may be surprising if you're
   # just checking out a demo to see how it works.
-  $EGC ipfs post
+  # $EGC ipfs post
 
-  post_ceremony_details
+  # post_ceremony_details
 
   # TODO next, ....
-  # add_subchannels
+  add_subchannels
 
   # Wait for phase to advance from onboarding -> ceremony round1.
   # Should be immediate after the last batch with --done-onboarding.
