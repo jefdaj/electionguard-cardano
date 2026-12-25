@@ -26,7 +26,7 @@ def run(ctx, host, dev_mode, private_dir):
 # @node.command()
 # def config():
 #     "Get the current node config."
-#     resp = asyncio.run(Client(ctx.obj[port]).config())
+#     resp = asyncio.run(Client(ctx.obj['port']).config())
 #     click.echo(json.dumps(resp, indent=2))
 
 @node.command()

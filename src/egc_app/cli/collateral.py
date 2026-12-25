@@ -15,10 +15,10 @@ def create():
 @collateral.command(name='await') # TODO roles?
 @click.pass_context
 def await_(ctx):
-    asyncio.run(Client(ctx.obj[port]).collateral_await())
+    asyncio.run(Client(ctx.obj['port']).collateral_await())
 
 @collateral.command(name='return') # TODO roles?
 @click.option('--return-addr', type=click.STRING, required=False)
 @click.pass_context
 def return_(ctx, return_addr: Optional[str]):
-    asyncio.run(Client(ctx.obj[port]).collateral_return(return_addr=return_addr))
+    asyncio.run(Client(ctx.obj['port']).collateral_return(return_addr=return_addr))

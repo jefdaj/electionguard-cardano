@@ -28,7 +28,7 @@ def get_cli_config(cfg_path):
 
 def get_node_config():
     try:
-        return asyncio.run(Client(ctx.obj[port]).config())
+        return asyncio.run(Client(ctx.obj['port']).config())
     except:
         return {}
 

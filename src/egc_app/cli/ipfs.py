@@ -21,7 +21,7 @@ def show(ctx):
     election state) as JSON, as well as your own node info. Use jq to access
     fields if needed.
     """
-    cfg = asyncio.run(Client(ctx.obj[port]).ipfs_show())
+    cfg = asyncio.run(Client(ctx.obj['port']).ipfs_show())
     click.echo(json.dumps(cfg))
 
 @ipfs.command(roles=['admin', 'guardian', 'device', 'verifier'])
@@ -37,7 +37,7 @@ def post(ctx, explicit_hints: list[str], n_global_hints: int, n_local_hints: int
     n_total = len(explicit_hints) + n_global_hints + n_local_hints
     if n_total > 8:
         raise Exception('Max 8 hints allowed by contract')
-    asyncio.run(Client(ctx.obj[port]).ipfs_post(
+    asyncio.run(Client(ctx.obj['port']).ipfs_post(
         explicit_hints = explicit_hints,
         n_global_hints = n_global_hints,
         n_local_hints = n_local_hints,

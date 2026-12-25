@@ -28,7 +28,7 @@ def show(ctx):
 
     # TODO error if no election subscribed
 
-    data = asyncio.run(Client(ctx.obj[port]).manifest_show())
+    data = asyncio.run(Client(ctx.obj['port']).manifest_show())
     LOG.debug(f'data: {data}')
 
     for contest in data.manifest.contests:
@@ -55,4 +55,4 @@ def create(ctx, manifest: EgcManifest):
         2. referendum (yes/no)
     '''
     # click.echo(manifest)
-    asyncio.run(Client(ctx.obj[port]).manifest_create(manifest=manifest))
+    asyncio.run(Client(ctx.obj['port']).manifest_create(manifest=manifest))

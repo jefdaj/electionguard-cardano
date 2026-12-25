@@ -24,7 +24,7 @@ def show(ctx):
         MY_PORT=$(egc config show | jq -r '.node.port')
         MY_PRIV_DIR="$(egc config show | jq -r '.node.private_dir')"
     """
-    summary = asyncio.run(Client(ctx.obj[port]).summary_show())
+    summary = asyncio.run(Client(ctx.obj['port']).summary_show())
     click.echo(json.dumps(summary))
 
 
@@ -32,4 +32,4 @@ def show(ctx):
 @click.pass_context
 def post(ctx):
     "Create and post your current summary on chain."
-    asyncio.run(Client(ctx.obj[port]).summary_post())
+    asyncio.run(Client(ctx.obj['port']).summary_post())

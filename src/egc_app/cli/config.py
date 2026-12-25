@@ -19,7 +19,7 @@ def show(ctx):
         MY_PORT=$(egc config show | jq -r '.node.port')
         MY_PRIV_DIR="$(egc config show | jq -r '.node.private_dir')"
     """
-    cfg = asyncio.run(Client(ctx.obj[port]).config())
+    cfg = asyncio.run(Client(ctx.obj['port']).config())
     click.echo(json.dumps(cfg))
 
 @config.command()
@@ -27,7 +27,7 @@ def show(ctx):
 @click.pass_context
 def save(ctx, out_json):
     "Write your current config to JSON."
-    cfg = asyncio.run(Client(ctx.obj[port]).config())
+    cfg = asyncio.run(Client(ctx.obj['port']).config())
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
     click.echo(f"Saved config → {out_json}")
@@ -37,5 +37,5 @@ def save(ctx, out_json):
 @click.pass_context
 def role(ctx):
     "Print your current election role."
-    cfg = asyncio.run(Client(ctx.obj[port]).config())
+    cfg = asyncio.run(Client(ctx.obj['port']).config())
     click.echo(cfg['node']['role'])
