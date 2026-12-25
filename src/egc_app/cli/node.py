@@ -48,4 +48,4 @@ def await_():
 def stop():
     "Stop the node gracefully."
     resp = asyncio.run(Client().node_stop())
-    click.echo(resp.message)
+    click.echo(resp['message'])
