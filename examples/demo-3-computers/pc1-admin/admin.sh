@@ -79,21 +79,11 @@ start_server() {
   disown "$pid" 2>/dev/null || true
 
   # Wait until the port answers, or the process dies, or we time out (~10s).
-  # TODO use egc node status here? remove?
-  # local i
-  # for i in {1..50}; do
-  #   if port_in_use "$port"; then
-  #     echo "server started on port $port (pid $pid)"
-  #     return 0
-  #   fi
-  #   if ! kill -0 "$pid" 2>/dev/null; then
-  #     echo "server exited early, see $log" >&2
-  #     return 1
-  #   fi
-  #   sleep 0.2
-  # done
-  # echo "timed out waiting for port $port, see $log" >&2
-  # return 1
+  for i in {1..3}; do
+    $EGC node status 2>/dev/null && return 0 || true
+  done
+  echo "timed out waiting for egc node on port $EGC_PORT" >&2
+  return 1
 }
 
 start_egc_server() {
@@ -208,20 +198,22 @@ add_subchannels() {
 main() {
   start_docker_deps
   start_egc_server
-  # create_or_load_wallet
+  create_or_load_wallet
   $EGC node await # wait for cardano + ipfs to stabilize
   $EGC node status
-  # create_or_subscribe_to_election
-  # $EGC collateral await
-  # CH_STR=$($EGC channel await --role admin)
+  create_or_subscribe_to_election
+  $EGC collateral await
+  CH_STR=$($EGC channel await --role admin)
 
   # Post ipfs peer_id + 8 addr hints on chain.
   # !!WARNING!! By default this will post your current home IP address on chain.
   # That should be fine for election officials, but may be surprising if you're
   # just checking out a demo to see how it works.
-  # $EGC ipfs post
+  $EGC ipfs post
 
-  # post_ceremony_details
+  post_ceremony_details
+
+  # TODO next, ....
   # add_subchannels
 
   # Wait for phase to advance from onboarding -> ceremony round1.
