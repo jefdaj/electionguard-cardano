@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
 
-# cd /data
-# PS4='+ admin $(date "+%H:%M:%S") '
 
-set -Eeuo pipefail
-set -x
+### setup vars ###
 
 # adjust to use the nix build binary or whatever
 export EGC='uv run egc'
 
-### env var setup ###
-
-REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# TODO remove? should be set by nix develop
+# REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
-
-cd "$NODE_PRIVATE_DIR"
 
 export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
 
@@ -40,86 +34,31 @@ export N_SUBS=4
 export ADA_PER_SUB=20
 export ADMIN_ADA=$(( 100 + 5*N_SUBS + ADA_PER_SUB*N_SUBS ))
 
-### util functions ###
-
-await_file() {
-  timeout 900 bash \
-    -c 'until [ -e "$1" ]; do sleep 1; done' \
-    _ "$1"
-}
-
-await_n_files() {
-  timeout 900 bash \
-    -c 'until (( $(compgen -G "$2" | wc -l) >= $1 )); do sleep 1; done' \
-    _ "$1" "$2"
-}
-
-# Returns 0 if something is accepting connections on the port.
-port_in_use() {
-  local port=$1
-  (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null
-}
-
-# Usage: start_server PORT COMMAND [ARGS...]
-start_server() {
-  local port=$1; shift
-  local log="${LOG_FILE:-/tmp/server-$port.log}"
-
-  if port_in_use "$port"; then
-    echo "port $port already in use, not starting" >&2
-    return 0
-  fi
-
-  if command -v setsid >/dev/null 2>&1; then
-    nohup setsid "$@" </dev/null >>"$log" 2>&1 &
-  else
-    nohup "$@" </dev/null >>"$log" 2>&1 &
-  fi
-  local pid=$!
-  disown "$pid" 2>/dev/null || true
-
-  # Wait until the port answers, or the process dies, or we time out (~10s).
-  for i in {1..3}; do
-    $EGC node status 2>/dev/null && return 0 || true
-  done
-  echo "timed out waiting for egc node on port $EGC_PORT" >&2
-  return 1
-}
-
-start_egc_server() {
-  # start server
-  # TODO private dir?
-  start_server $EGC_SERVER_PORT \
-    $EGC node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
-}
-
-start_docker_deps() {
-  docker compose -f "$COMPOSE_FILE" up -d
-  # sleep 5 # TODO remove?
-}
+set -Eeuo pipefail
+# PS4='+ admin $(date "+%H:%M:%S") '
 
 
 ### functions to run on shutdown ###
 
 summary() {
-echo "summary here"
-# post final summary (not more important than the others, just last)
-# timeout 300 $EGC records await
-# $EGC summary post
+  echo "summary here"
+  # post final summary (not more important than the others, just last)
+  # timeout 300 $EGC records await
+  # $EGC summary post
 }
 
 cleanup() {
-echo "cleanup here"
-# $EGC election burntesttokens
-# $EGC collateral return
-# $EGC records await
+  echo "cleanup here"
+  # $EGC election burntesttokens
+  # $EGC collateral return
+  # $EGC records await
 }
 
 report() {
-echo "report here"
-# $EGC election events
-# timeout 300 $EGC records await
-# find . -type f | sort
+  echo "report here"
+  # $EGC election events
+  # timeout 300 $EGC records await
+  # find . -type f | sort
 }
 
 # run cleanup + report before exiting
@@ -144,6 +83,20 @@ trap on_exit EXIT INT TERM
 
 
 ### election commands ###
+
+source "${REPO_ROOT}/examples/utils.sh"
+
+start_egc_server() {
+  # start server
+  # TODO private dir?
+  start_server $EGC_SERVER_PORT \
+    $EGC node run --private-dir "$NODE_PRIVATE_DIR" --port $EGC_SERVER_PORT
+}
+
+start_docker_deps() {
+  docker compose -f "$COMPOSE_FILE" up -d
+  # sleep 5 # TODO remove?
+}
 
 create_or_load_wallet() {
   sk="${NODE_PRIVATE_DIR}/wallet.sk"
@@ -185,19 +138,21 @@ post_ceremony_details() {
 }
 
 add_subchannels() {
+  set +x
   echo "ready to scan $N_SUBS subchannel request codes..."
   cmd=($EGC channel create --subchannel-ada $ADA_PER_SUB)
-  # TODO why is N_SUBS not defined?
-  for n in {1..4}; do
+  for n in $(seq 1 $N_SUBS); do
     cmd+=(--request-scan-qr)
   done
   cmd+=(--done-onboarding)
+  set -x
   "${cmd[@]}"
 }
 
 main() {
 
   # idempotent section ok to run when resuming an election:
+  cd "$NODE_PRIVATE_DIR"
   start_docker_deps
   start_egc_server
   create_or_load_wallet
@@ -256,4 +211,5 @@ main() {
   # $EGC records post --all --advance-phase verify
 }
 
+set -x
 main
