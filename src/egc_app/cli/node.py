@@ -11,7 +11,7 @@ def node() -> None:
     "Start, stop, await, check status of your node."
 
 @node.command()
-@click.option("--host", default="0.0.0.0") # TODO EGC_SERVER_HOST on root cli group?
+@click.option("--host", default="127.0.0.1") # TODO EGC_SERVER_HOST on root cli group? 0.0.0.0?
 @click.option("--dev-mode", is_flag=True, default=False)
 @click.option("--private-dir", type=click.STRING, required=True) # TODO click.PATH?
 @click.pass_context

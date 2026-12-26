@@ -678,7 +678,7 @@ class ElectionNode:
             self.subscriber.stop()
             self.subscriber.join()
         LOG.debug('stopping verifier')
-        self.verifier.stop()
+        self.verifier.close()
         LOG.debug('stopping ipfs')
         self.ipfs.stop()
         LOG.info(f'Stopped {self.channel_str()} node.')

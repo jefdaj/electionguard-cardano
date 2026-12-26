@@ -4,6 +4,9 @@ from egc_app.server.logging import setup_logging
 from copy import deepcopy
 from pathlib import Path
 
+# TODO how long does this really take?
+SHUTDOWN_TIMEOUT_SEC = 60
+
 def run(dev_mode: bool, private_dir: str, **uvicorn_kwargs):
     # uvicorn's reload=True seems more trouble than it's worth...
     # if dev_mode:
@@ -54,7 +57,12 @@ def run(dev_mode: bool, private_dir: str, **uvicorn_kwargs):
     app_cfg['node'] = node_cfg
     app = create_app(app_cfg)
     # None prevents uvicorn from overriding my log settings
-    cfg = uvicorn.Config(app, log_config=None, **uvicorn_kwargs)
+    cfg = uvicorn.Config(
+        app,
+        log_config=None,
+        timeout_graceful_shutdown=SHUTDOWN_TIMEOUT_SEC,
+        **uvicorn_kwargs
+    )
     server = uvicorn.Server(cfg)
     server.run()
 
