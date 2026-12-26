@@ -69,7 +69,8 @@ class GuardianNode(VerifierNode):
         if self.guardian is not None:
             return
         if self.details is not None:
-            self.details = self.store.load_ceremony_details()
+            self._init_election_keys()
+            # self.details = self.store.load_ceremony_details()
         self.guardian = eg.Guardian(self.election_keys, self.details)
         LOG.debug(f'guardian: {self.guardian}')
 
@@ -112,6 +113,7 @@ class GuardianNode(VerifierNode):
     def ceremony_round2(self):
         "Round 2: create and share backups."
         LOG_CALL()
+        self._init_election_keys()
 
         guardian_pubkeys = self.store.load_all_guardian_pubkeys()
         LOG.debug(f'guardian_pubkeys: {guardian_pubkeys}')
@@ -142,6 +144,7 @@ class GuardianNode(VerifierNode):
     def ceremony_round3(self):
         "Round 3: confirm backups."
         LOG_CALL()
+        self._init_election_keys()
 
         # load backups sent to us by other guardians
         designated_backups = self.store.load_designated_guardian_backups(
@@ -196,7 +199,6 @@ class GuardianNode(VerifierNode):
     def spoiled_shares(self):
         "Create decryption shares for spoiled ballots."
         LOG_CALL()
-        self._init_build_election()
         self._init_guardian()
 
         ch_str = self.guardian_id()
