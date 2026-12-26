@@ -114,8 +114,6 @@ main() {
   $EGC node await # wait for cardano + ipfs to stabilize
   $EGC node status
   subscribe_or_resume_election
-  $EGC collateral await
-  CH_STR=$($EGC channel await --role admin)
 
   # Request a channel from admin via qrcode.
   echo "Scan and show QR to admin now:"
@@ -128,6 +126,7 @@ main() {
   # Wait to be authorized to post. Normally you wouldn't expect a particular
   # index here, but for the tests we want to make sure they line up with the
   # docker names etc.
+  $EGC collateral await
   CH_STR=$(egc channel await --role $EGC_NODE_ROLE)
 
   # No ipfs post here because this node shares ipfs with admin anyway.

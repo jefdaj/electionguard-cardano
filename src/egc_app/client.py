@@ -73,6 +73,8 @@ class Client:
         data = schemas.ElectionSubscribe(config=election_cfg)
         resp = await self._c.put('/election/subscribe', json=data.model_dump())
         handle_http_errors(resp)
+        # TODO return something reassuring that it worked
+        # TODO and play the ok sound?
 
     async def election_create(
             self,
