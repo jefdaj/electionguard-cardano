@@ -82,7 +82,7 @@ on_exit() {
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
   report
-  stop_server
+  stop_server_by_pids
   exit $return_code
 }
 trap on_exit EXIT INT TERM
@@ -178,10 +178,6 @@ main() {
   post_ceremony_details
 
   add_subchannels
-
-  # no! already done via --done-onboarding
-  # TODO contract should reject same phase, and so should python code?
-  # $EGC phase advance --phase config_ceremony_round1
 
   # Wait for guardians to complete the key ceremony,
   # then publish joint key and advance phase.

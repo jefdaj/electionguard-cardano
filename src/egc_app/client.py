@@ -11,6 +11,8 @@ from . import schemas
 EGC_SERVER_PORT = int(os.environ.get('EGC_SERVER_PORT', '9000'))
 # LOG.info(f'EGC_SERVER_PORT: {EGC_SERVER_PORT}')
 
+CLI_TIMEOUT_SEC = 60 * 60 # TODO what should these actually be?
+
 # TODO clean this up
 STATUS_MESSAGES = {
     404: ("Not found", 4),
@@ -30,8 +32,6 @@ def handle_http_errors(resp):
     err.exit_code = code
     raise err
 
-CLI_TIMEOUT_SEC = 60 * 60 # TODO what should these actually be?
-
 # TODO create this and put it in the ctx obj?
 class Client:
     def __init__(self, server_port: int = 9000, transport=None):
@@ -46,8 +46,9 @@ class Client:
     async def aclose(self):
         await self._c.aclose()
 
-    async def config(self):
-        resp = await self._c.get("/config")
+    async def config(self, timeout=10):
+        # TODO reasonable time to wait?
+        resp = await self._c.get("/config", timeout=timeout)
         return handle_http_errors(resp).json()
 
     async def device_announce(self):
@@ -55,7 +56,7 @@ class Client:
         handle_http_errors(resp)
 
     async def node_status(self):
-        resp = await self._c.get("/node/status")
+        resp = await self._c.get("/node/status", timeout=10)
         return handle_http_errors(resp).json()
 
     async def node_stop(self):

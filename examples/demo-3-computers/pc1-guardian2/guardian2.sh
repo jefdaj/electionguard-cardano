@@ -75,7 +75,7 @@ on_exit() {
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
   report
-  stop_server
+  stop_server_by_pids
   exit $return_code
 }
 trap on_exit EXIT INT TERM
