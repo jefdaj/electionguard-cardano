@@ -98,7 +98,7 @@ class GuardianNode(VerifierNode):
                 self.guardian_id(), self.sequence_order(), self.details.quorum
             )
             self.save_private_record(self.election_keys, 'election_keys')
-        LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
+        LOG.debug(f'election_keys: {self.election_keys}') # TODO don't print?
 
 
     def ceremony_round1(self):
