@@ -43,10 +43,10 @@ summary() {
 }
 
 cleanup() {
-  echo "cleanup here"
   # Send our 5 ADA collateral back to the funder addr.
   # This is good practice but can't be enforced on chain.
   # $EGC collateral return
+  $EGC node stop
 }
 
 report() {
@@ -81,10 +81,8 @@ trap on_exit EXIT INT TERM
 ### election commands ###
 
 start_egc_server() {
-  # start server
-  # TODO private dir?
   start_server $EGC_SERVER_PORT \
-    $EGC --server-port $EGC_SERVER_PORT node run --private-dir "$NODE_PRIVATE_DIR"
+    $EGC node run --private-dir "$NODE_PRIVATE_DIR"
 }
 
 create_or_load_wallet() {
@@ -147,7 +145,7 @@ main() {
 
   egc phase await --phase voting
 
-  # TODO draft device script before continuing here
+  echo "time to draft device script"
 
 # egc phase await --phase results_tally
 

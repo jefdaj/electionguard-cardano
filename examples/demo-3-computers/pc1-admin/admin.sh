@@ -14,8 +14,8 @@ export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
 # TODO rename to indicate it's for the ipfs addr hints
 # TODO fill this one in manually if possible, or leave blank to let ipfs code guess hints
 # This sometimes works as a fallback but may come up empty:
-# export EGC_HOST_IP="$(curl -s https://api.ipify.org)"
-export EGC_HOST_IP=""
+export EGC_HOST_IP="$(curl -s https://api.ipify.org)"
+# export EGC_HOST_IP=""
 
 export EGC_NODE_NAME='admin'
 export EGC_NODE_ROLE='admin'
@@ -47,10 +47,10 @@ summary() {
 }
 
 cleanup() {
-  echo "cleanup here"
   # $EGC election burntesttokens
   # $EGC collateral return
   # $EGC records await
+  $EGC node stop
 }
 
 report() {
@@ -84,10 +84,8 @@ trap on_exit EXIT INT TERM
 ### election commands ###
 
 start_egc_server() {
-  # start server
-  # TODO private dir?
   start_server $EGC_SERVER_PORT \
-    $EGC --server-port $EGC_SERVER_PORT node run --private-dir "$NODE_PRIVATE_DIR"
+    $EGC node run --private-dir "$NODE_PRIVATE_DIR"
 }
 
 start_docker_deps() {
@@ -170,7 +168,8 @@ main() {
 
   post_ceremony_details
 
-  # add_subchannels
+  add_subchannels
+
   $EGC phase advance --phase config_ceremony_round1
 
   # Wait for guardians to complete the key ceremony,
@@ -184,7 +183,7 @@ main() {
   $EGC election start
   $EGC phase await --phase voting
 
-  # TODO draft device script before continuing here
+  echo "time to draft device script"
 
   # wait until all ballots have been finalized
   # await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
