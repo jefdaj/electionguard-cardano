@@ -101,7 +101,9 @@ subscribe_or_resume_election() {
   if [[ -f "$qr" ]]; then
     resume_election "$qr"
   else
+    echo "Press ENTER when ready to scan election QR code."; read _dummy
     $EGC election subscribe --election-scan-qr
+    $EGC election share --election-save-png "$qr"
   fi
 }
 
@@ -115,10 +117,12 @@ main() {
   $EGC node status
   subscribe_or_resume_election
 
+  $EGC phase await --phase config_onboarding
+
   # Request a channel from admin via qrcode.
-  echo "Scan and show QR to admin now:"
   # TODO use --request-save-png instead if you want to automate it:
   # --request-save-png request-${EGC_NODE_NAME}.png \
+  echo "Scan and show QR to admin now:"
   $EGC channel request \
     --request-show-qr \
     --role $EGC_NODE_ROLE

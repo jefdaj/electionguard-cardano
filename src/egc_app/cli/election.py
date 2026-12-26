@@ -7,6 +7,9 @@ from egc_app.client import Client
 from egc_app import schemas
 from egc_app.cli.utils import *
 from egc import *
+import logging
+
+LOG = logging.getLogger(__name__)
 
 @click.group(cls=RoleAwareGroup)
 def election() -> None:
@@ -25,7 +28,10 @@ def subscribe(ctx, election: ElectionConfig):
 @click.pass_context
 def share(ctx, election: MultiIOArg):
     "Share info needed to subscribe to the election."
+    LOG.debug(f'ctx: {ctx}')
     # TODO what should the error be if no election config yet?
+    LOG.debug(f'ctx root: {ctx.find_root()}')
+    LOG.debug(f'ctx default_map: {ctx.find_root().default_map}')
     election_dict = ctx.find_root().default_map.get("election")
     election_config = ElectionConfig.from_dict(election_dict)
     multi_save(election, election_config, exist_ok=False)

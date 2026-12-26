@@ -26,7 +26,7 @@ def create(
     The json input is mainly for scripted testing; later there should be
     explicit inline options for each part of the config.
     """
-    asyncio.run(Client(port=ctx.obj['port']).ceremony_create(ceremony=ceremony))
+    asyncio.run(Client(ctx.obj['port']).ceremony_create(ceremony=ceremony))
 
 @ceremony.command()
 @click.pass_context
@@ -37,29 +37,29 @@ def show(ctx):
     MY_N_GUARDIANS=$(egc ceremony show | jq -r '.number_of_guardians')
     """
     # TODO encode/decode schema?
-    ceremony = asyncio.run(Client(port=ctx.obj['port']).ceremony())
+    ceremony = asyncio.run(Client(ctx.obj['port']).ceremony())
     click.echo(json.dumps(ceremony))
 
 @ceremony.command(roles=['guardian'])
 @click.pass_context
 def round1(ctx):
     "Ceremony round 1: generate a guardian keypair and post the pubkey."
-    asyncio.run(Client(port=ctx.obj['port']).ceremony_round1())
+    asyncio.run(Client(ctx.obj['port']).ceremony_round1())
 
 @ceremony.command(roles=['guardian'])
 @click.pass_context
 def round2(ctx):
     "Ceremony round 2: secret share private key."
-    asyncio.run(Client(port=ctx.obj['port']).ceremony_round2())
+    asyncio.run(Client(ctx.obj['port']).ceremony_round2())
 
 @ceremony.command(roles=['guardian'])
 @click.pass_context
 def round3(ctx):
     "Ceremony round 3: confirm backups."
-    asyncio.run(Client(port=ctx.obj['port']).ceremony_round3())
+    asyncio.run(Client(ctx.obj['port']).ceremony_round3())
 
 @ceremony.command(roles=['admin'])
 @click.pass_context
 def finalize(ctx):
     "Finalize ceremony: publish joint key."
-    asyncio.run(Client(port=ctx.obj['port']).ceremony_finalize())
+    asyncio.run(Client(ctx.obj['port']).ceremony_finalize())

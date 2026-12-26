@@ -116,6 +116,7 @@ create_election() {
 }
 
 create_or_resume_election() {
+  # TODO read context.json instead?
   qr="${NODE_PRIVATE_DIR}/election.png"
   if [[ -f "$qr" ]]; then
     resume_election "$qr"
@@ -136,7 +137,8 @@ post_ceremony_details() {
 
 add_subchannels() {
   set +x
-  echo "ready to scan $N_SUBS subchannel request codes..."
+  echo "Press ENTER when ready to scan 2 subchannel request codes."
+  read _dummy
   cmd=($EGC channel create --subchannel-ada $ADA_PER_SUB)
   # TODO seq to N_SUBS once all work
   for n in $(seq 1 2); do
@@ -164,21 +166,17 @@ main() {
   # !!WARNING!! By default this will post your current home IP address on chain.
   # That should be fine for election officials, but may be surprising if you're
   # just checking out a demo to see how it works.
-  # $EGC ipfs post
+  $EGC ipfs post
 
-  # post_ceremony_details
+  post_ceremony_details
 
-  # TODO next, ....
-  add_subchannels
-
-  # Wait for phase to advance from onboarding -> ceremony round1.
-  # Should be immediate after the last batch with --done-onboarding.
-  # $EGC phase await --phase config_ceremony_round1
+  # add_subchannels
+  $EGC phase advance --phase config_ceremony_round1
 
   # Wait for guardians to complete the key ceremony,
   # then publish joint key and advance phase.
-  # $EGC phase await --phase config_ceremony_done
-  # $EGC ceremony finalize
+  $EGC phase await --phase config_ceremony_done
+  $EGC ceremony finalize
 
   # TODO allow for multiple devices here
   # await_file 'records/verified/1_config/4_devices/device_1.json'

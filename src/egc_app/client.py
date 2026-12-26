@@ -34,7 +34,7 @@ CLI_TIMEOUT_SEC = 60 * 60 # TODO what should these actually be?
 
 # TODO create this and put it in the ctx obj?
 class Client:
-    def __init__(self, server_port: int, transport=None):
+    def __init__(self, server_port: int = 9000, transport=None):
         # transport lets you point at a unix socket or ASGI app in tests
         base_url=f"http://localhost:{server_port}/api"
         self._c = httpx.AsyncClient(

@@ -228,7 +228,8 @@ def scan_qrcode(decode_cls=None, video_device=0, timeout=0, frame_skip=5,
                     if decode_cls is None:
                         decoded = qr_str
                     decoded =  decode_qr_str(qr_str, decode_cls)
-                    LOG.debug(f'decoded: {decoded}')
+                    # LOG.debug(f'decoded: {decoded}')
+                    pprint(decoded)
                     return decoded
     finally:
         cap.release()
