@@ -64,9 +64,11 @@ export -f summary
 export -f report
 on_exit() {
   local return_code=$?
-  trap - EXIT INT TERM
+  # trap - EXIT INT TERM
+  trap '' INT TERM      # a second Ctrl-C shouldn't cut cleanup short
+  trap - EXIT
+  set +e                # a failed step must not abort the handler
   summary
-  set +e
   cleanup & local cleanup_pid=$!
   # long timeout to burn tokens, recover collateral, fetch files, etc
   (sleep 1200; kill -KILL "$cleanup_pid" 2>/dev/null) & local watchdog_pid=$!

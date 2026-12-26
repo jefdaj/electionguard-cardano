@@ -66,9 +66,11 @@ export -f summary
 export -f report
 on_exit() {
   local return_code=$?
-  trap - EXIT INT TERM
+  # trap - EXIT INT TERM
+  trap '' INT TERM      # a second Ctrl-C shouldn't cut cleanup short
+  trap - EXIT
+  set +e                # a failed step must not abort the handler
   summary
-  set +e
   cleanup & local cleanup_pid=$!
   # long timeout to burn tokens, recover collateral, fetch files, etc
   (sleep 1200; kill -KILL "$cleanup_pid" 2>/dev/null) & local watchdog_pid=$!
@@ -153,7 +155,8 @@ add_subchannels() {
 
 main() {
 
-  # idempotent section ok to run when resuming an election:
+  ### idempotent section ok to run when resuming an election ###
+
   cd "$NODE_PRIVATE_DIR"
   start_docker_deps
   start_egc_server
@@ -163,6 +166,8 @@ main() {
   create_or_resume_election
   $EGC collateral await
   CH_STR=$($EGC channel await --role admin)
+
+  ### comment these when resuming to avoid duplicate posts ###
 
   # Post ipfs peer_id + 8 addr hints on chain.
   # !!WARNING!! By default this will post your current home IP address on chain.
@@ -185,7 +190,7 @@ main() {
 
   echo "time to draft device script"
   # TODO allow for multiple devices here
-  await_file 'records/verified/1_config/4_devices/device_1.json'
+  # await_file 'records/verified/1_config/4_devices/device_1.json'
 
   echo "time to draft manifest repl/click command"
   $EGC manifest create --manifest-load-json config/manifest.json
