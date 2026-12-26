@@ -34,11 +34,13 @@ stop_server_by_pids() {
   fi
   kill -TERM $pids 2>/dev/null || true
   # Wait for the port to be released, up to 70s (a bit longer than the 60s graceful timeout)
-  echo "Waiting up to 60s for PID(s) $pids to exit gracefully..." >&2
+  echo "Waiting up to 70s for PID(s) $pids to exit gracefully..." >&2
+  set +x
   for _ in $(seq 70); do
     lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
     sleep 1
   done
+  set -x
   echo "PID(s) $pids didn't exit gracefully. Sending SIGKILL." >&2
   kill -KILL $pids 2>/dev/null || true
   sleep 1

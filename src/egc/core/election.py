@@ -62,6 +62,7 @@ class ElectionConfig:
 
     @classmethod
     def from_dict(cls, data: dict) -> Self:
+        LOG.debug(f'data: {pformat(data)}')
         return cls(
                 data['oneshot_hex'   ],
             int(data['network_magic' ]),
