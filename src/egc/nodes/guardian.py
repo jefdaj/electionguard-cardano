@@ -88,11 +88,17 @@ class GuardianNode(VerifierNode):
         # TODO prevent if it already exists
         self.details = self.store.load_ceremony_details() # TODO ok to set more than once?
         LOG.debug(f'details: {self.details}')
-        self.election_keys: egkc.ElectionKeyPair = egkc.generate_election_key_pair(
-            self.guardian_id(), self.sequence_order(), self.details.quorum
-        )
-        # LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
-        self.save_private_record(self.election_keys, 'election_keys')
+        fname = 'election_keys'
+        try:
+            self.election_keys = self.load_private_record(egkc.ElectionKeyPair, fname)
+            LOG.warning(f'loaded existing {fname}')
+        except:
+            LOG.warning('failed to load existing election_keys. generating new ones...')
+            self.election_keys: egkc.ElectionKeyPair = egkc.generate_election_key_pair(
+                self.guardian_id(), self.sequence_order(), self.details.quorum
+            )
+            self.save_private_record(self.election_keys, 'election_keys')
+        LOG.debug(f'election_keys: {election_keys}') # TODO don't print?
 
 
     def ceremony_round1(self):
