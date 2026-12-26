@@ -3,8 +3,6 @@
 
 ### setup vars ###
 
-source "${REPO_ROOT}/examples/shared.sh"
-
 # TODO remove? should be set by nix develop
 # REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -32,6 +30,12 @@ export EGC_WALLET_MODE='scripted'
 export N_SUBS=4
 export ADA_PER_SUB=20
 export ADMIN_ADA=$(( 100 + 5*N_SUBS + ADA_PER_SUB*N_SUBS ))
+
+# TODO will this always pick up the .venv python correctly?
+# seems to work as long as the `nix develop` shell hook includes `uv sync`:
+# export EGC='python -m egc_app.cli'
+export EGC="python -m egc_app.cli --server-port $EGC_SERVER_PORT"
+source "${REPO_ROOT}/examples/shared.sh"
 
 set -Eeuo pipefail
 # PS4='+ admin $(date "+%H:%M:%S") '
@@ -85,11 +89,6 @@ trap on_exit EXIT INT TERM
 
 
 ### election commands ###
-
-start_egc_server() {
-  start_server $EGC_SERVER_PORT \
-    $EGC node run --private-dir "$NODE_PRIVATE_DIR"
-}
 
 start_docker_deps() {
   docker compose -f "$COMPOSE_FILE" up -d
@@ -159,13 +158,14 @@ main() {
 
   cd "$NODE_PRIVATE_DIR"
   start_docker_deps
-  start_egc_server
+  start_server
   create_or_load_wallet
   $EGC node await # wait for cardano + ipfs to stabilize
   $EGC node status
   create_or_resume_election
   $EGC collateral await
   CH_STR=$($EGC channel await --role admin)
+
 
   ### comment these when resuming to avoid duplicate posts ###
 

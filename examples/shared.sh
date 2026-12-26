@@ -1,10 +1,3 @@
-### shared settings ###
-
-# TODO will this always pick up the .venv python correctly?
-# seems to work as long as the `nix develop` shell hook includes `uv sync`:
-export EGC='python -m egc_app.cli'
-
-
 ### shared util functions ###
 
 await_file() {
@@ -21,32 +14,30 @@ await_n_files() {
 
 # Returns 0 if something is accepting connections on the port.
 port_in_use() {
-  local port=$1
-  (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null
+  # local port=$1
+  # TODO host variable
+  (exec 3<>"/dev/tcp/127.0.0.1/$EGC_SERVER_PORT") 2>/dev/null
 }
 
 # Usage: start_server PORT COMMAND [ARGS...]
 start_server() {
-  local port=$1; shift
+  # local port=$1; shift
+  # local pdir=$1; shift
 
   # TODO use server.log? script.log?
   # local log="${LOG_FILE:-/tmp/server-$port.log}"
 
-  if port_in_use "$port"; then
-    echo "port $port already in use, not starting" >&2
+  if port_in_use; then
+    # TODO error here? kill it?
+    echo "port $EGC_SERVER_PORT already in use, not starting" >&2
     return 0
   fi
 
-  # if command -v setsid >/dev/null 2>&1; then
-  #   nohup setsid $@ </dev/null >>"$log" 2>&1 &
-  # else
-  #   nohup $@ </dev/null >>"$log" 2>&1 &
-  # fi
-  # local pid=$!
-  # disown "$pid" 2>/dev/null || true
-
-  setsid $@ 2>&1 &
-  SERVER_PID=$?
+  # setsid puts the server in its own session, so Ctrl-C in the terminal
+  # doesn't kill it before cleanup runs
+  # TODO export SERVER_PID?
+  setsid $EGC node run --private-dir "$NODE_PRIVATE_DIR" 2>&1 &
+  SERVER_PID=$!
 
   # Wait until the node answers, or the process dies, or we time out
   for i in {1..3}; do

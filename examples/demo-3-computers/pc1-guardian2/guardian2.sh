@@ -3,9 +3,6 @@
 
 ### setup vars ###
 
-# export EGC='uv run egc'
-source "${REPO_ROOT}/examples/shared.sh"
-
 # TODO remove? should be set by nix develop
 # REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -29,6 +26,9 @@ export EGC_PLUTUS_MODE='burntesttokens-compact'
 export EGC_WALLET_DIR="${REPO_ROOT}/keys"
 export EGC_WALLET_MODE='scripted'
 
+export EGC="python -m egc_app.cli --server-port $EGC_SERVER_PORT"
+source "${REPO_ROOT}/examples/shared.sh"
+
 set -Eeuo pipefail
 # PS4='+ admin $(date "+%H:%M:%S") '
 
@@ -47,7 +47,6 @@ cleanup() {
   # Send our 5 ADA collateral back to the funder addr.
   # This is good practice but can't be enforced on chain.
   # $EGC collateral return
-  # $EGC node stop
 }
 
 report() {
@@ -84,11 +83,6 @@ trap on_exit EXIT INT TERM
 
 ### election commands ###
 
-start_egc_server() {
-  start_server $EGC_SERVER_PORT \
-    $EGC node run --private-dir "$NODE_PRIVATE_DIR"
-}
-
 create_or_load_wallet() {
   sk="${NODE_PRIVATE_DIR}/wallet.sk"
   if [[ -f "$sk" ]]; then
@@ -109,18 +103,7 @@ subscribe_or_resume_election() {
   fi
 }
 
-main() {
-
-  # idempotent section ok to run when resuming an election:
-  cd "$NODE_PRIVATE_DIR"
-  start_egc_server
-  create_or_load_wallet
-  $EGC node await # wait for cardano + ipfs to stabilize
-  $EGC node status
-  subscribe_or_resume_election
-
-  $EGC phase await --phase config_onboarding
-
+request_election_role() {
   # Request a channel from admin via qrcode.
   # TODO use --request-save-png instead if you want to automate it:
   # --request-save-png request-${EGC_NODE_NAME}.png \
@@ -129,10 +112,31 @@ main() {
     --request-show-qr \
     --role $EGC_NODE_ROLE
 
-  # Wait to be authorized to post. Normally you wouldn't expect a particular
-  # index here, but for the tests we want to make sure they line up with the
-  # docker names etc.
+  # Wait to be authorized to post.
   $EGC collateral await
+}
+
+
+### main ###
+
+main() {
+
+  ### idempotent section ok to run when resuming an election ###
+
+  cd "$NODE_PRIVATE_DIR"
+  start_server
+  create_or_load_wallet
+  $EGC node await # wait for cardano + ipfs to stabilize
+  $EGC node status
+  subscribe_or_resume_election
+  $EGC phase await --phase config_onboarding
+
+
+  ### comment these when resuming to avoid duplicate posts ###
+
+  request_election_role
+
+  # TODO handle being given a different role index than expected
   CH_STR=$($EGC channel await --role $EGC_NODE_ROLE)
 
   # No ipfs post here because this node shares ipfs with admin anyway.
