@@ -47,10 +47,10 @@ summary() {
 }
 
 cleanup() {
+  echo "cleanup here"
   # $EGC election burntesttokens
   # $EGC collateral return
   # $EGC records await
-  $EGC node stop
 }
 
 report() {
@@ -76,6 +76,7 @@ on_exit() {
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
   report
+  stop_server
   exit $return_code
 }
 trap on_exit EXIT INT TERM
@@ -146,6 +147,9 @@ add_subchannels() {
   set -x
   "${cmd[@]}"
 }
+
+
+### main ###
 
 main() {
 

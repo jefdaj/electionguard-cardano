@@ -159,6 +159,7 @@
         time
         tree
         multitail
+        lsof
       ];
 
     # dockerTools.pullImage from saved nix-prefetch-docker output

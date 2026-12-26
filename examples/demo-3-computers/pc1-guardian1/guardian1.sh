@@ -43,10 +43,11 @@ summary() {
 }
 
 cleanup() {
+  echo "cleanup here"
   # Send our 5 ADA collateral back to the funder addr.
   # This is good practice but can't be enforced on chain.
   # $EGC collateral return
-  $EGC node stop # TODO is this not working? remove nohup stuff and just kill on exit
+  # $EGC node stop # TODO is this not working? remove nohup stuff and just kill on exit
 }
 
 report() {
@@ -73,6 +74,7 @@ on_exit() {
   kill "$watchdog_pid" 2>/dev/null
   wait "$watchdog_pid" 2>/dev/null
   report
+  stop_server
   exit $return_code
 }
 trap on_exit EXIT INT TERM
