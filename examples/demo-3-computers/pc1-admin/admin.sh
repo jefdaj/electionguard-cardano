@@ -170,20 +170,26 @@ main() {
 
   add_subchannels
 
-  $EGC phase advance --phase config_ceremony_round1
+  # no! already done via --done-onboarding
+  # TODO contract should reject same phase, and so should python code?
+  # $EGC phase advance --phase config_ceremony_round1
 
   # Wait for guardians to complete the key ceremony,
   # then publish joint key and advance phase.
   $EGC phase await --phase config_ceremony_done
   $EGC ceremony finalize
 
+  echo "time to draft device script"
   # TODO allow for multiple devices here
   await_file 'records/verified/1_config/4_devices/device_1.json'
+
+  echo "time to draft manifest repl/click command"
+  $EGC manifest create --manifest-load-json config/manifest.json
+  $EGC records post
 
   $EGC election start
   $EGC phase await --phase voting
 
-  echo "time to draft device script"
 
   # wait until all ballots have been finalized
   # await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
