@@ -217,8 +217,6 @@ def create_wallet(keys_dir=EGC_WALLET_DIR, name='wallet', description='Generated
     If this is your main dev wallet, go fund that address with tADA from the
     faucet before running any tests:
     https://docs.cardano.org/cardano-testnets/tools/faucet
-
-    If you don't, local tests will still work but testnet tests will fail.
     '''
     LOG.debug(msg)
     if verbose:
