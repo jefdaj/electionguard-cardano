@@ -30,6 +30,8 @@ port_in_use() {
 # Usage: start_server PORT COMMAND [ARGS...]
 start_server() {
   local port=$1; shift
+
+  # TODO use server.log? script.log?
   local log="${LOG_FILE:-/tmp/server-$port.log}"
 
   if port_in_use "$port"; then
