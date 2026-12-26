@@ -142,10 +142,12 @@ main() {
   $EGC phase await --phase config_ceremony_done # automatic
   $EGC phase await --phase config_finalize      # done by admin
 
-# TODO allow for multiple devices here
-# await_file 'private/records/verified/1_config/4_devices/device_1.json'
+  # TODO allow for multiple devices here
+  await_file 'private/records/verified/1_config/4_devices/device_1.json'
 
-# egc phase await --phase voting
+  egc phase await --phase voting
+
+  # TODO draft device script before continuing here
 
 # egc phase await --phase results_tally
 

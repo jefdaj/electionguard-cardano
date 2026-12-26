@@ -179,10 +179,12 @@ main() {
   $EGC ceremony finalize
 
   # TODO allow for multiple devices here
-  # await_file 'records/verified/1_config/4_devices/device_1.json'
+  await_file 'records/verified/1_config/4_devices/device_1.json'
 
-  # $EGC election start
-  # $EGC phase await --phase voting
+  $EGC election start
+  $EGC phase await --phase voting
+
+  # TODO draft device script before continuing here
 
   # wait until all ballots have been finalized
   # await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
