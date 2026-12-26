@@ -36,8 +36,8 @@ async def await_(state=Depends(get_state)):
 
 
 @router.post("/stop")
-async def stop():
-    # if x_admin_token != os.environ.get("ADMIN_TOKEN"):
-    #     raise HTTPException(status_code=403, detail="Forbidden")
+async def stop(state=Depends(get_state)):
     os.kill(os.getpid(), signal.SIGTERM)
+    # TODO does this call state.node.stop() as it should?
+    # TODO is anything more needed?
     return {"message": "Server is shutting down"}

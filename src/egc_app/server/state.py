@@ -16,6 +16,8 @@ def setup_state(state, config):
 def reset_election_state(state):
     # Resets the parts of the state that depend on the current election.
     # Should NOT reset the wallet.
+    # Nothing in the private dir is deleted here, but the new RecordStore will
+    # clear the records/* dirs inside that when it starts up.
     state.node = ObserverNode(
         private_dir = state.config['node']['private_dir'],
         role_index = 1, # TODO pass this in? or ignore/deprecate

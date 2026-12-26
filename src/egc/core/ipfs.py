@@ -191,6 +191,7 @@ class IPFSService:
 
 
     async def _shutdown(self):
+        LOG_CALL()
         for t in self._tasks:
             t.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)  # retrieves everything
@@ -209,6 +210,7 @@ class IPFSService:
         # self._loop.call_soon_threadsafe(self._loop.stop)
         asyncio.run_coroutine_threadsafe(self._shutdown(), self._loop).result(10)
         self._thread.join(10)
+        LOG.debug('stopped ipfs service')
 
     def _run_sync(self, coro, timeout: float | None = None):
         "Call an async method from a sync context (a DIFFERENT thread). All calls should go through one of these?"

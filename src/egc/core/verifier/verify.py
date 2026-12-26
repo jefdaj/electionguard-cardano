@@ -132,6 +132,8 @@ class Verifier:
             self._closed = True
             self._queue.put(_STOP)
         self._worker.join()
+        # TODO also trigger errors for all blocked or fetching files here?
+        LOG.debug('stopped verifier')
 
     def __enter__(self):
         return self

@@ -861,6 +861,7 @@ class ElectionSubscriber:
             if t.is_alive():
                 LOG.warning('Watcher thread did not exit in time')
         self._kupo_thread = None
+        LOG.debug('stopped subscriber')
 
 
     def is_done(self):

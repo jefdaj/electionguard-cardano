@@ -296,7 +296,7 @@
               # electionguard-python.packages.${system}.default
               jq
               uv
-              venv
+              venv # TODO just pythonSet here, not the venv with egc?
               plutusBlueprints
               nix-prefetch-docker
             ]);
@@ -328,6 +328,10 @@
             };
             shellHook = ''
                echo "running devShells.x86_64-linux.offchain shellHook"
+               echo
+               echo "uv sync:"
+               uv sync
+               echo
                echo "$(aiken --version)"
                echo "kupo $(kupo --version)"
                echo "$(python --version)"
@@ -338,6 +342,7 @@
                export EGC_HOST_IP=$(curl -s https://api.ipify.org)
                unset PYTHONPATH
                export PATH="$REPO_ROOT/.venv/bin:$PATH"
+               echo
                env | grep ^EGC_ | sort
             '';
           };

@@ -672,9 +672,15 @@ class ElectionNode:
         return self.publisher.return_collateral(return_addr=return_addr)
 
     def stop(self):
+        # TODO timeout and then kill anything not stopped yet?
         if self.subscriber is not None:
+            LOG.debug('stopping subscriber')
             self.subscriber.stop()
             self.subscriber.join()
+        LOG.debug('stopping verifier')
+        self.verifier.stop()
+        LOG.debug('stopping ipfs')
+        self.ipfs.stop()
         LOG.info(f'Stopped {self.channel_str()} node.')
 
     def _build_burn_tx(self) -> Tuple[List[str], TransactionBuilder]:
