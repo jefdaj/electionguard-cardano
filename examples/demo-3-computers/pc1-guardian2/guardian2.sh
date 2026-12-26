@@ -129,7 +129,7 @@ main() {
   # index here, but for the tests we want to make sure they line up with the
   # docker names etc.
   $EGC collateral await
-  CH_STR=$(egc channel await --role $EGC_NODE_ROLE)
+  CH_STR=$($EGC channel await --role $EGC_NODE_ROLE)
 
   # No ipfs post here because this node shares ipfs with admin anyway.
 
@@ -143,22 +143,22 @@ main() {
   # TODO allow for multiple devices here
   await_file 'private/records/verified/1_config/4_devices/device_1.json'
 
-  egc phase await --phase voting
+  $EGC phase await --phase voting
 
   echo "time to draft device script"
 
-# egc phase await --phase results_tally
+# $EGC phase await --phase results_tally
 
 # wait until all ballots + tally are accounted for
-# egc phase await --phase results_decrypt_shares
-# timeout 900 egc records await
+# $EGC phase await --phase results_decrypt_shares
+# timeout 900 $EGC records await
 
 # now we should be ready to post shares of everything at once
-# egc tally   announce-share
-# egc spoiled announce-shares
-# egc records post --all
+# $EGC tally   announce-share
+# $EGC spoiled announce-shares
+# $EGC records post --all
 
-# egc phase await --phase verify
+# $EGC phase await --phase verify
 
 }
 
