@@ -206,9 +206,11 @@ class GuardianNode(VerifierNode):
         spoiled_ballots = self.store.load_all_spoiled_ballots()
         LOG.debug(f'spoiled_ballots: {spoiled_ballots}')
 
+        LOG.debug(f'computing {len(spoiled_ballots)} spoiled ballot shares...')
         spoiled_shares: dict[BallotId, Optional[DecryptionShare]] = \
             self.guardian.compute_ballot_shares(spoiled_ballots, self.context)
-        # LOG.debug(f'spoiled_shares: {spoiled_shares}')
+        LOG.info(f'computed {len(spoiled_shares)} spoiled ballot shares')
+        LOG.debug(f'spoiled_shares: {spoiled_shares}')
 
         for (spoiled_id, spoiled_share) in spoiled_shares.items():
             LOG.debug(f'spoiled_id: {spoiled_id}')
