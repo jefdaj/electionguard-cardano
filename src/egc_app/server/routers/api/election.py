@@ -5,6 +5,7 @@ from egc_app.server.state import get_state, reset_election_state
 from egc import *
 import asyncio
 import json
+import time
 from fastapi.responses import StreamingResponse
 from egc_app import schemas
 from starlette.status import HTTP_504_GATEWAY_TIMEOUT
@@ -35,6 +36,7 @@ def _subscribe_to_election_config(state, election_config: ElectionConfig):
 @router.put("/subscribe")
 def start_subscriber(data: schemas.ElectionSubscribe, state=Depends(get_state)):
     _subscribe_to_election_config(state, data.config)
+    time.sleep(5) # TODO is this helpful?
     return Response(status_code=201)
 
 
