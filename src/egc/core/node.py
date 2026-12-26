@@ -22,6 +22,13 @@ LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
+# This should be a long timeout because it will often depend on other people
+# setting up or fixing things on their PCs, or making decisions like what to
+# vote on.
+# TODO how long though?
+AWAIT_TIMEOUT_SEC = 3600
+
+
 # TODO should this operate on ElectionEvents? channel seems better so far
 # TODO handle state changes on rollbacks
 def make_event_handler(ipfs: IPFSService, store: RecordStore, own_ch_id: Optional[ChannelId]):
@@ -221,21 +228,21 @@ class ElectionNode:
             await_blocks(1)
             raise
 
-    def await_phase(self, phase: EgcPhase, timeout=3*OGMIOS_TIMEOUT_SEC):
+    def await_phase(self, phase: EgcPhase, timeout=AWAIT_TIMEOUT_SEC):
         # long timeout because this is often waiting for multiple admin txs
         self.subscriber.await_phase(phase, timeout=timeout)
 
-    def await_channel(self, role: str, timeout=3*OGMIOS_TIMEOUT_SEC):
+    def await_channel(self, role: str, timeout=AWAIT_TIMEOUT_SEC):
         # long timeout because this is often waiting for multiple admin txs
         vkh = self.publisher.wallet.vkh
         return self.subscriber.await_channel(vkh, role, timeout)
 
-    def await_collateral(self, timeout=OGMIOS_TIMEOUT_SEC):
+    def await_collateral(self, timeout=AWAIT_TIMEOUT_SEC):
         utxo = self.publisher.await_collateral()
         assert utxo is not None
         return
 
-    def await_records(self, records=[], timeout=OGMIOS_TIMEOUT_SEC):
+    def await_records(self, records=[], timeout=AWAIT_TIMEOUT_SEC):
         # TODO how should this relate to loading verified records from the store?
         deadline = time.monotonic() + timeout
         while True:
