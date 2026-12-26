@@ -45,42 +45,32 @@ set -Eeuo pipefail
 
 summary() {
   echo "summary here"
-  # post final summary (not more important than the others, just last)
-  # timeout 300 $EGC records await
-  # $EGC summary post
 }
 
 cleanup() {
+  # export any functions or variables used here,
+  # since they will be called via bash -c
   echo "cleanup here"
-  # $EGC election burntesttokens
-  # $EGC collateral return
-  # $EGC records await
 }
 
 report() {
   echo "report here"
-  # $EGC election events
-  # timeout 300 $EGC records await
-  # find . -type f | sort
 }
 
 # run cleanup + report before exiting
 export -f cleanup
-export -f summary
-export -f report
 on_exit() {
   local return_code=$?
-  # trap - EXIT INT TERM
-  trap '' INT TERM      # a second Ctrl-C shouldn't cut cleanup short
+  trap '' INT TERM # a second Ctrl-C shouldn't cut cleanup short
   trap - EXIT
-  set +e                # a failed step must not abort the handler
+  set +e           # a failed step must not abort the handler
   summary
-  cleanup & local cleanup_pid=$!
-  # long timeout to burn tokens, recover collateral, fetch files, etc
-  (sleep 1200; kill -KILL "$cleanup_pid" 2>/dev/null) & local watchdog_pid=$!
-  wait "$cleanup_pid" || echo "cleanup failed" >&2
-  kill "$watchdog_pid" 2>/dev/null
-  wait "$watchdog_pid" 2>/dev/null
+
+  # TERM after 1200s; KILL 10s later if still alive
+  # (long timeout to burn tokens + return/recover collateral)
+  timeout --kill-after=10s 1200s bash -c cleanup
+  (( $? != 0 )) && echo "cleanup failed" >&2
+
   report
   stop_server_by_pids
   exit $return_code
@@ -154,8 +144,7 @@ add_subchannels() {
 
 main() {
 
-  ### idempotent section ok to run when resuming an election ###
-
+  # idempotent section ok to run when resuming an election
   cd "$NODE_PRIVATE_DIR"
   start_docker_deps
   start_server
@@ -166,8 +155,6 @@ main() {
   $EGC collateral await
   CH_STR=$($EGC channel await --role admin)
 
-
-  ### comment these when resuming to avoid duplicate posts ###
 
   # Post ipfs peer_id + 8 addr hints on chain.
   # !!WARNING!! By default this will post your current home IP address on chain.

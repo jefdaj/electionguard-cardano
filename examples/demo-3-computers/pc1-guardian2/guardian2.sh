@@ -37,43 +37,32 @@ set -Eeuo pipefail
 
 summary() {
   echo "summary here"
-  # post summary
-  # timeout 300 $EGC records await
-  # $EGC summary post
 }
 
 cleanup() {
+  # export any functions or variables used here,
+  # since they will be called via bash -c
   echo "cleanup here"
-  # Send our 5 ADA collateral back to the funder addr.
-  # This is good practice but can't be enforced on chain.
-  # $EGC collateral return
 }
 
 report() {
-  # TODO remove?
   echo "report here"
-  # $EGC election events
-  # timeout 300 $EGC records await
-  # find private -type f | sort
 }
 
 # run cleanup + report before exiting
 export -f cleanup
-export -f summary
-export -f report
 on_exit() {
   local return_code=$?
-  # trap - EXIT INT TERM
-  trap '' INT TERM      # a second Ctrl-C shouldn't cut cleanup short
+  trap '' INT TERM # a second Ctrl-C shouldn't cut cleanup short
   trap - EXIT
-  set +e                # a failed step must not abort the handler
+  set +e           # a failed step must not abort the handler
   summary
-  cleanup & local cleanup_pid=$!
-  # long timeout to burn tokens, recover collateral, fetch files, etc
-  (sleep 1200; kill -KILL "$cleanup_pid" 2>/dev/null) & local watchdog_pid=$!
-  wait "$cleanup_pid" || echo "cleanup failed" >&2
-  kill "$watchdog_pid" 2>/dev/null
-  wait "$watchdog_pid" 2>/dev/null
+
+  # TERM after 1200s; KILL 10s later if still alive
+  # (long timeout to burn tokens + return/recover collateral)
+  timeout --kill-after=10s 1200s bash -c cleanup
+  (( $? != 0 )) && echo "cleanup failed" >&2
+
   report
   stop_server_by_pids
   exit $return_code
@@ -121,8 +110,7 @@ request_election_role() {
 
 main() {
 
-  ### idempotent section ok to run when resuming an election ###
-
+  # idempotent section ok to run when resuming an election
   cd "$NODE_PRIVATE_DIR"
   start_server
   create_or_load_wallet
@@ -131,8 +119,6 @@ main() {
   subscribe_or_resume_election
   $EGC phase await --phase config_onboarding
 
-
-  ### comment these when resuming to avoid duplicate posts ###
 
   request_election_role
 
@@ -147,9 +133,6 @@ main() {
   $EGC phase await --phase config_ceremony_round3; $EGC ceremony round3
   $EGC phase await --phase config_ceremony_done # automatic
   $EGC phase await --phase config_finalize      # done by admin
-
-  # TODO allow for multiple devices here
-  await_file 'private/records/verified/1_config/4_devices/device_1.json'
 
   $EGC phase await --phase voting
 
