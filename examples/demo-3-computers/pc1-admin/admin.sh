@@ -58,7 +58,10 @@ report() {
 }
 
 # run cleanup + report before exiting
+# export -f summary
 export -f cleanup
+# export -f report
+# export -f stop_server
 on_exit() {
   local return_code=$?
   trap '' INT TERM # a second Ctrl-C shouldn't cut cleanup short
@@ -72,7 +75,7 @@ on_exit() {
   (( $? != 0 )) && echo "cleanup failed" >&2
 
   report
-  stop_server_by_pids
+  stop_server
   exit $return_code
 }
 trap on_exit EXIT INT TERM

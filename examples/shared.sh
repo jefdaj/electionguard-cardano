@@ -19,44 +19,56 @@ await_n_files() {
 #   (exec 3<>"/dev/tcp/127.0.0.1/$EGC_SERVER_PORT") 2>/dev/null
 # }
 
-stop_server_by_pids() {
+# stop_server_by_pids() {
+#   local pids
+#   pids="$@"
+#   if [[ -z $pids ]]; then
+#     [[ -z "$EGC_SERVER_PID" ]] && return 0
+#     pids="$EGC_SERVER_PID"
+#   fi
+#   if kill -0 $pids 2>/dev/null; then
+#     echo "PID(s) $pids are still running"
+#   else
+#     echo "PID(s) $pids have exited"
+#     return 0
+#   fi
+#   kill -TERM $pids 2>/dev/null || true
+#   # Wait for the port to be released, up to 70s (a bit longer than the 60s graceful timeout)
+#   echo "Waiting up to 70s for PID(s) $pids to exit gracefully..." >&2
+#   set +x
+#   for _ in $(seq 70); do
+#     lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
+#     sleep 1
+#   done
+#   set -x
+#   echo "PID(s) $pids didn't exit gracefully. Sending SIGKILL." >&2
+#   kill -KILL $pids 2>/dev/null || true
+#   sleep 1
+# }
+
+stop_server() {
   local pids
-  pids="$@"
-  if [[ -z $pids ]]; then
-    [[ -z "$EGC_SERVER_PID" ]] && return 0
-    pids="$EGC_SERVER_PID"
-  fi
-  if kill -0 $pids 2>/dev/null; then
-    echo "PID(s) $pids are still running"
-  else
-    echo "PID(s) $pids have exited"
-    return 0
-  fi
-  kill -TERM $pids 2>/dev/null || true
-  # Wait for the port to be released, up to 70s (a bit longer than the 60s graceful timeout)
-  echo "Waiting up to 70s for PID(s) $pids to exit gracefully..." >&2
-  set +x
-  for _ in $(seq 70); do
-    lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
-    sleep 1
-  done
-  set -x
+  pids=$(lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN 2>/dev/null) || true
+  [[ -z $pids ]] && return 0
+  echo "Port $EGC_SERVER_PORT is held by PID(s): $pids. Stopping gracefully..." >&2
+  $EGC node stop || true
+  # echo "Waiting up to 70s for PID(s) $pids to exit gracefully..." >&2
+  # set +x
+  # for _ in $(seq 70); do
+  #   lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
+  #   sleep 1
+  # done
+  # set -x
+  pids=$(lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN 2>/dev/null) || true
+  [[ -z $pids ]] && return 0
   echo "PID(s) $pids didn't exit gracefully. Sending SIGKILL." >&2
   kill -KILL $pids 2>/dev/null || true
   sleep 1
 }
 
-stop_server_by_port() {
-  local pids
-  pids=$(lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN 2>/dev/null) || true
-  [[ -z $pids ]] && return 0
-  echo "Port $EGC_SERVER_PORT is held by PID(s): $pids. Sending SIGTERM..." >&2
-  stop_server_by_pids $pids || true
-}
-
 # Usage: start_server PORT COMMAND [ARGS...]
 start_server() {
-  stop_server_by_port # presumably a previous instance with unknown pid(s)
+  stop_server # presumably a previous instance with unknown pid(s)
 
   # setsid puts the server in its own session, so Ctrl-C in the terminal
   # doesn't kill it before cleanup runs
@@ -66,6 +78,7 @@ start_server() {
 
   # Wait until the node answers, or the process dies, or we time out
   for i in {1..3}; do
+    sleep 1
     $EGC node status 2>/dev/null && return 0 || true
   done
   echo "timed out waiting for egc node on port $EGC_SERVER_PORT" >&2

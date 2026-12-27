@@ -160,6 +160,7 @@
         tree
         multitail
         lsof
+        tmux # TODO is this too heavy?
       ];
 
     # dockerTools.pullImage from saved nix-prefetch-docker output
