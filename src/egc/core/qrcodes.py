@@ -174,6 +174,8 @@ import cv2
 from pyzbar import pyzbar
 from pyzbar.pyzbar import ZBarSymbol
 
+SEEN: set[str] = set()
+
 
 def scan_qrcode(decode_cls=None, video_device=0, timeout=0, frame_skip=5,
                 debug_dir=None, save_every=30):
@@ -221,6 +223,10 @@ def scan_qrcode(decode_cls=None, video_device=0, timeout=0, frame_skip=5,
                 results = pyzbar.decode(gray, symbols=[ZBarSymbol.QRCODE])
                 if results:
                     qr_str = results[0].data.decode()
+                    if qr_str in SEEN:
+                        continue
+                    else:
+                        SEEN.add(qr_str)
                     LOG.debug(f'qr_str: {qr_str}')
                     if debug_path:
                         cv2.imwrite(str(debug_path / f"latest.png"), gray)
