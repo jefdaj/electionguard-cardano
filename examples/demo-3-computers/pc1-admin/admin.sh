@@ -58,10 +58,7 @@ report() {
 }
 
 # run cleanup + report before exiting
-# export -f summary
 export -f cleanup
-# export -f report
-# export -f stop_server
 on_exit() {
   local return_code=$?
   trap '' INT TERM # a second Ctrl-C shouldn't cut cleanup short
