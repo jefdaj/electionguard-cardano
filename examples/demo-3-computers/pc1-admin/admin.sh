@@ -71,11 +71,6 @@ trap on_exit EXIT INT TERM
 
 ### election commands ###
 
-start_docker_deps() {
-  docker compose -f "$COMPOSE_FILE" up -d
-  # sleep 5 # TODO remove?
-}
-
 create_or_load_wallet() {
   sk="${NODE_PRIVATE_DIR}/wallet.sk"
   if [[ -f "$sk" ]]; then

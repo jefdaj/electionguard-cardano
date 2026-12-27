@@ -26,6 +26,11 @@ await_n_files() {
     _ "$1" "$2"
 }
 
+start_docker_deps() {
+  docker compose -f "$COMPOSE_FILE" up -d
+  # sleep 5 # TODO remove?
+}
+
 # Returns 0 if something is accepting connections on the port.
 # port_in_use() {
 #   # local port=$1
