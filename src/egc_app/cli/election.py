@@ -1,4 +1,5 @@
 import click
+import time
 import cloup
 from cloup.constraints import RequireExactly
 import asyncio
@@ -32,7 +33,17 @@ def share(ctx, election: MultiIOArg):
     # TODO what should the error be if no election config yet?
     LOG.debug(f'ctx root: {ctx.find_root()}')
     LOG.debug(f'ctx default_map: {ctx.find_root().default_map}')
-    election_dict = ctx.find_root().default_map.get("election")
+
+    # TODO why does this sometimes fail?
+    try:
+        election_dict = ctx.find_root().default_map.get("election")
+        LOG.debug(f'election_dict: {election_dict}')
+        assert election_dict
+    except AssertionError:
+        time.sleep(3)
+        election_dict = ctx.find_root().default_map.get("election")
+        LOG.debug(f'election_dict (2nd attempt): {election_dict}')
+
     election_config = ElectionConfig.from_dict(election_dict)
     multi_save(election, election_config, exist_ok=False)
 

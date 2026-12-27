@@ -4,7 +4,7 @@
 ### setup vars ###
 
 # TODO remove? should be set by nix develop
-# REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+export REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # TODO rename to indicate it's for the ipfs addr hints
