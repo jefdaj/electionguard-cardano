@@ -118,11 +118,11 @@ post_ceremony_details() {
 
 add_subchannels() {
   set +x
-  echo "Press ENTER when ready to scan 2 subchannel request codes."
+  echo "Press ENTER when ready to scan 3 subchannel request codes."
   read _dummy
   cmd=($EGC channel create --subchannel-ada $ADA_PER_SUB)
   # TODO seq to N_SUBS once all work
-  for n in $(seq 1 2); do
+  for n in $(seq 1 3); do
     cmd+=(--request-scan-qr)
   done
   cmd+=(--done-onboarding)

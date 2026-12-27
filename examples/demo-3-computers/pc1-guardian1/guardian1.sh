@@ -80,7 +80,11 @@ subscribe_or_resume_election() {
   else
     echo "Press ENTER when ready to scan election QR code."; read _dummy
     $EGC election subscribe --election-scan-qr
-    $EGC election share --election-save-png "$qr"
+    # TODO why does this sometimes fail?
+    for n in {1..5}; do
+      sleep $n
+      $EGC election share --election-save-png "$qr" && break || true
+    done
   fi
 }
 

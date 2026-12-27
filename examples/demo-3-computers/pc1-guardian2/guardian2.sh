@@ -21,7 +21,7 @@ export EGC="python -m egc_app.cli --server-port $EGC_SERVER_PORT"
 source "${REPO_ROOT}/examples/shared.sh"
 
 set -Eeuo pipefail
-# PS4='+ admin $(date "+%H:%M:%S") '
+# PS4='+ guardian2 $(date "+%H:%M:%S") '
 
 
 ### functions to run on shutdown ###
@@ -79,7 +79,11 @@ subscribe_or_resume_election() {
   else
     echo "Press ENTER when ready to scan election QR code."; read _dummy
     $EGC election subscribe --election-scan-qr
-    $EGC election share --election-save-png "$qr"
+    # TODO why does this sometimes fail?
+    for n in {1..5}; do
+      sleep $n
+      $EGC election share --election-save-png "$qr" && break || true
+    done
   fi
 }
 
