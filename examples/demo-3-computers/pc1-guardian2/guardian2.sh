@@ -4,7 +4,7 @@
 ### setup vars ###
 
 export REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
+export NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # TODO rename to indicate it's for the ipfs addr hints
 # TODO fill this one in manually if possible, or leave blank to let ipfs code guess hints
@@ -16,14 +16,6 @@ export EGC_NODE_ROLE=guardian
 export EGC_NODE_INDEX=2
 export EGC_NODE_NAME="${EGC_NODE_ROLE}${EGC_NODE_INDEX}"
 export EGC_SERVER_PORT=9002
-
-export EGC_CARDANO_DIR="${REPO_ROOT}/cardano"
-export EGC_DOCKER_IMAGE='electionguard-cardano:0.7.0' # TODO remove?
-export EGC_NETWORK_MODE='preview'
-export EGC_PLUTUS_DIR='/nix/store/x374g7p9amhcl7bx5clcxpg3bz2hih2d-egc-plutus-blueprints-0.7.0'
-export EGC_PLUTUS_MODE='burntesttokens-compact'
-export EGC_WALLET_DIR="${REPO_ROOT}/keys"
-export EGC_WALLET_MODE='scripted'
 
 export EGC="python -m egc_app.cli --server-port $EGC_SERVER_PORT"
 source "${REPO_ROOT}/examples/shared.sh"

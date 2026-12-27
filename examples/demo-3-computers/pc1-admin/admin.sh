@@ -5,9 +5,7 @@
 
 # TODO remove? should be set by nix develop
 export REPO_ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
-
-export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
+export NODE_PRIVATE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # TODO rename to indicate it's for the ipfs addr hints
 # TODO fill this one in manually if possible, or leave blank to let ipfs code guess hints
@@ -18,14 +16,7 @@ export EGC_HOST_IP="$(curl -s https://api.ipify.org)"
 export EGC_NODE_NAME='admin'
 export EGC_NODE_ROLE='admin'
 export EGC_NODE_INDEX=1
-export EGC_CARDANO_DIR="${REPO_ROOT}/cardano"
-export EGC_DOCKER_IMAGE='electionguard-cardano:0.7.0' # TODO remove?
-export EGC_NETWORK_MODE='preview'
-export EGC_PLUTUS_DIR='/nix/store/x374g7p9amhcl7bx5clcxpg3bz2hih2d-egc-plutus-blueprints-0.7.0'
-export EGC_PLUTUS_MODE='burntesttokens-compact'
 export EGC_SERVER_PORT=9000
-export EGC_WALLET_DIR="${REPO_ROOT}/keys"
-export EGC_WALLET_MODE='scripted'
 
 export N_SUBS=4
 export ADA_PER_SUB=20

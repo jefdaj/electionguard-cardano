@@ -1,3 +1,17 @@
+### shared variables ###
+# TODO .env or similar instead?
+
+export COMPOSE_FILE="${REPO_ROOT}/compose.deps.yaml"
+
+export EGC_CARDANO_DIR="${REPO_ROOT}/cardano"
+export EGC_DOCKER_IMAGE='electionguard-cardano:0.7.0' # TODO remove?
+export EGC_NETWORK_MODE='preview'
+export EGC_PLUTUS_DIR='/nix/store/zvfzxab6qnp3i3y1gpyqjh8s69ryfhs9-egc-plutus-blueprints-0.7.0'
+export EGC_PLUTUS_MODE='burntesttokens-compact'
+export EGC_WALLET_DIR="${REPO_ROOT}/keys"
+export EGC_WALLET_MODE='scripted'
+
+
 ### shared util functions ###
 
 await_file() {
