@@ -52,13 +52,13 @@ stop_server() {
   [[ -z $pids ]] && return 0
   echo "Port $EGC_SERVER_PORT is held by PID(s): $pids. Stopping gracefully..." >&2
   $EGC node stop || true
-  # echo "Waiting up to 70s for PID(s) $pids to exit gracefully..." >&2
-  # set +x
-  # for _ in $(seq 70); do
-  #   lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
-  #   sleep 1
-  # done
-  # set -x
+  echo "Waiting up to 70s for PID(s) $pids to exit gracefully..." >&2
+  set +x
+  for _ in $(seq 70); do
+    lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
+    sleep 1
+  done
+  set -x
   pids=$(lsof -ti tcp:"$EGC_SERVER_PORT" -sTCP:LISTEN 2>/dev/null) || true
   [[ -z $pids ]] && return 0
   echo "PID(s) $pids didn't exit gracefully. Sending SIGKILL." >&2
