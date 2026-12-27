@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SESSION="demo3pc2"
+SESSION="demo3pc1"
 
 export REPO_ROOT=$(git rev-parse --show-toplevel)
-export EXAMPLE_DIR="${REPO_ROOT}/examples/demo-3-computers"
+export EXAMPLE_DIR="${REPO_ROOT}/examples/demo-2-computers"
 
-SCRIPT_LEFT="${EXAMPLE_DIR}/pc2-device1/device1.sh"
-SCRIPT_TOP_RIGHT="${EXAMPLE_DIR}/pc2-verifier1/verifier1.sh"
-SCRIPT_BOTTOM_RIGHT="${EXAMPLE_DIR}/pc2-verifier1/greplog.sh"
+SCRIPT_LEFT="${EXAMPLE_DIR}/pc1-admin/admin.sh"
+SCRIPT_TOP_RIGHT="${EXAMPLE_DIR}/pc1-guardian1/guardian1.sh"
+SCRIPT_BOTTOM_RIGHT="${EXAMPLE_DIR}/pc1-guardian2/guardian2.sh"
 
 # Build the command for a pane: run the script, tee its output to a log, then keep a shell open
 pane_cmd() {
