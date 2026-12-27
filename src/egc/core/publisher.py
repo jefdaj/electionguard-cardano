@@ -22,6 +22,14 @@ from .plutus   import *
 
 from pycardano import *
 
+
+# This should be a long timeout because it will often depend on other people
+# setting up or fixing things on their PCs, or making decisions like what to
+# vote on.
+# TODO how long though?
+AWAIT_TIMEOUT_SEC = 3600
+
+
 class ElectionPublisher:
 
     def __init__(
@@ -216,7 +224,7 @@ class ElectionPublisher:
     def find_collateral_utxo(
             self,
             from_wallet: Optional[Wallet] = None,
-            timeout = OGMIOS_TIMEOUT_SEC,
+            timeout = OGMIOS_TIMEOUT_SEC, # TODO AWAIT_TIMEOUT_SEC?
         ) -> UTxO | None:
         """Return a collateral-eligible UTXO, or None.
 
@@ -263,7 +271,7 @@ class ElectionPublisher:
             )
         return utxo
 
-    def await_collateral(self, timeout=OGMIOS_TIMEOUT_SEC) -> UTxO:
+    def await_collateral(self, timeout=AWAIT_TIMEOUT_SEC) -> UTxO:
         """Poll for a collateral UTXO at `address` until one appears or
         `timeout` seconds go by. Used right after a funding tx to bridge
         the gap between submission and the publisher's address being

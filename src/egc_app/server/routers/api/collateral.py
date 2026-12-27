@@ -4,6 +4,7 @@ from egc_app.server.state import get_state
 from egc_app import schemas
 from copy import deepcopy
 from dataclasses import asdict
+from fastapi import HTTPException
 
 router = APIRouter(prefix="/collateral")
 

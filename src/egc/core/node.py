@@ -22,12 +22,6 @@ LOG = logging.getLogger(__name__)
 LOG_CALL = make_log_call(log_fn=LOG.debug)
 
 
-# This should be a long timeout because it will often depend on other people
-# setting up or fixing things on their PCs, or making decisions like what to
-# vote on.
-# TODO how long though?
-AWAIT_TIMEOUT_SEC = 3600
-
 
 # TODO should this operate on ElectionEvents? channel seems better so far
 # TODO handle state changes on rollbacks
