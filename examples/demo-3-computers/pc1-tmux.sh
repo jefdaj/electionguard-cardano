@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# TODO check that we're inside a nix develop shell first
-
 SESSION="demo3pc1"
 
 export REPO_ROOT=$(git rev-parse --show-toplevel)
