@@ -107,7 +107,7 @@ main() {
 
   # idempotent section ok to run when resuming an election
   cd "$NODE_PRIVATE_DIR"
-  mkdir qrcodes # TODO where should this live?
+  mkdir -p qrcodes # TODO where should this live?
   start_server
   create_or_load_wallet
   $EGC node await # wait for cardano + ipfs to stabilize

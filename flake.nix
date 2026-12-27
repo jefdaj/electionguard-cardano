@@ -346,6 +346,7 @@
                export PATH="$REPO_ROOT/.venv/bin:$PATH"
                echo
                env | grep ^EGC_ | sort
+               echo
             '';
           };
 
