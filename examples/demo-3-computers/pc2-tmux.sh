@@ -13,7 +13,7 @@ pane_cmd() {
   local delay="$1" # keep all the nix develop shells from trying at once
   local script="$2"
   local log="$(dirname "$script")/script.log"
-  printf "sleep $delay; nix develop --quiet '%s' --command bash '%s' 2>&1 | tee -i -a '%s'; exec bash" \
+  printf "sleep $delay; nix develop --offline --quiet '%s' --command bash '%s' 2>&1 | tee -i -a '%s'; exec bash" \
     "$REPO_ROOT" "$script" "$log"
 }
 
