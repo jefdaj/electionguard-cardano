@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+echo "### DEVICE 1 ###"
 
 ### setup vars ###
 
@@ -159,13 +160,12 @@ main() {
   $EGC records list
   $EGC records post --all
   $EGC records list
-  
-  # TODO remove?
-  $EGC phase await --phase results_tally
-  
-  $EGC phase await --phase verify
 
-  echo "time to draft verifier stuff"
+  $EGC phase await --phase results_tally # earlier than normal bc not finished
+  $EGC summary post
+
+  # $EGC phase await --phase verify
+  # echo "time to draft verifier stuff"
 }
 
 set -x

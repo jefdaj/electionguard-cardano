@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+echo "### ADMIN ###"
+
 
 ### setup vars ###
 
@@ -113,11 +115,10 @@ post_ceremony_details() {
 
 add_subchannels() {
   set +x
-  echo "Press ENTER when ready to scan 3 subchannel request codes."
+  echo "Press ENTER when ready to scan $N_SUBS subchannel request codes."
   read _dummy
   cmd=($EGC channel create --subchannel-ada $ADA_PER_SUB)
-  # TODO seq to N_SUBS once all work
-  for n in $(seq 1 3); do
+  for n in $(seq 1 $N_SUBS); do
     cmd+=(--request-scan-qr)
   done
   cmd+=(--done-onboarding)
@@ -170,18 +171,23 @@ main() {
 
 
   # wait until all ballots have been finalized
-  # await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
-  # await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
-  # timeout 900 $EGC records await
-  # n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
-  # await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
+  await_n_files 1 'records/verified/2_ballots/2_cast/ballot-*.json'
+  await_n_files 1 'records/verified/2_ballots/3_spoiled/ballot-*.json'
+  timeout 900 $EGC records await
+  n_ballots=$(ls records/verified/2_ballots/1_submitted | wc -l)
+  await_n_files $n_ballots 'records/verified/2_ballots/[23]_*/ballot-*.json'
 
   # officially end voting
-  # $EGC phase advance --phase results_tally
+  $EGC phase advance --phase results_tally
 
   # homomorphically combine cast ballots into a tally,
   # post it, and advance to decryption phase
-  # $EGC tally create
+  $EGC tally create
+
+  # early because not finished
+  timeout 900 $EGC records await
+  $EGC summary post
+
   # $EGC records post --advance-phase results_decrypt_shares
 
   # once guardians have posted shares:

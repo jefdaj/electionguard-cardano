@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
 
+echo "### GUARDIAN 1 ###"
+
 ### setup vars ###
 
 # TODO remove? should be set by nix develop
@@ -134,7 +136,10 @@ main() {
 
   echo "time to draft device script"
 
-# $EGC phase await --phase results_tally
+  $EGC phase await --phase results_tally
+
+  # early because not finished
+  $EGC summary post
 
 # wait until all ballots + tally are accounted for
 # $EGC phase await --phase results_decrypt_shares
