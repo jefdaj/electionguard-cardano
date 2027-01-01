@@ -1,12 +1,22 @@
 <div align="center">
-
+ 
 ![](.github/electionguard-cardano-logo-v4-transparent.png)
 
 ElectionGuard + Cardano
 =======================
 </div>
 
-Work in progress on the Catalyst Fund13 project. See [catalyst/](catalyst/) for details.
+
+## Catalyst
+
+Close-out materials:
+
+* [Close-out video](https://www.youtube.com/watch?v=cRsrwABmkyA)
+* [Close-out report](./catalyst/close-out/fund13-closeout-report.pdf)
+* [Surveys](./catalyst/close-out/)
+
+See [catalyst/](catalyst/) for all the other details.
+
 
 ## Dev QuickStart
 

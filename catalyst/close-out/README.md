@@ -13,3 +13,5 @@ Lessons learned from meetup:
 - Start with a physical description of the in person voting setup rather than anything about abstract software. People like the diagram of a voter's path through the polling place. Simplify it though: green checkmarks for each step where you verify, rather than another node with more arrows.
 
 - Be clearer that voting the the EG+C system is totally separate from how voting for block production works on Cardano. This is a traditional one person, one vote thing, and the blockchain is just used as a coordination and persistence layer for records. It doesn't lead to money influencing the results.
+
+- Too many words, too small. Some people can't read it. Perhaps one quote per slide max?

@@ -4,6 +4,12 @@ Project Catalyst fund13
 [yt]: https://youtube.com/@prosocialcrypto
 [blog]: https://cryptoisland.blog/tags/electionguard.html
 
+Close-out materials:
+
+* [Close-out video](https://www.youtube.com/watch?v=cRsrwABmkyA)
+* [Close-out report](./close-out/fund13-closeout-report.pdf)
+* [Surveys](./close-out/)
+
 See also [the Catalyst project page](https://milestones.projectcatalyst.io/projects/1300090).
 
 Current status as of 2026-21-31:
