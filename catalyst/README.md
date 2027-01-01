@@ -6,7 +6,12 @@ Project Catalyst fund13
 
 See also [the Catalyst project page](https://milestones.projectcatalyst.io/projects/1300090).
 
-Current status as of 2026-08-19:
+Current status as of 2026-21-31:
+
+- [ ] Close-out materials:
+  * [Close-out video](https://www.youtube.com/watch?v=cRsrwABmkyA)
+  * [Close-out report](./close-out/fund13-closeout-report.pdf)
+  * [Meetup Survey responses](./close-out/)
 
 - [ ] [Milestone 3](./milestone3/) (ElectionGuard + Cardano integration):
 
