@@ -1,8 +1,10 @@
 Close-out Materials
 ===================
 
-Video: ()
-Report: ()
+[Close-out video](https://www.youtube.com/watch?v=cRsrwABmkyA)
+
+[Close-out report](./close-out/fund13-closeout-report.pdf)
+
 
 Lessons learned from meetup:
 
